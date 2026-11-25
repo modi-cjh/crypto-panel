@@ -753,6 +753,11 @@
 - 为什么：用户 2026-12-04 要求做 15 分钟级别 K 线。
 - 测试：`tests/test_tf_15m.py`（13 项）。
 
+### 安装 Binance Agentic Wallet 技能（仅给编码助手用，2026-11-25）
+
+- 做了什么：用 `npx skills add binance/binance-skills-hub --skill binance-agentic-wallet` 安装官方技能（commit `7d1b1f7`，v1.15.0），文件在 `.agents/skills/binance-agentic-wallet/`，`.claude/skills/` 下是指向它的链接，`skills-lock.json` 记录来源与哈希。
+- 为什么：用户要求安装。内容只有 Markdown 说明（驱动 `baw` CLI 管理 Binance Web3 钱包），不含脚本；看板、跟单和实盘代码都不使用它，也没有安装 `baw` 或任何密钥。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
