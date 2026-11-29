@@ -1321,6 +1321,10 @@
    [
     1795190400000,
     1795204800000
+   ],
+   [
+    1795993200000,
+    null
    ]
   ],
   "BTC-USDT-SWAP": [
@@ -1361,6 +1365,10 @@
    [
     1795104000000,
     1795161600000
+   ],
+   [
+    1795993200000,
+    null
    ]
   ],
   "SAND-USDT-SWAP": [
@@ -1383,10 +1391,12 @@
   ]
  },
  "price_off_now": {
-  "ASTER-USDT-SWAP": -0.0823,
-  "JUP-USDT-SWAP": -0.3492,
-  "BARD-USDT-SWAP": -0.1113,
-  "HOME-USDT-SWAP": -0.0334
+  "ZRO-USDT-SWAP": 0.0108,
+  "ASTER-USDT-SWAP": -0.2115,
+  "JUP-USDT-SWAP": -0.2356,
+  "BARD-USDT-SWAP": -0.0944,
+  "HOME-USDT-SWAP": -0.2206,
+  "IMX-USDT-SWAP": -0.0112
  },
  "trimmed_at": 1794761546503
 }
