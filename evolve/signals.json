@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-11-30T13:35:10Z",
+ "updated_at": "2026-11-30T17:15:57Z",
  "champion": "s36419",
  "team": [
   "s36419",
@@ -63,7 +63,26 @@
   "IMX-USDT-SWAP",
   "CFX-USDT-SWAP"
  ],
- "positions": {},
+ "positions": {
+  "ACT-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.0077624472000000005,
+   "stop": 0.008092139198091847,
+   "tp": 5.761201144892196e-05,
+   "dist": 0.0012841391980918464,
+   "trailing": true,
+   "opened": 1796047200000,
+   "strategy": "evolved",
+   "champion": "s23735",
+   "rank": 8,
+   "risk_factor": 1.0,
+   "seat_from": 1795233600000,
+   "winding": false,
+   "risk": 0.05,
+   "leverage": 20,
+   "sizing": "margin"
+  }
+ },
  "exits": {},
  "price_off_live": {},
  "price_off_live_exits": {}

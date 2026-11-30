@@ -1,5 +1,5 @@
 {
- "day": "2026-11-30",
+ "day": "2026-12-01",
  "day_start": 7579.14728091281,
  "halted": false,
  "history": [
@@ -878,6 +878,10 @@
   [
    1796045758556,
    7579.15
+  ],
+  [
+   1796059010984,
+   7542.62
   ]
  ],
  "mirrored": {
@@ -1914,6 +1918,29 @@
    "side": -1,
    "posSide": "net",
    "reason": "too_old"
+  },
+  "ACT-USDT-SWAP|1796047200000": {
+   "inst": "ACT-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "42106",
+   "stop": 0.008092139198091847,
+   "target": 5.761201144892196e-05,
+   "leverage": 20,
+   "entry": 0.0072,
+   "init_stop": 0.008092139198091847,
+   "dist": 0.0012841391980918464,
+   "best": 0.0072,
+   "clOrdId": "evact1796047200",
+   "opened_at": 1796059010984,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s23735",
+   "live_dist": 0.0008921391980918469,
+   "risk_factor": 1.0,
+   "ordId": "4145871982775746560"
   }
  },
  "paused": false,

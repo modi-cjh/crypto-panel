@@ -234,3 +234,4 @@
 {"ts": "2026-11-21T16:57:59Z", "action": "close", "inst": "ADA-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "manual_user", "paper_reason": "manual_user"}
 {"ts": "2026-11-21T16:57:59Z", "action": "close", "inst": "LTC-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "manual_user", "paper_reason": "manual_user"}
 {"ts": "2026-11-21T16:57:59Z", "action": "close", "inst": "ICP-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "manual_user", "paper_reason": "manual_user"}
+{"ts": "2026-11-30T17:16:50Z", "action": "open", "inst": "ACT-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "42106", "price": 0.0072, "stop": "0.00809", "target": "0.00006", "leverage": 20, "risk_usdt": 375.64}
