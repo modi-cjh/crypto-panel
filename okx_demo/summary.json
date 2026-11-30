@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-11-30T17:16:50Z",
- "equity": 7542.624105662977,
- "available": 7390.958293662977,
+ "updated_at": "2026-11-30T21:00:05Z",
+ "equity": 7686.058364001542,
+ "available": 7541.508466001542,
  "day_start": 7579.14728091281,
  "paused": false,
  "halted": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "42106",
    "avgPx": "0.0071192635253887",
-   "markPx": "0.0072",
-   "upl": "-33.9948999998338",
-   "uplRatio": "-0.2268113108143188",
+   "markPx": "0.006866",
+   "upl": "106.63914000016625",
+   "uplRatio": "0.7114879916595673",
    "lever": "20",
-   "margin": "151.5816",
+   "margin": "144.54989799999998",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -108,13 +108,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "42106",
-   "stop": 0.008092139198091847,
+   "stop": 0.007961139198091846,
    "target": 5.761201144892196e-05,
    "leverage": 20,
    "entry": 0.0072,
    "init_stop": 0.008092139198091847,
    "dist": 0.0012841391980918464,
-   "best": 0.0072,
+   "best": 0.00669,
    "clOrdId": "evact1796047200",
    "opened_at": 1796059010984,
    "status": "open",
@@ -124,6 +124,8 @@
    "live_dist": 0.0008921391980918469,
    "risk_factor": 1.0,
    "ordId": "4145871982775746560",
+   "trail_unit": 0.0009728756727031464,
+   "trailing": true,
    "key": "ACT-USDT-SWAP|1796047200000"
   }
  ],
@@ -1008,6 +1010,10 @@
   [
    1796059010984,
    7542.62
+  ],
+  [
+   1796072405379,
+   7686.06
   ]
  ],
  "closed_trades": 47,
@@ -1416,6 +1422,22 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-11-30T21:00:05Z",
+   "action": "amend_target",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false,
+   "old": 6e-05,
+   "new": 5.761201144892196e-05
+  },
+  {
+   "ts": "2026-11-30T21:00:05Z",
+   "action": "amend_stop",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false,
+   "old": 0.008092139198091847,
+   "new": 0.007961139198091846
+  },
+  {
    "ts": "2026-11-30T17:16:50Z",
    "action": "open",
    "inst": "ACT-USDT-SWAP",
@@ -1702,22 +1724,6 @@
    "dry_run": false,
    "old": 2.4055153000160354,
    "new": 2.3725153000160355
-  },
-  {
-   "ts": "2026-11-20T05:14:25Z",
-   "action": "amend_stop",
-   "inst": "LTC-USDT-SWAP",
-   "dry_run": false,
-   "old": 49.60965915422144,
-   "new": 49.199659154221436
-  },
-  {
-   "ts": "2026-11-20T05:14:25Z",
-   "action": "amend_stop",
-   "inst": "ICP-USDT-SWAP",
-   "dry_run": false,
-   "old": 2.452515300016035,
-   "new": 2.4055153000160354
   }
  ],
  "largest_close": {
