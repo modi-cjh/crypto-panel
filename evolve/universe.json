@@ -511,6 +511,10 @@
    [
     1795518000000,
     1795575600000
+   ],
+   [
+    1796036400000,
+    null
    ]
   ],
   "JUP-USDT-SWAP": [
@@ -1307,6 +1311,10 @@
    [
     1795647600000,
     1795777200000
+   ],
+   [
+    1796036400000,
+    null
    ]
   ],
   "KAITO-USDT-SWAP": [
@@ -1377,6 +1385,10 @@
    [
     1795993200000,
     1796022000000
+   ],
+   [
+    1796036400000,
+    null
    ]
   ],
   "SAND-USDT-SWAP": [
@@ -1399,10 +1411,13 @@
   ]
  },
  "price_off_now": {
-  "ASTER-USDT-SWAP": -0.1394,
-  "JUP-USDT-SWAP": -0.3015,
-  "BARD-USDT-SWAP": -0.0937,
-  "HOME-USDT-SWAP": -0.0103
+  "INJ-USDT-SWAP": 0.0125,
+  "ZRO-USDT-SWAP": 0.014,
+  "ASTER-USDT-SWAP": -0.0865,
+  "JUP-USDT-SWAP": -0.2982,
+  "ETC-USDT-SWAP": 0.1014,
+  "BARD-USDT-SWAP": -0.0859,
+  "HOME-USDT-SWAP": -0.0149
  },
  "trimmed_at": 1794761546503
 }
