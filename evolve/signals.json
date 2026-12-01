@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-01T10:46:15Z",
+ "updated_at": "2026-12-01T14:19:32Z",
  "champion": "s36419",
  "team": [
   "s36419",
@@ -84,6 +84,29 @@
   }
  },
  "exits": {},
- "price_off_live": {},
+ "price_off_live": {
+  "H-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.00641,
+   "stop": 0.007375036938030542,
+   "tp": 0.0006197783718167463,
+   "dist": 0.0009650369380305423,
+   "opened": 1796133600000,
+   "strategy": "evolved",
+   "leverage": 20,
+   "champion": "s23735",
+   "pending": true,
+   "rank": 8,
+   "risk_factor": 1.0,
+   "seat_from": 1795233600000,
+   "winding": false,
+   "risk": 0.05,
+   "price_off": true,
+   "tf": 1,
+   "stop_atr": 3.47,
+   "target_rr": 6.0,
+   "sizing": "margin"
+  }
+ },
  "price_off_live_exits": {}
 }

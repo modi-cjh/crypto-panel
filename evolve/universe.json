@@ -648,7 +648,7 @@
    ],
    [
     1796126400000,
-    null
+    1796140800000
    ]
   ],
   "YGG-USDT-SWAP": [
@@ -866,7 +866,7 @@
    ],
    [
     1796126400000,
-    null
+    1796140800000
    ]
   ],
   "CFX-USDT-SWAP": [
@@ -1435,13 +1435,11 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.09,
-  "ASTER-USDT-SWAP": 0.0177,
-  "H-USDT-SWAP": 0.4569,
-  "JUP-USDT-SWAP": -0.3039,
-  "BARD-USDT-SWAP": -0.0882,
-  "HOME-USDT-SWAP": -0.3054,
-  "MINA-USDT-SWAP": 0.0181
+  "ARB-USDT-SWAP": -0.0871,
+  "ASTER-USDT-SWAP": 0.1229,
+  "JUP-USDT-SWAP": -0.2904,
+  "BARD-USDT-SWAP": -0.0818,
+  "HOME-USDT-SWAP": -0.3094
  },
  "trimmed_at": 1794761546503
 }
