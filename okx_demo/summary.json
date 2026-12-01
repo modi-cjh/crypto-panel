@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-01T18:12:19Z",
- "equity": 7680.672062666677,
- "available": 7535.595839666677,
+ "updated_at": "2026-12-01T22:06:33Z",
+ "equity": 7626.328901576251,
+ "available": 7478.515788576251,
  "day_start": 7680.672062666677,
  "paused": false,
  "halted": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "42106",
    "avgPx": "0.0071192635253887",
-   "markPx": "0.006891",
-   "upl": "96.11264000016594",
-   "uplRatio": "0.6412560079414598",
+   "markPx": "0.007021",
+   "upl": "41.37484000016598",
+   "uplRatio": "0.2760496926073119",
    "lever": "20",
-   "margin": "145.076223",
+   "margin": "147.813113",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -1034,6 +1034,10 @@
   [
    1796148739845,
    7680.67
+  ],
+  [
+   1796162793495,
+   7626.33
   ]
  ],
  "closed_trades": 47,
@@ -1442,6 +1446,14 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-01T22:06:33Z",
+   "action": "amend_target",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false,
+   "old": 6e-05,
+   "new": 5.761201144892196e-05
+  },
+  {
    "ts": "2026-12-01T18:12:19Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
@@ -1717,20 +1729,6 @@
    "dry_run": false,
    "old": 2.2875153000160355,
    "new": 2.2705153000160356
-  },
-  {
-   "ts": "2026-11-20T17:10:53Z",
-   "action": "open",
-   "inst": "AVAX-USDT-SWAP",
-   "dry_run": false,
-   "side": 1,
-   "strategy": "evolved",
-   "contracts": "1389.2",
-   "price": 6.527,
-   "stop": "6.22",
-   "target": "6.859",
-   "leverage": 3,
-   "risk_usdt": 426.97
   },
   {
    "ts": "2026-11-20T17:10:53Z",
