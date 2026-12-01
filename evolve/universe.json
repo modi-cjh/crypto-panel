@@ -1435,11 +1435,11 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.0871,
-  "ASTER-USDT-SWAP": 0.1229,
-  "JUP-USDT-SWAP": -0.2904,
-  "BARD-USDT-SWAP": -0.0818,
-  "HOME-USDT-SWAP": -0.3094
+  "ARB-USDT-SWAP": -0.0897,
+  "ASTER-USDT-SWAP": -0.0337,
+  "JUP-USDT-SWAP": -0.3084,
+  "BARD-USDT-SWAP": -0.0812,
+  "HOME-USDT-SWAP": -0.3107
  },
  "trimmed_at": 1794761546503
 }
