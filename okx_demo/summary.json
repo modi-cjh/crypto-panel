@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-11-30T21:00:05Z",
- "equity": 7686.058364001542,
- "available": 7541.508466001542,
+ "updated_at": "2026-12-01T02:03:41Z",
+ "equity": 7625.078407842033,
+ "available": 7477.454771842034,
  "day_start": 7579.14728091281,
  "paused": false,
  "halted": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "42106",
    "avgPx": "0.0071192635253887",
-   "markPx": "0.006866",
-   "upl": "106.63914000016625",
-   "uplRatio": "0.7114879916595673",
+   "markPx": "0.007012",
+   "upl": "45.16438000016612",
+   "uplRatio": "0.3013332067458308",
    "lever": "20",
-   "margin": "144.54989799999998",
+   "margin": "147.623636",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -1014,6 +1014,10 @@
   [
    1796072405379,
    7686.06
+  ],
+  [
+   1796090621123,
+   7625.08
   ]
  ],
  "closed_trades": 47,
@@ -1422,6 +1426,14 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-01T02:03:41Z",
+   "action": "amend_target",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false,
+   "old": 6e-05,
+   "new": 5.761201144892196e-05
+  },
+  {
    "ts": "2026-11-30T21:00:05Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
@@ -1708,14 +1720,6 @@
    "target": "0.557",
    "leverage": 3,
    "risk_usdt": 426.97
-  },
-  {
-   "ts": "2026-11-20T13:27:50Z",
-   "action": "amend_stop",
-   "inst": "LTC-USDT-SWAP",
-   "dry_run": false,
-   "old": 49.199659154221436,
-   "new": 49.00965915422144
   },
   {
    "ts": "2026-11-20T13:27:50Z",
