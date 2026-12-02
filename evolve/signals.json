@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-01T22:05:22Z",
+ "updated_at": "2026-12-02T21:34:53Z",
  "champion": "s36419",
  "team": [
   "s36419",
@@ -67,7 +67,7 @@
   "ACT-USDT-SWAP": {
    "side": -1,
    "entry": 0.0077624472000000005,
-   "stop": 0.007961139198091846,
+   "stop": 0.007825139198091847,
    "tp": 5.761201144892196e-05,
    "dist": 0.0012841391980918464,
    "trailing": true,
@@ -83,11 +83,7 @@
    "sizing": "margin"
   }
  },
- "exits": {
-  "H-USDT-SWAP|1796140800000": "stop"
- },
+ "exits": {},
  "price_off_live": {},
- "price_off_live_exits": {
-  "H-USDT-SWAP|1796133600000": "stop"
- }
+ "price_off_live_exits": {}
 }
