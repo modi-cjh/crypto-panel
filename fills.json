@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-02T03:50:03Z",
+ "updated_at": "2026-12-02T04:50:01Z",
  "fills": [
   {
    "ts": "2026-11-30T21:50:04Z",
@@ -388,6 +388,12 @@
  ],
  "events": [
   {
+   "ts": "2026-12-02T04:50:01Z",
+   "action": "amend_target",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false
+  },
+  {
    "ts": "2026-12-02T03:50:03Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
@@ -578,12 +584,6 @@
   },
   {
    "ts": "2026-12-01T09:50:03Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-01T08:50:01Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
    "dry_run": false
