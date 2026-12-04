@@ -1,8 +1,14 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-04T14:50:04Z",
+ "updated_at": "2026-12-04T15:50:04Z",
  "fills": [
+  {
+   "ts": "2026-12-04T15:50:04Z",
+   "action": "amend_stop",
+   "inst": "H-USDT-SWAP",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-04T08:50:04Z",
    "action": "open",
@@ -376,16 +382,6 @@
    "ts": "2026-11-19T13:50:01Z",
    "action": "amend_stop",
    "inst": "CRV-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-11-19T09:50:01Z",
-   "action": "closed_on_exchange",
-   "inst": "XPL-USDT-SWAP",
-   "strategy": "evolved",
-   "close_price": 0.04836,
-   "pnl": -0.571507,
-   "outcome": "stop",
    "dry_run": false
   }
  ],
