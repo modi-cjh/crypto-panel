@@ -2,14 +2,14 @@
  "schema_version": 1,
  "source": "okx-live",
  "trading_mode": "live",
- "updated_at": "2026-12-04T19:50:02Z",
- "equity": 2.172215,
- "available": 1.835495,
+ "updated_at": "2026-12-04T20:50:04Z",
+ "equity": 2.206585,
+ "available": 1.835545,
  "day_start": 2.108615,
- "day_pnl": 0.0636,
- "day_pnl_pct": 3.0162,
+ "day_pnl": 0.09797,
+ "day_pnl_pct": 4.64618,
  "start_equity": 126.66404,
- "total_pnl": -124.491825,
+ "total_pnl": -124.457455,
  "paused": false,
  "halted": false,
  "dry_run": false,
@@ -22,13 +22,13 @@
    "lever": 10.0,
    "mgnMode": "cross",
    "avgPx": 0.005574,
-   "markPx": 0.004171,
-   "upl": 0.33672,
-   "uplRatio": 2.51704,
-   "margin": 0.100104,
+   "markPx": 0.004028,
+   "upl": 0.37104,
+   "uplRatio": 2.77359,
+   "margin": 0.096672,
    "ctVal": 100.0,
    "ours": true,
-   "stop": 0.005279332,
+   "stop": 0.005240332,
    "strategy": "evolved",
    "champion": "s23735",
    "leader": false,
@@ -1747,6 +1747,10 @@
   [
    1796413802450,
    2.17
+  ],
+  [
+   1796417404533,
+   2.21
   ]
  ]
 }
