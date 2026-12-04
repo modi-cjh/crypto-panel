@@ -1,8 +1,20 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-04T07:50:04Z",
+ "updated_at": "2026-12-04T08:50:04Z",
  "fills": [
+  {
+   "ts": "2026-12-04T08:50:04Z",
+   "action": "open",
+   "inst": "H-USDT-SWAP",
+   "side": "short",
+   "contracts": 2.4,
+   "price": 0.005576,
+   "stop": 0.006753,
+   "leverage": 10.0,
+   "strategy": "evolved",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-04T06:50:02Z",
    "action": "closed_on_exchange",
@@ -375,19 +387,16 @@
    "pnl": -0.571507,
    "outcome": "stop",
    "dry_run": false
-  },
-  {
-   "ts": "2026-11-19T06:50:04Z",
-   "action": "closed_on_exchange",
-   "inst": "GRASS-USDT-SWAP",
-   "strategy": "evolved",
-   "close_price": 0.4283,
-   "pnl": -0.723699,
-   "outcome": "stop",
-   "dry_run": false
   }
  ],
  "events": [
+  {
+   "ts": "2026-12-04T08:50:04Z",
+   "action": "skip",
+   "inst": "BTC-USDT-SWAP",
+   "reason": "exchange_position_exists_not_ours",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-04T07:50:04Z",
    "action": "skip",
@@ -586,12 +595,6 @@
   },
   {
    "ts": "2026-12-02T06:50:04Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-02T05:50:04Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
    "dry_run": false
