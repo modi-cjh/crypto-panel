@@ -8,7 +8,7 @@ becomes the paper-trading champion.
 import random
 
 from execution import simulate, entries, signal_sets
-from genome import random_genome, crossover, mutate, fix, SPECIES
+from genome import random_genome, crossover, mutate, fix, SPECIES, tf_choices
 import data as D
 
 POPULATION, ELITES, TOURNAMENT, CROSSOVER, IMMIGRANTS = 60, 6, 3, .7, 3
@@ -44,6 +44,7 @@ TEAM_DIRECTION_CAP = 5
 # Short-tf members already seated count toward the reservation. 0 = off (the old selection exactly).
 TEAM_SHORT_TF_SEATS = 2
 SHORT_TFS = (1, 4)
+LAB_SHORT_TFS = (.25,)      # 15m (only drawn in the 15-minute lab, run.py --bar 15m) also counts as short-tf
 UNQUALIFIED_RUNS = 3      # a member that failed the gates this many runs in a row gives its seat to a qualified candidate
 # Paper / OKX-demo entry gate (hard; never live). Each individual on the 8-seat team keeps its
 # own defense streak in state['defense_streaks'][id]. A "defense" is one generation in which that
@@ -112,7 +113,8 @@ def regime_returns(curve, ref):
         i = idx.get(t0)
         if i is None or e0 <= 0:
             continue
-        k = 'up' if ref.c[i] > ref.c[max(0, i - REGIME_LOOKBACK_H)] else 'down'
+        back = REGIME_LOOKBACK_H * 3600_000 // getattr(ref, 'bar_ms', 3600_000)     # hours → base bars (1H: unchanged)
+        k = 'up' if ref.c[i] > ref.c[max(0, i - back)] else 'down'
         out[k] += (e1 / e0 - 1) * 100; out[k + '_days'] += 1
     out['up'], out['down'] = round(out['up'], 2), round(out['down'], 2)
     return out
@@ -258,13 +260,14 @@ def evaluate(genes, series, split):
     start, cut, mid, end = split if len(split) == 4 else (*split, split[-1])
     genes = fix(genes)
     ev, rv = signal_sets(genes, series)
-    tr = simulate(genes, series, start, cut, curve_every=24, events=ev, reverse=rv)
-    te = simulate(genes, series, cut, mid, curve_every=24, events=ev, reverse=rv)
+    day = 24 * 3600_000 // getattr(next(iter(series.values())), 'bar_ms', 3600_000)   # daily curve: 24 1H bars / 96 15m bars
+    tr = simulate(genes, series, start, cut, curve_every=day, events=ev, reverse=rv)
+    te = simulate(genes, series, cut, mid, curve_every=day, events=ev, reverse=rv)
     m = te['metrics']
     out = dict(test=m, test_ok=passes(m, GATE), test_curve=downsample(te['curve']))
     out['qualified'] = out['test_ok']
     if end > mid:
-        fi = simulate(genes, series, mid, end, curve_every=24, events=ev, reverse=rv)
+        fi = simulate(genes, series, mid, end, curve_every=day, events=ev, reverse=rv)
         out.update(final=fi['metrics'], final_ok=passes(fi['metrics'], FINAL_GATE), final_curve=downsample(fi['curve']))
         out['qualified'] = out['test_ok'] and out['final_ok']
     folds = fold_scores(tr, next(iter(series.values())).ts, start, cut)
@@ -314,12 +317,21 @@ def new_node(state, genes, parents, gen, how, series, split):
     return node
 
 
-def init_state(seed, series, split):
+def _tfs(state):
+    """Timeframes new genomes may draw: None (GENES['tf'], the 1H system) unless the state is a 15-minute lab state."""
+    return tf_choices(state['bar']) if state.get('bar') not in (None, '1H') else None
+
+
+def init_state(seed, series, split, bar=None):
+    """bar: None for the 1H system (state unchanged); '15m' for the 15-minute lab (state['bar'] = '15m': new genomes may
+    also draw the 15m timeframe, genome.TF_CHOICES)."""
     rng = random.Random(seed)
     state = dict(seed=seed, generation=0, nodes={}, population=[], hall=[], champion=None, history=[], stats=dict(born=0, killed=0), next_id=0,
                  defense_streaks={}, defense_id=None, defense_streak=0)
+    if bar not in (None, '1H'):
+        state['bar'] = bar
     for i in range(POPULATION):   # start with every species equally represented
-        state['population'].append(new_node(state, random_genome(rng, SPECIES[i % len(SPECIES)]), [], 0, 'seed', series, split)['id'])
+        state['population'].append(new_node(state, random_genome(rng, SPECIES[i % len(SPECIES)], tfs=_tfs(state)), [], 0, 'seed', series, split)['id'])
     update_hall(state)
     return state
 
@@ -386,7 +398,7 @@ def generation(state, series, split, obs):
     children = []
     missing = [sp for sp in SPECIES if not counts[sp]]            # immigrants re-seed extinct species first
     for k in range(IMMIGRANTS):
-        children.append(new_node(state, random_genome(rng, missing[k] if k < len(missing) else None), [], gen, 'immigrant', series, split))
+        children.append(new_node(state, random_genome(rng, missing[k] if k < len(missing) else None, tfs=_tfs(state)), [], gen, 'immigrant', series, split))
     while len(children) < POPULATION - len(elites):
         a = tournament(pop, rng, counts)
         if rng.random() < CROSSOVER:
@@ -394,7 +406,7 @@ def generation(state, series, split, obs):
             genes, parents, how = crossover(a['genes'], b['genes'], rng), [a['id'], b['id']], 'crossover'
         else:
             genes, parents, how = dict(a['genes']), [a['id']], 'mutation'
-        genes = mutate(genes, rng, rate=obs['mutation_rate'])
+        genes = mutate(genes, rng, rate=obs['mutation_rate'], tfs=_tfs(state))
         children.append(new_node(state, genes, parents, gen, how, series, split))
     children = protect_species(state, elites, children, pop, gen, rng, obs, series, split)
     new_pop = [n['id'] for n in elites] + [c['id'] for c in children]
@@ -443,11 +455,11 @@ def protect_species(state, elites, children, pop, gen, rng, obs, series, split):
             kin = [n for n in pop + elites if n['species'] == sp]
             if kin:
                 parent = max(kin, key=lambda n: n['fitness'])
-                genes = mutate(dict(parent['genes'], species=sp), rng, rate=max(obs['mutation_rate'], .3))
+                genes = mutate(dict(parent['genes'], species=sp), rng, rate=max(obs['mutation_rate'], .3), tfs=_tfs(state))
                 genes['species'] = sp
                 children.append(new_node(state, genes, [parent['id']], gen, 'niche', series, split))
             else:
-                children.append(new_node(state, random_genome(rng, sp), [], gen, 'niche', series, split))
+                children.append(new_node(state, random_genome(rng, sp, tfs=_tfs(state)), [], gen, 'niche', series, split))
     return children
 
 
@@ -494,7 +506,7 @@ def choose_team(state, now_ms):
         d = direction(nid)
         return d == 'both' or direction_count(d, replacing) < TEAM_DIRECTION_CAP
 
-    is_short = lambda nid: nodes[nid]['genes'].get('tf', 1) in SHORT_TFS
+    is_short = lambda nid: nodes[nid]['genes'].get('tf', 1) in SHORT_TFS + LAB_SHORT_TFS
     reserve = dict(on=False)                                   # set while a reserved short-tf seat is being refilled
 
     def short_count(replacing=None):

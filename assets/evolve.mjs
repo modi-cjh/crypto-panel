@@ -70,7 +70,7 @@ const coin = inst => String(inst).split('-')[0];
 const GENE_NAMES = { species: '物种', direction: '方向', tf: '周期', trail: '移动止损（不再使用）', lookback: '回看窗口', vol_mult: '放量倍数', rs_th: '强弱阈值', threshold: '偏离阈值 σ', expand: '振幅倍数', fast: '快线 EMA', slow: '慢线 EMA',
   stop_atr: '止损 ×ATR', target_rr: '止盈 R', max_hold: '最长持有（不再使用）', risk: '单笔风险', leverage: '杠杆', vol_min: '波动下限', vol_max: '波动上限' };
 const USED = { momentum: ['lookback'], mean_revert: ['lookback', 'threshold'], vol_breakout: ['expand'], trend: ['fast', 'slow'], vol_surge: ['lookback', 'vol_mult'], rel_strength: ['lookback', 'rs_th'] };
-const TF_NAMES = { 1: '1 小时', 4: '4 小时', 24: '日线' };
+const TF_NAMES = { 0.25: '15 分钟', 1: '1 小时', 4: '4 小时', 24: '日线' };
 const HOW = { seed: '初始随机', immigrant: '随机移民', crossover: '交叉', mutation: '突变', niche: '物种保护', migrant: '旧系统迁入' };
 const REASON = { stop: '止损', target: '止盈', trailing_stop: '移动止损', reverse_signal: '反向信号平仓', time: '到期（旧规则）', switch: '换冠军平仓', liquidation: '强平', daily_halt: '日亏停手平仓', equity: '权益归零平仓', manual_user: '手动平仓' };
 // Reserved short-timeframe seats (champion_rules.short_tf_seats); absent or 0 → no text, the old wording.

@@ -156,11 +156,17 @@ class StateDrift(ValueError):
     """update(replay=True): the state would need a change (seat / leader / cutover) that only the GitHub run may stamp."""
 
 
-def effective_bar(now_ms):
+def effective_bar(now_ms, bar=HOUR):
     """The effective bar C of a change made by a GitHub paper run at wall clock now_ms (ms UTC): the OPEN time of the bar
     after the current hour, floor(now, 1 h) + 1 h. now = 16:57:12 → 17:00; 17:00:00.000 → 18:00; 16:59:59.999 → 17:00.
-    See NEXT-HOUR RULE in the module docstring for what "effective" means for each kind of change."""
-    return (int(now_ms) // HOUR + 1) * HOUR
+    See NEXT-HOUR RULE in the module docstring for what "effective" means for each kind of change.
+    bar: the base bar (HOUR; 15 minutes in the 15-minute lab, whose changes take effect on the next 15m bar)."""
+    return (int(now_ms) // bar + 1) * bar
+
+
+def bar_ms(series):
+    """Base bar length of the series (HOUR for the 1H system, 15 minutes in the 15-minute lab)."""
+    return getattr(next(iter(series.values())), 'bar_ms', HOUR)
 
 
 def _index(series, ts):
@@ -280,7 +286,7 @@ def _tp(target):
 def _signal_from_pending(inst, d, genes, series, last_ts, member):
     sr = series[inst]
     dist, px, rr = stop_distance(genes, sr, sr.n - 1), sr.c[-1], target_rr(genes)
-    return dict(side=d, entry=px, stop=px - d * dist, **_tp(take_profit(px, d, rr, dist)), dist=dist, opened=last_ts + HOUR,
+    return dict(side=d, entry=px, stop=px - d * dist, **_tp(take_profit(px, d, rr, dist)), dist=dist, opened=last_ts + getattr(sr, 'bar_ms', HOUR),
                 strategy='evolved', leverage=int(fix(dict(genes)).get('leverage', DEFAULT_LEVERAGE)), champion=member, pending=True)
 
 
@@ -390,7 +396,7 @@ def _convert(state, series, last_ts):
     return state['paper']
 
 
-def scheduled(acc, price_off, manual_stamps, last_ts):
+def scheduled(acc, price_off, manual_stamps, last_ts, bar=HOUR):
     """The changes still pending at last_ts (stamped on a later bar), oldest first: what a replay that has those bars
     will apply. Derived from the stamps only, so it never goes stale."""
     out = []
@@ -406,9 +412,9 @@ def scheduled(acc, price_off, manual_stamps, last_ts):
                 out.append(dict(kind='leader_end', ts=b, champion=g['champion'], slot=g['slot']))
     for inst, rs in sorted((price_off or {}).items()):
         for a, b in rs:
-            if a > last_ts + HOUR:
+            if a > last_ts + bar:
                 out.append(dict(kind='price_off', ts=a, inst=inst))
-            if b is not None and b > last_ts + HOUR and a != b:
+            if b is not None and b > last_ts + bar and a != b:
                 out.append(dict(kind='price_off_end', ts=b, inst=inst))
     for key in CUTOVER_KEYS + ('next_hour_from',):
         if acc.get(key) is not None and acc[key] > last_ts:
@@ -431,7 +437,7 @@ def update(state, series, changes, price_off=None, prev_last=None, now=None, rep
     pending (old rule on every bar / not booked) — exactly what the published state means until GitHub stamps it.
     Apply this run's seat and leader changes, replay the shared account, and return (dashboard view, mirror signals)."""
     nodes, s = state['nodes'], next(iter(series.values()))
-    last_ts = s.ts[-1]
+    last_ts, bar = s.ts[-1], bar_ms(series)          # bar: HOUR (1H system) or 15 minutes (15-minute lab)
     paper = state.get('paper') or {}
     if 'account' not in paper:
         if replay:
@@ -441,7 +447,7 @@ def update(state, series, changes, price_off=None, prev_last=None, now=None, rep
     if replay and acc.get('next_hour_from') is None:
         raise StateDrift('state predates the next-hour rule (no account.next_hour_from)')
     # the bar every change of this run is stamped on (NEXT-HOUR RULE): never this run's last bar or earlier
-    eff = max(effective_bar(now), last_ts + HOUR) if now is not None else last_ts
+    eff = max(effective_bar(now, bar), last_ts + bar) if now is not None else last_ts
     if now is not None and not replay:
         acc.setdefault('next_hour_from', eff)
     # old-style stamp of the cutover keys (without `now`): right after the bars the previous run already published
@@ -512,7 +518,7 @@ def update(state, series, changes, price_off=None, prev_last=None, now=None, rep
         """Bar index of a stamp. After the last bar: a virtual index >= n (n = the next bar), i.e. not in effect yet.
         Stamps >= next_hour_from: the first bar at or after them; older stamps: the last bar at or before (as always)."""
         if ts > last_ts:
-            return n - 1 + -(-(ts - last_ts) // HOUR)
+            return n - 1 + -(-(ts - last_ts) // bar)
         if nh is not None and ts >= nh:
             return bisect_left(s.ts, ts)
         return _index(series, ts)
@@ -558,7 +564,7 @@ def update(state, series, changes, price_off=None, prev_last=None, now=None, rep
     # Signals waiting for the next open, as far as the account will take them: one per coin, the leader's first, and no more
     # than a strategy's free position slots (otherwise the mirror would open entries the account itself never fills).
     # A manual close booked at the open of that next bar (before its fills) no longer counts, as in the next replay.
-    nxt = last_ts + HOUR
+    nxt = last_ts + bar
     books_next = {(inst, o) for (inst, o), (at, px, m_i) in manual.items() if nxt >= at and n > m_i}
     left = [p for p in res['positions'] if (p['inst'], int(p['opened'])) not in books_next]
     held = {g['id']: sum(1 for p in left if p['seg'] == g['id']) for g in acc['segs']}
@@ -588,7 +594,7 @@ def update(state, series, changes, price_off=None, prev_last=None, now=None, rep
 
     def queue_factor(sid, d, grp=None, ff=None):
         fb = (res.get('first_fill', {}) if ff is None else ff).get(seg_by[sid]['chain'])
-        return entry_risk_factor((groups if grp is None else grp).get((sid, d), 1), seat_age_h=(last_ts + HOUR - seg_by[sid]['tenure_ts']) / HOUR,
+        return entry_risk_factor((groups if grp is None else grp).get((sid, d), 1), seat_age_h=(last_ts + bar_ms(series) - seg_by[sid]['tenure_ts']) / HOUR,
                                  first=fb is None or fb == s.n, winding=False)
 
     def live_factor(sid, d, factor):
@@ -661,7 +667,7 @@ def update(state, series, changes, price_off=None, prev_last=None, now=None, rep
                 leader=_leader_view(leader, nodes) if leader else None,
                 members=sorted(members, key=lambda m: m['rank']), segments=(seats + (legacy.get('segments') or []))[:30],
                 # changes stamped on a bar after the last one (NEXT-HOUR RULE): in effect once a replay has that bar
-                scheduled=scheduled(acc, price_off, manual_stamps=mfrom, last_ts=last_ts),
+                scheduled=scheduled(acc, price_off, manual_stamps=mfrom, last_ts=last_ts, bar=bar),
                 # recent closes and why ({inst|opened: reason}); run.py moves this into signals.json for the OKX follow
                 # (a manual close counts from the bar it was booked on, its `closed` being the real, possibly older, time)
                 exits={f"{t['inst']}|{int(t['opened'])}": t['reason'] for t in res['trades'] if t.get('booked', t['closed']) >= last_ts - EXIT_WINDOW},
@@ -695,7 +701,8 @@ def _price_off_live(res, segs, by, seg_by, series, last_ts, left, held_start, bl
 
     def extra(genes):
         g = fix(dict(genes))
-        return dict(price_off=True, tf=int(g.get('tf', 1)), stop_atr=g['stop_atr'], target_rr=target_rr(g))
+        tf = g.get('tf', 1)
+        return dict(price_off=True, tf=int(tf) if tf == int(tf) else tf, stop_atr=g['stop_atr'], target_rr=target_rr(g))   # 15m: tf 0.25
     for p in res['off_book']:
         g = by[p['seg']]
         out[p['inst']] = dict(side=p['side'], entry=p['entry'], stop=p['stop'], **_tp(p['target']), dist=p['dist'], trailing=p['trailing'],
@@ -717,7 +724,7 @@ def _price_off_live(res, segs, by, seg_by, series, last_ts, left, held_start, bl
                         and not same_side_full(live_sides[d], ACCOUNT_RULES['max_same_side']):
                     g = by[sid]
                     fb = res.get('live_first_fill', res.get('first_fill', {})).get(seg_by[sid]['chain'])   # live book's first fill
-                    factor = entry_risk_factor(groups.get((sid, d), 1), seat_age_h=(last_ts + HOUR - seg_by[sid]['tenure_ts']) / HOUR,
+                    factor = entry_risk_factor(groups.get((sid, d), 1), seat_age_h=(last_ts + bar_ms(series) - seg_by[sid]['tenure_ts']) / HOUR,
                                                first=fb is None or fb == n, winding=False)
                     out[inst] = dict(_signal_from_pending(inst, d, g['genes'], series, last_ts, g['champion']), rank=rank.get(g['champion'], 99) + 1,
                                      risk_factor=round(factor, 6), seat_from=seg_by[sid]['tenure_ts'], winding=False,

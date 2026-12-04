@@ -12,7 +12,8 @@ SPECIES_NAMES = {'momentum': '动量突破', 'mean_revert': '均值回归', 'vol
 GENES = {
     'species': ('choice', SPECIES, None),
     'direction': ('choice', ['both', 'long', 'short'], None),
-    'tf': ('choice', [1, 4, 24], None),  # timeframe in hours: signals and ATR on 1H / 4H / 1D bars (4H, 1D built from 1H)
+    'tf': ('choice', [1, 4, 24], None),  # timeframe in hours: signals and ATR on 1H / 4H / 1D bars (4H, 1D built from the base
+                                         # bars); 0.25 = 15m is drawn only in the 15-minute lab (TF_CHOICES['15m'], see tf_choices)
     'lookback': ('int', 10, 200),        # momentum channel / mean-reversion / volume-average / relative-strength window (bars)
     'threshold': ('float', .8, 3.5),     # mean-reversion z-score
     'expand': ('float', 1.2, 4.0),       # volatility-breakout bar range ÷ ATR
@@ -34,7 +35,19 @@ DEFAULT_TARGET_RR = 3.0   # = execution.DEFAULT_TARGET_RR (kept here so genome s
 DECIMALS = {'vol_mult': 2, 'rs_th': 3, 'threshold': 2, 'expand': 2, 'stop_atr': 2, 'target_rr': 2, 'risk': 4, 'vol_min': 2, 'vol_max': 2}
 
 
-TF_NAMES = {1: '1 小时', 4: '4 小时', 24: '日线'}
+TF_NAMES = {.25: '15 分钟', 1: '1 小时', 4: '4 小时', 24: '日线'}
+# Timeframes a new / mutated genome may draw, per base bar of the data it is evolved on. The 1H system keeps exactly
+# GENES['tf'] (same list, same random draws, so 1H / 4H / 1D evolution is unchanged); the 15-minute lab (run.py --bar 15m)
+# also draws 15m. A 15m genome on 1H data has no bars and never signals (execution.Series.tf).
+TF_CHOICES = {'1H': GENES['tf'][1], '15m': [.25, 1, 4, 24]}
+
+
+def tf_choices(bar='1H'):
+    return TF_CHOICES[bar or '1H']
+
+
+def tf_name(tf):
+    return TF_NAMES.get(tf, f'{tf} 小时')
 # Genomes saved before a gene existed get these defaults (1H, no trailing, 10× leverage — the old cap).
 DEFAULTS = {'tf': 1, 'trail': 0, 'vol_mult': 3.0, 'rs_th': .1, 'leverage': 10}
 
@@ -66,10 +79,15 @@ def fix(g):
     return g
 
 
-def random_genome(rng, species=None):
+def _choices(k, lo, tfs):
+    return tfs if k == 'tf' and tfs is not None else lo
+
+
+def random_genome(rng, species=None, tfs=None):
+    """tfs: the timeframes to draw from (tf_choices(bar)); None = GENES['tf'] (the 1H system)."""
     g = {}
     for k, (kind, lo, hi) in GENES.items():
-        g[k] = rng.choice(lo) if kind == 'choice' else rng.randint(lo, hi) if kind == 'int' else rng.uniform(lo, hi)
+        g[k] = rng.choice(_choices(k, lo, tfs)) if kind == 'choice' else rng.randint(lo, hi) if kind == 'int' else rng.uniform(lo, hi)
     if species:
         g['species'] = species
     return fix(g)
@@ -81,7 +99,7 @@ def crossover(a, b, rng):
     return fix({k: (a if rng.random() < .5 else b)[k] for k in GENES})
 
 
-def mutate(g, rng, rate=.25, scale=.2):
+def mutate(g, rng, rate=.25, scale=.2, tfs=None):
     """Each gene mutates with probability `rate`: numbers by a gaussian step of `scale` × range, choices by re-draw.
     The species gene mutates at a third of the rate so families stay recognisable across generations."""
     g = fix(dict(g))
@@ -89,7 +107,7 @@ def mutate(g, rng, rate=.25, scale=.2):
         if rng.random() >= (rate / 3 if k == 'species' else rate):
             continue
         if kind == 'choice':
-            g[k] = rng.choice(lo)
+            g[k] = rng.choice(_choices(k, lo, tfs))
         else:
             g[k] = min(hi, max(lo, g[k] + rng.gauss(0, scale * (hi - lo))))   # clamp here, so a step below 1R is 1R, not the 3R default
     return fix(g)
@@ -106,6 +124,6 @@ def describe(g):
     side = {'both': '多空', 'long': '只做多', 'short': '只做空'}[g['direction']]
     rr = g.get('target_rr')
     tgt = f"止盈 {rr if rr is not None and rr >= .5 else DEFAULT_TARGET_RR}R"
-    tf = TF_NAMES[g.get('tf', 1)]
+    tf = tf_name(g.get('tf', 1))
     return (f"{SPECIES_NAMES[sp]} · {tf} · {core} · {side} · 止损 {g['stop_atr']}×ATR · {tgt} · 移动止损 · 反向信号平仓 · "
             f"风险 {g['risk'] * 100:.1f}% · 杠杆 {int(g.get('leverage', 10))}×")

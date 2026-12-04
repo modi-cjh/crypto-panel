@@ -127,7 +127,14 @@ EVOLVED_INSTRUMENTS = ['BTC-USDT-SWAP', 'ETH-USDT-SWAP', 'SOL-USDT-SWAP', 'XRP-U
 # exchange stop / take-profit, the trailing stop from the live entry, and the strategy's own exits published in
 # 'price_off_live_exits' (the entry leaves the list → closed at market, as a paper close closes a mirror). A signals.json
 # WITHOUT the field (older publisher) opens nothing new and closes nothing: those positions keep their exchange orders.
-PRICE_OFF_LIVE_BAR = {1: '1H', 4: '4H', 24: '1Dutc'}   # OKX bar per genome tf; 1Dutc = UTC-aligned days, like evolve's 1D
+PRICE_OFF_LIVE_BAR = {.25: '15m', 1: '1H', 4: '4H', 24: '1Dutc'}   # OKX bar per genome tf; 1Dutc = UTC-aligned days, like evolve's 1D
+# (.25 = 15m, execution 15-MINUTE TIMEFRAME: only the 15-minute lab makes such genomes; evolve/signals.json has none yet)
+
+
+def tf_key(v):
+    """A signal's tf as the PRICE_OFF_LIVE_BAR key: 1 / 4 / 24 as int, 0.25 (15m) as float."""
+    f = float(v)
+    return int(f) if f == int(f) else f
 PRICE_OFF_LIVE_MIN_BARS = 30                            # fewer closed real candles than this: no ATR, no entry
 SCAN_LIMIT = 50           # coins scanned for new entries: the first 50 of the evolution's list (most traded first); same as evolve.data.UNIVERSE_SIZE
 ACTIVE_PROFILE = None
@@ -490,7 +497,7 @@ def price_off_live_fields(sig):
             if not (isinstance(inst, str) and re.fullmatch(r'[A-Z0-9]+-USDT-SWAP', inst) and isinstance(p, dict)):
                 raise ValueError
             if p['side'] not in (1, -1) or int(p['opened']) <= 0 or not float(p['entry']) > 0 or not float(p['stop']) > 0 \
-                    or int(p['tf']) not in PRICE_OFF_LIVE_BAR or not float(p['stop_atr']) > 0:
+                    or tf_key(p['tf']) not in PRICE_OFF_LIVE_BAR or not float(p['stop_atr']) > 0:
                 raise ValueError
             book[inst] = p
         except (KeyError, TypeError, ValueError):
@@ -901,7 +908,7 @@ class Mirror:
         if not getattr(self, 'follow_price_off', False):
             self.log('skip', inst, reason='price_off_live_not_live'); return None
         try:
-            tf, k, side, opened = int(p['tf']), float(p['stop_atr']), int(p['side']), int(p['opened'])
+            tf, k, side, opened = tf_key(p['tf']), float(p['stop_atr']), int(p['side']), int(p['opened'])
         except (KeyError, TypeError, ValueError):
             self.log('skip', inst, reason='price_off_live_bad_signal'); return None
         bar = PRICE_OFF_LIVE_BAR.get(tf)

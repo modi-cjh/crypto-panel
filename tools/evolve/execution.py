@@ -27,8 +27,10 @@ Rules (identical in every caller):
   check → stops → extremes check → targets → close liquidation check → trailing-stop update → reverse-signal closes
   (see `gap_exit`).
 - Equity is marked to market at every close; max drawdown is measured on that curve.
-- Timeframe gene `tf` (1 / 4 / 24 h): signals and the stop's ATR come from 4H / 1D bars built from the 1H bars (UTC
-  aligned, complete bars only) and are decided when such a bar closes; fills, stops and targets still run on 1H bars.
+- Timeframe gene `tf` (0.25 / 1 / 4 / 24 h): signals and the stop's ATR come from bars of that timeframe built from the
+  base bars (UTC aligned, complete bars only) and are decided when such a bar closes; fills, stops and targets run on
+  the base bars. The base is 1H everywhere except the 15-minute lab (15m base, see 15-MINUTE TIMEFRAME below); a
+  timeframe shorter than the base (15m on 1H data) has no bars and never signals.
 - Gene `trail` is no longer used (kept in the genome so stored genomes / lineage stay valid): every position trails
   under the same rule (`trail_update`). Gene `max_hold` is no longer used either.
 """
@@ -66,6 +68,13 @@ START_EQUITY = 10000.0
 MAX_HOLD_H = 720
 MAX_POSITIONS = 3    # open positions per strategy at the same time; extra signals wait until one closes
 HOUR = 3600_000
+BAR_15M = 15 * 60_000
+# 15-MINUTE TIMEFRAME (2026-12-04, user: 15 分钟级别的 K 线). tf 0.25 = 15m bars. The base series stays 1H for the
+# existing 1H / 4H / 1D system (evolve/, the paper account, the live follower), so their signals, fills and results are
+# unchanged; on 1H data a 15m genome has no bars and never signals. The 15-minute lab (run.py --bar 15m, <data>/evolve-15m/)
+# loads OKX 15m candles as the base series: there 15m genomes signal on every 15m close and fills, stops, targets and
+# the trailing stop run on 15m bars, and 1H / 4H / 1D genomes are built from 15m bars (4 / 16 / 96 of them).
+TF_15M = .25
 
 # ----------------------------------------------------------------- EXIT RULES (2026-11-21, every strategy, every position)
 # 1) Fixed stop + take-profit: stop = entry ∓ dist, target = entry ± target_rr × dist, dist = stop_atr × ATR(14) of the
@@ -265,27 +274,37 @@ def trail_update(p, h, l, trail=None):
 
 # ----------------------------------------------------------------- indicators (cached per series)
 class Series:
-    """One instrument's 1H candles (volume optional) with lazily cached indicators. `ref` is the BTC series on the
-    same timeline (relative strength); the BTC series itself has no ref."""
-    def __init__(self, inst, ts, o, h, l, c, v=None, ref=None, spec=None, funding=None):
+    """One instrument's base candles (volume optional) with lazily cached indicators. `ref` is the BTC series on the
+    same timeline (relative strength); the BTC series itself has no ref. The base bar is 1H (bar_ms = HOUR, every
+    existing caller) or 15m (bar_ms = BAR_15M, the 15-minute lab, see TIMEFRAMES below)."""
+    def __init__(self, inst, ts, o, h, l, c, v=None, ref=None, spec=None, funding=None, bar_ms=HOUR):
         self.inst, self.ts, self.o, self.h, self.l, self.c = inst, ts, o, h, l, c
         self.v, self.ref = v, ref
+        self.bar_ms = int(bar_ms)                   # base bar length: HOUR (1H, default) or BAR_15M (15m lab, data.BARS)
         self.spec, self.funding = spec, funding     # (ctVal, lotSz, minSz) and {ts: funding rate}; None = continuous size / no funding
         self.n = len(ts)
         self._cache = {}
 
     def tf(self, hours):
-        """(bars, closes_at, last_closed) for a timeframe of `hours`: bars is a Series of complete UTC-aligned bars;
-        closes_at[i] is the bar that closes with 1H bar i (else -1); last_closed[i] the latest bar closed by i (else -1)."""
+        """(bars, closes_at, last_closed) for a timeframe of `hours` (0.25 = 15m, 1, 4, 24): bars is a Series of complete
+        UTC-aligned bars built from the base bars; closes_at[i] is the bar that closes with base bar i (else -1);
+        last_closed[i] the latest bar closed by i (else -1). The timeframe equal to the base bar is the series itself.
+        A timeframe SHORTER than the base bar (15m on 1H candles) cannot be built: it has no bars, so a 15m genome on
+        1H data never signals (it is only evaluated on 15m data)."""
+        span = int(round(hours * HOUR))
+        per = span // self.bar_ms
+
         def build():
+            if span < self.bar_ms or span % self.bar_ms:
+                return Series(self.inst, [], [], [], [], [], [] if self.v else None, bar_ms=span), [-1] * self.n, [-1] * self.n
             groups, cur = [], None
             for i, t in enumerate(self.ts):
-                k = t // (hours * HOUR)
+                k = t // span
                 if cur is None or cur[0] != k:
                     cur = [k, i, i]; groups.append(cur)
                 else:
                     cur[2] = i
-            full = [(a, b) for k, a, b in groups if b - a + 1 == hours and self.ts[b] - self.ts[a] == (hours - 1) * HOUR]
+            full = [(a, b) for k, a, b in groups if b - a + 1 == per and self.ts[b] - self.ts[a] == (per - 1) * self.bar_ms]
             closes_at, last_closed = [-1] * self.n, [-1] * self.n
             for j, (a, b) in enumerate(full):
                 closes_at[b] = j
@@ -296,12 +315,12 @@ class Series:
                 last_closed[i] = last
             bars = Series(self.inst, [self.ts[a] for a, b in full], [self.o[a] for a, b in full],
                           [max(self.h[a:b + 1]) for a, b in full], [min(self.l[a:b + 1]) for a, b in full], [self.c[b] for a, b in full],
-                          [sum(self.v[a:b + 1]) for a, b in full] if self.v else None)
+                          [sum(self.v[a:b + 1]) for a, b in full] if self.v else None, bar_ms=span)
             if self.ref is not None:
                 bars.ref = self.ref.tf(hours)[0]
             return bars, closes_at, last_closed
-        if hours == 1:
-            return self._get(('tf', 1), lambda: (self, list(range(self.n)), list(range(self.n))))
+        if span == self.bar_ms:
+            return self._get(('tf', hours), lambda: (self, list(range(self.n)), list(range(self.n))))
         return self._get(('tf', hours), build)
 
     def close_index(self, hours):
@@ -1128,6 +1147,7 @@ def simulate_account(segs, series, start, end, equity=START_EQUITY, rules=ACCOUN
     """
     insts = list(series)
     ts0 = series[insts[0]].ts
+    base_ms = getattr(series[insts[0]], 'bar_ms', HOUR)     # 1H, or 15m in the 15-minute lab
     sets = {s['id']: signal_sets(s['genes'], series) for s in segs}
     ev = {k: v[0] for k, v in sets.items()}
     rev = {k: v[1] for k, v in sets.items()}
@@ -1320,7 +1340,7 @@ def simulate_account(segs, series, start, end, equity=START_EQUITY, rules=ACCOUN
             if old_era(i):                                    # filled under the old exits: its target / trail / time exit as then
                 o = old_exit(sid)
                 rr = o['target_rr'] if o['target_rr'] >= .5 else 0
-                old = dict(hold=min(o['max_hold'] * o['tf'], MAX_HOLD_H), trail=o['trail'])
+                old = dict(hold=min(o['max_hold'] * o['tf'], MAX_HOLD_H) * HOUR // base_ms, trail=o['trail'])   # hours → base bars
             else:
                 rr, old = target_rr(g), dict(hold=None, trail=0)
             new_p = dict(side=d, entry=px, qty=qty, stop=px - d * dist, target=take_profit(px, d, rr, dist), opened=ts0[i], bar=i,

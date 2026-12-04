@@ -742,6 +742,17 @@
 - 影响（/workspace/modi/sizing-2026-11-25/pr/compare_pr.md，用本分支生产代码）：低杠杆基因（1–3×）的仓位缩到原来的 2%–6%；主流币（原来加倍到 10% 风险）一笔止损降到本金的 1.9%–4.2%；20× 加宽止损会变大（NEAR 止损 27%：一笔止损 15% 本金，原来 7%）。m = 10% 时约第 9–10 仓就撞 95% 保证金上限，拥挤减半基本用不上；m = 2% 的成员拥挤减半被夹回 2%。
 - 测试：`tests/test_margin_sizing.py`（20 项，含 2 项与 NEGATIVE TP RULE（#118）的组合：止盈无效的空单按保证金定尺寸、只挂止损；另含人工 ETH 空单 14:58Z 平仓后的情形：无持仓时本金 = 交易所权益 202.26 U，ETH 按保证金信号不再跳过）；`tests/test_evolve.py` 中 18 项、`tests/test_price_off_live.py` 中 1 项是止损风险引擎的机制测试，改为显式固定 `ACCOUNT_RULES['sizing'] = 'stop_risk'`（断言未改）。
 
+### 15 分钟级别 K 线：15 分钟实验室（`run.py --bar 15m`，只进化 / 纸面，不接实盘，2026-12-04）
+- 做了什么：
+  1. 周期基因 `tf` 新增 0.25（15 分钟）。`execution.Series` 带基础 K 线长度 `bar_ms`（默认 1H），`tf()` 可在 15m 基础上合成 15m / 1H / 4H / 1D（4 / 16 / 96 根，UTC 对齐、只要完整 K 线）；在 1H 数据上 15m 没有 K 线、永远不出信号。
+  2. 数据：`data.BARS` / `update_candles(bar='15m')` 拉 OKX 15m K 线，单独缓存（`<data>/evolve-15m/candles`，缓存文件写 `bar`），默认窗口 120 天；`assemble(bar_ms=)`、`split()` 预热、`observe_volatility()` 按同样的时长换算成根数。1H 路径的请求、缓存、窗口不变。
+  3. 进化：`run.py --bar 15m` 在 `<data>/evolve-15m/` 里跑一套独立的进化 + 组合 + 纸面（state / dashboard / nodes / signals），成交、止损、止盈、移动止损都在 15m K 线上；新基因可抽到 15m（`genome.TF_CHOICES['15m']`），15m 也算短周期席位。`universe.json` 共用、只读；不做模拟盘价格检查、不写 1H 的任何文件。纸面 NEXT-HOUR 规则在 15m 实验室里是"下一根 15m"。
+  4. 跟单程序 `okx_demo_trader.PRICE_OFF_LIVE_BAR` 认识 tf 0.25（OKX `15m`）；现在发布的 `evolve/signals.json` 里没有 15m 策略，行为不变。看板周期名加「15 分钟」。
+- 不变：1H / 4H / 1D 的基因抽取（同一列表、同一随机序列）、K 线合成、信号、回测、纸面与发布文件逐字节相同（离线对比 master：两次 run.py 的 state / dashboard / nodes / signals 和 240 个基因的 evaluate、simulate_account 的哈希全部一致）。风险规则（单笔风险、杠杆上限、日亏停手）不变。
+- 没做：服务器每小时信号（`signals_hourly.py`、okx-signals.timer）、跟单定时（okx-live.timer :50）、GitHub Actions 都还是 1H；跟单不读 `evolve-15m/signals.json`；移动止损仍按 1H K 线更新。真要 15m 实盘，这些都要改。
+- 为什么：用户 2026-12-04 要求做 15 分钟级别 K 线。
+- 测试：`tests/test_tf_15m.py`（13 项）。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
