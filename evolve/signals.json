@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-04T13:53:13Z",
+ "updated_at": "2026-12-04T23:16:34Z",
  "champion": "s36419",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "BTC-USDT-SWAP": {
    "side": -1,
    "entry": 52816.734540000005,
-   "stop": 59886.53093795358,
+   "stop": 51570.09639795358,
    "tp": 21426.838533086117,
    "dist": 7069.796397953578,
-   "trailing": false,
+   "trailing": true,
    "opened": 1796342400000,
    "strategy": "evolved",
    "champion": "s30810",
@@ -90,7 +90,7 @@
   "H-USDT-SWAP": {
    "side": -1,
    "entry": 0.0059798038,
-   "stop": 0.00619733191578784,
+   "stop": 0.00447733191578784,
    "tp": null,
    "no_target": true,
    "dist": 0.0011773319157878397,
