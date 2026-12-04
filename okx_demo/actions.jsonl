@@ -246,3 +246,6 @@
 {"ts": "2026-12-01T22:06:33Z", "action": "amend_target", "inst": "ACT-USDT-SWAP", "dry_run": false, "old": 6e-05, "new": 5.761201144892196e-05}
 {"ts": "2026-12-02T21:35:51Z", "action": "amend_target", "inst": "ACT-USDT-SWAP", "dry_run": false, "old": 6e-05, "new": 5.761201144892196e-05}
 {"ts": "2026-12-02T21:35:51Z", "action": "amend_stop", "inst": "ACT-USDT-SWAP", "dry_run": false, "old": 0.007961139198091846, "new": 0.007467875672703146}
+{"ts": "2026-12-04T01:06:42Z", "action": "amend_target", "inst": "ACT-USDT-SWAP", "dry_run": false, "old": 6e-05, "new": 5.761201144892196e-05}
+{"ts": "2026-12-04T01:06:42Z", "action": "amend_stop", "inst": "ACT-USDT-SWAP", "dry_run": false, "old": 0.007467875672703146, "new": 0.0071028756727031465}
+{"ts": "2026-12-04T01:06:42Z", "action": "open", "inst": "BTC-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "8.84", "price": 53200.0, "stop": "59886.53", "target": "21426.84", "leverage": 15, "risk_usdt": 591.09}

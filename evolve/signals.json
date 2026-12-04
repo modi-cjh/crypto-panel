@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-02T21:34:53Z",
+ "updated_at": "2026-12-04T01:05:53Z",
  "champion": "s36419",
  "team": [
   "s36419",
@@ -67,7 +67,7 @@
   "ACT-USDT-SWAP": {
    "side": -1,
    "entry": 0.0077624472000000005,
-   "stop": 0.007825139198091847,
+   "stop": 0.007425139198091846,
    "tp": 5.761201144892196e-05,
    "dist": 0.0012841391980918464,
    "trailing": true,
@@ -81,9 +81,53 @@
    "risk": 0.05,
    "leverage": 20,
    "sizing": "margin"
+  },
+  "BTC-USDT-SWAP": {
+   "side": -1,
+   "entry": 52816.734540000005,
+   "stop": 59886.53093795358,
+   "tp": 21426.838533086117,
+   "dist": 7069.796397953578,
+   "trailing": false,
+   "opened": 1796342400000,
+   "strategy": "evolved",
+   "champion": "s30810",
+   "rank": 5,
+   "risk_factor": 1.0,
+   "seat_from": 1795381200000,
+   "winding": false,
+   "risk": 0.05,
+   "leverage": 15,
+   "sizing": "margin"
   }
  },
  "exits": {},
- "price_off_live": {},
- "price_off_live_exits": {}
+ "price_off_live": {
+  "H-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.0059798038,
+   "stop": 0.00715713571578784,
+   "tp": null,
+   "no_target": true,
+   "dist": 0.0011773319157878397,
+   "trailing": false,
+   "opened": 1796335200000,
+   "strategy": "evolved",
+   "champion": "s23735",
+   "rank": 8,
+   "risk_factor": 1.0,
+   "seat_from": 1795233600000,
+   "winding": false,
+   "risk": 0.05,
+   "leverage": 20,
+   "price_off": true,
+   "tf": 1,
+   "stop_atr": 3.47,
+   "target_rr": 6.0,
+   "sizing": "margin"
+  }
+ },
+ "price_off_live_exits": {
+  "H-USDT-SWAP|1796259600000": "reverse_signal"
+ }
 }

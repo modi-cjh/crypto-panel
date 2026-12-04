@@ -1,6 +1,6 @@
 {
- "day": "2026-12-03",
- "day_start": 7668.39276264957,
+ "day": "2026-12-04",
+ "day_start": 7843.036761182947,
  "halted": false,
  "history": [
   [
@@ -914,6 +914,10 @@
   [
    1796247351070,
    7668.39
+  ],
+  [
+   1796346402990,
+   7838.05
   ]
  ],
  "mirrored": {
@@ -1957,13 +1961,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "42106",
-   "stop": 0.007467875672703146,
+   "stop": 0.0071028756727031465,
    "target": 5.761201144892196e-05,
    "leverage": 20,
    "entry": 0.0072,
    "init_stop": 0.008092139198091847,
    "dist": 0.0012841391980918464,
-   "best": 0.006495,
+   "best": 0.00613,
    "clOrdId": "evact1796047200",
    "opened_at": 1796059010984,
    "status": "open",
@@ -1975,6 +1979,29 @@
    "ordId": "4145871982775746560",
    "trail_unit": 0.0009728756727031464,
    "trailing": true
+  },
+  "BTC-USDT-SWAP|1796342400000": {
+   "inst": "BTC-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "8.84",
+   "stop": 59886.53093795358,
+   "target": 21426.838533086117,
+   "leverage": 15,
+   "entry": 53200.0,
+   "init_stop": 59886.53093795358,
+   "dist": 7069.796397953578,
+   "best": 53200.0,
+   "clOrdId": "evbtc1796342400",
+   "opened_at": 1796346402990,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s30810",
+   "live_dist": 6686.530937953583,
+   "risk_factor": 1.0,
+   "ordId": "4155515288631635969"
   }
  },
  "paused": false,
