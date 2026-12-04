@@ -1,8 +1,19 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-04T05:50:04Z",
+ "updated_at": "2026-12-04T06:50:02Z",
  "fills": [
+  {
+   "ts": "2026-12-04T06:50:02Z",
+   "action": "closed_on_exchange",
+   "inst": "ACT-USDT-SWAP",
+   "reason": "trailing_stop",
+   "strategy": "evolved",
+   "close_price": 0.007348,
+   "pnl": -0.000506,
+   "outcome": "stop",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-04T01:50:04Z",
    "action": "amend_stop",
@@ -374,15 +385,25 @@
    "pnl": -0.723699,
    "outcome": "stop",
    "dry_run": false
-  },
-  {
-   "ts": "2026-11-19T01:50:03Z",
-   "action": "amend_stop",
-   "inst": "ICP-USDT-SWAP",
-   "dry_run": false
   }
  ],
  "events": [
+  {
+   "ts": "2026-12-04T06:50:02Z",
+   "action": "skip",
+   "inst": "H-USDT-SWAP",
+   "contracts": 0.0,
+   "reason": "size_below_minimum",
+   "dry_run": false
+  },
+  {
+   "ts": "2026-12-04T06:50:02Z",
+   "action": "skip",
+   "inst": "BTC-USDT-SWAP",
+   "contracts": 0.0,
+   "reason": "size_below_minimum",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-04T05:50:04Z",
    "action": "skip",
@@ -567,18 +588,6 @@
   },
   {
    "ts": "2026-12-02T03:50:03Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-02T02:50:04Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-02T01:50:02Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
    "dry_run": false

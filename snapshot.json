@@ -2,40 +2,19 @@
  "schema_version": 1,
  "source": "okx-live",
  "trading_mode": "live",
- "updated_at": "2026-12-04T05:50:04Z",
- "equity": 0.053911,
- "available": 0.053259,
+ "updated_at": "2026-12-04T06:50:02Z",
+ "equity": 0.053074,
+ "available": 0.053074,
  "day_start": 0.053897,
- "day_pnl": 1.4e-05,
- "day_pnl_pct": 0.0259755,
+ "day_pnl": -0.000823,
+ "day_pnl_pct": -1.52699,
  "start_equity": 126.66404,
- "total_pnl": -126.610129,
+ "total_pnl": -126.610966,
  "paused": false,
  "halted": false,
  "dry_run": false,
- "closed_trades": 17,
- "positions": [
-  {
-   "inst": "ACT-USDT-SWAP",
-   "side": "short",
-   "contracts": 1.0,
-   "lever": 10.0,
-   "mgnMode": "cross",
-   "avgPx": 0.006886,
-   "markPx": 0.006515,
-   "upl": 0.000371,
-   "uplRatio": 0.538774,
-   "margin": 0.000651,
-   "ctVal": 1.0,
-   "ours": true,
-   "stop": 0.007347139,
-   "target": 5.761201e-05,
-   "strategy": "evolved",
-   "champion": "s23735",
-   "leader": false,
-   "opened_at": "2026-11-30T17:50:04Z"
-  }
- ],
+ "closed_trades": 18,
+ "positions": [],
  "history": [
   [
    1794751218461,
@@ -1707,6 +1686,10 @@
   ],
   [
    1796363404497,
+   0.05
+  ],
+  [
+   1796367002714,
    0.05
   ]
  ]

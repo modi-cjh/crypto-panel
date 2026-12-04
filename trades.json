@@ -1,8 +1,32 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-04T05:50:04Z",
+ "updated_at": "2026-12-04T06:50:02Z",
  "trades": [
+  {
+   "inst": "ACT-USDT-SWAP",
+   "side": "short",
+   "contracts": 1.0,
+   "leverage": 10.0,
+   "entry": 0.006899,
+   "exit": 0.007348,
+   "stop": 0.008092,
+   "target": 5.8e-05,
+   "pnl": -0.000506,
+   "pnl_pct": -6.50819,
+   "roe_pct": -65.0819,
+   "r": -0.3764,
+   "fee": -7e-06,
+   "funding": -3.7e-05,
+   "opened_at": "2026-11-30T17:50:04Z",
+   "closed_at": "2026-12-04T06:50:02Z",
+   "hold_minutes": 5100,
+   "exit_type": "sl",
+   "outcome": "stop",
+   "reason": "trailing_stop",
+   "strategy": "evolved",
+   "champion": "s23735"
+  },
   {
    "inst": "ETH-USDT-SWAP",
    "side": "short",
@@ -402,22 +426,22 @@
  ],
  "stats": {
   "overall": {
-   "trades": 17,
-   "with_pnl": 17,
+   "trades": 18,
+   "with_pnl": 18,
    "wins": 9,
-   "losses": 8,
-   "win_rate": 52.9412,
-   "pnl": -23.374702,
+   "losses": 9,
+   "win_rate": 50.0,
+   "pnl": -23.375208,
    "avg_win": 1.041817,
-   "avg_loss": 4.093882,
-   "payoff": 0.254481,
-   "profit_factor": 0.286292,
-   "avg_r": 0.0815212,
+   "avg_loss": 3.639062,
+   "payoff": 0.286287,
+   "profit_factor": 0.286287,
+   "avg_r": 0.0560811,
    "best": 1.837938,
    "worst": -13.466511,
    "tp": 1,
-   "sl": 6,
-   "max_drawdown_closed": 27.21123
+   "sl": 7,
+   "max_drawdown_closed": 27.211736
   },
   "by_strategy": [
    {
@@ -524,6 +548,22 @@
     "tp": 0,
     "sl": 0,
     "max_drawdown_closed": 0.198222
+   },
+   {
+    "key": "s23735",
+    "trades": 1,
+    "with_pnl": 1,
+    "wins": 0,
+    "losses": 1,
+    "win_rate": 0.0,
+    "pnl": -0.000506,
+    "avg_loss": 0.000506,
+    "avg_r": -0.3764,
+    "best": -0.000506,
+    "worst": -0.000506,
+    "tp": 0,
+    "sl": 1,
+    "max_drawdown_closed": 0.000506
    },
    {
     "key": "s27131",
