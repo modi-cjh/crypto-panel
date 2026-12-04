@@ -918,6 +918,10 @@
   [
    1796346402990,
    7838.05
+  ],
+  [
+   1796392439651,
+   7791.67
   ]
  ],
  "mirrored": {
@@ -1970,7 +1974,7 @@
    "best": 0.00613,
    "clOrdId": "evact1796047200",
    "opened_at": 1796059010984,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s23735",
@@ -1978,7 +1982,9 @@
    "risk_factor": 1.0,
    "ordId": "4145871982775746560",
    "trail_unit": 0.0009728756727031464,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "trailing_stop",
+   "realized_pnl": -51.41867753631624
   },
   "BTC-USDT-SWAP|1796342400000": {
    "inst": "BTC-USDT-SWAP",
@@ -1995,13 +2001,15 @@
    "best": 53200.0,
    "clOrdId": "evbtc1796342400",
    "opened_at": 1796346402990,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s30810",
    "live_dist": 6686.530937953583,
    "risk_factor": 1.0,
-   "ordId": "4155515288631635969"
+   "ordId": "4155515288631635969",
+   "closed_reason": "stop_loss",
+   "realized_pnl": 263.941702895
   }
  },
  "paused": false,

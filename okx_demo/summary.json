@@ -1,41 +1,12 @@
 {
- "updated_at": "2026-12-04T01:06:42Z",
- "equity": 7838.047708077947,
- "available": 7386.297698277947,
+ "updated_at": "2026-12-04T13:53:59Z",
+ "equity": 7791.670306271476,
+ "available": 7791.670306271476,
  "day_start": 7843.036761182947,
  "paused": false,
  "halted": false,
  "dry_run": false,
- "positions": [
-  {
-   "inst": "BTC-USDT-SWAP",
-   "side": "short",
-   "contracts": "8.84",
-   "avgPx": "53191.2014705882352942",
-   "markPx": "53216.85",
-   "upl": "-2.267330000000159",
-   "uplRatio": "-0.0072329244412572",
-   "lever": "15",
-   "margin": "313.62463600000007",
-   "mgnMode": "cross",
-   "ctVal": 0.01,
-   "ours": true
-  },
-  {
-   "inst": "ACT-USDT-SWAP",
-   "side": "short",
-   "contracts": "42106",
-   "avgPx": "0.0071192635253887",
-   "markPx": "0.006561",
-   "upl": "235.06244000016613",
-   "uplRatio": "1.5683181930204504",
-   "lever": "20",
-   "margin": "138.128733",
-   "mgnMode": "cross",
-   "ctVal": 10.0,
-   "ours": true
-  }
- ],
+ "positions": [],
  "stop_control": null,
  "execution_profile": {
   "mode": "evolved",
@@ -115,58 +86,7 @@
   "major_factor": 2.0,
   "max_same_side": 20
  },
- "open_mirrors": [
-  {
-   "inst": "ACT-USDT-SWAP",
-   "side": -1,
-   "posSide": "short",
-   "strategy": "evolved",
-   "contracts": "42106",
-   "stop": 0.0071028756727031465,
-   "target": 5.761201144892196e-05,
-   "leverage": 20,
-   "entry": 0.0072,
-   "init_stop": 0.008092139198091847,
-   "dist": 0.0012841391980918464,
-   "best": 0.00613,
-   "clOrdId": "evact1796047200",
-   "opened_at": 1796059010984,
-   "status": "open",
-   "leader": false,
-   "mgnMode": "cross",
-   "champion": "s23735",
-   "live_dist": 0.0008921391980918469,
-   "risk_factor": 1.0,
-   "ordId": "4145871982775746560",
-   "trail_unit": 0.0009728756727031464,
-   "trailing": true,
-   "key": "ACT-USDT-SWAP|1796047200000"
-  },
-  {
-   "inst": "BTC-USDT-SWAP",
-   "side": -1,
-   "posSide": "short",
-   "strategy": "evolved",
-   "contracts": "8.84",
-   "stop": 59886.53093795358,
-   "target": 21426.838533086117,
-   "leverage": 15,
-   "entry": 53200.0,
-   "init_stop": 59886.53093795358,
-   "dist": 7069.796397953578,
-   "best": 53200.0,
-   "clOrdId": "evbtc1796342400",
-   "opened_at": 1796346402990,
-   "status": "open",
-   "leader": false,
-   "mgnMode": "cross",
-   "champion": "s30810",
-   "live_dist": 6686.530937953583,
-   "risk_factor": 1.0,
-   "ordId": "4155515288631635969",
-   "key": "BTC-USDT-SWAP|1796342400000"
-  }
- ],
+ "open_mirrors": [],
  "start_equity": 5000.0,
  "history": [
   [
@@ -1084,9 +1004,13 @@
   [
    1796346402990,
    7838.05
+  ],
+  [
+   1796392439651,
+   7791.67
   ]
  ],
- "closed_trades": 47,
+ "closed_trades": 49,
  "strategy_updated_at": "2026-11-04T19:29:04Z",
  "strategy_decisions": [
   {
@@ -1492,6 +1416,34 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-04T13:53:59Z",
+   "action": "closed_on_exchange",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false,
+   "strategy": "evolved",
+   "reason": "trailing_stop",
+   "pnl": -51.41867753631624,
+   "price_pnl": -79.11084999981614,
+   "funding": 30.074581688499904,
+   "close_price": 0.0073071485061511,
+   "fee": -2.382409225,
+   "outcome": "stop"
+  },
+  {
+   "ts": "2026-12-04T13:53:59Z",
+   "action": "closed_on_exchange",
+   "inst": "BTC-USDT-SWAP",
+   "dry_run": false,
+   "strategy": "evolved",
+   "reason": "stop_loss",
+   "pnl": 263.941702895,
+   "price_pnl": 266.292754,
+   "funding": 0.0,
+   "close_price": 50178.84,
+   "fee": -2.351051105,
+   "outcome": "stop"
+  },
+  {
    "ts": "2026-12-04T01:06:42Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
@@ -1752,21 +1704,6 @@
    "inst": "ETH-USDT-SWAP",
    "dry_run": false,
    "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-11-21T01:25:59Z",
-   "action": "restore_target",
-   "inst": "DOGE-USDT-SWAP",
-   "dry_run": false,
-   "target": "0.0492892"
-  },
-  {
-   "ts": "2026-11-21T01:25:59Z",
-   "action": "amend_stop",
-   "inst": "DOGE-USDT-SWAP",
-   "dry_run": false,
-   "old": 0.07089946440569317,
-   "new": 0.057564566405693164
   },
   {
    "ts": "2026-11-21T01:25:59Z",
