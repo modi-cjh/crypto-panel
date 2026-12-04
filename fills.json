@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-04T02:50:04Z",
+ "updated_at": "2026-12-04T03:50:04Z",
  "fills": [
   {
    "ts": "2026-12-04T01:50:04Z",
@@ -384,6 +384,28 @@
  ],
  "events": [
   {
+   "ts": "2026-12-04T03:50:04Z",
+   "action": "skip",
+   "inst": "H-USDT-SWAP",
+   "contracts": 0.0,
+   "reason": "size_below_minimum",
+   "dry_run": false
+  },
+  {
+   "ts": "2026-12-04T03:50:04Z",
+   "action": "skip",
+   "inst": "BTC-USDT-SWAP",
+   "contracts": 0.0,
+   "reason": "size_below_minimum",
+   "dry_run": false
+  },
+  {
+   "ts": "2026-12-04T03:50:04Z",
+   "action": "amend_target",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false
+  },
+  {
    "ts": "2026-12-04T02:50:04Z",
    "action": "skip",
    "inst": "H-USDT-SWAP",
@@ -553,28 +575,6 @@
    "action": "skip",
    "inst": "H-USDT-SWAP",
    "price": 0.00761,
-   "stop": 0.007285739278,
-   "reason": "stop_too_close_or_crossed",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-01T20:50:04Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-01T19:50:04Z",
-   "action": "skip",
-   "inst": "H-USDT-SWAP",
-   "reason": "paper_entry_too_old",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-01T19:50:04Z",
-   "action": "skip",
-   "inst": "H-USDT-SWAP",
-   "price": 0.00741,
    "stop": 0.007285739278,
    "reason": "stop_too_close_or_crossed",
    "dry_run": false
