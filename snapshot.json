@@ -2,7 +2,7 @@
  "schema_version": 1,
  "source": "okx-live",
  "trading_mode": "live",
- "updated_at": "2026-12-04T06:50:02Z",
+ "updated_at": "2026-12-04T07:50:04Z",
  "equity": 0.053074,
  "available": 0.053074,
  "day_start": 0.053897,
@@ -1690,6 +1690,10 @@
   ],
   [
    1796367002714,
+   0.05
+  ],
+  [
+   1796370604488,
    0.05
   ]
  ]
