@@ -1,8 +1,43 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-05T15:50:04Z",
+ "updated_at": "2026-12-05T17:50:04Z",
  "fills": [
+  {
+   "ts": "2026-12-05T17:50:04Z",
+   "action": "open",
+   "inst": "ALGO-USDT-SWAP",
+   "side": "long",
+   "contracts": 1.0,
+   "price": 0.12997,
+   "stop": 0.09759,
+   "target": 0.16235,
+   "leverage": 20.0,
+   "strategy": "evolved",
+   "dry_run": false
+  },
+  {
+   "ts": "2026-12-05T17:50:04Z",
+   "action": "closed_on_exchange",
+   "inst": "CFX-USDT-SWAP",
+   "reason": "trailing_stop",
+   "strategy": "evolved",
+   "close_price": 0.02369,
+   "pnl": 0.057735,
+   "outcome": "stop",
+   "dry_run": false
+  },
+  {
+   "ts": "2026-12-05T17:50:04Z",
+   "action": "closed_on_exchange",
+   "inst": "DOT-USDT-SWAP",
+   "reason": "trailing_stop",
+   "strategy": "evolved",
+   "close_price": 0.5065,
+   "pnl": -0.001559,
+   "outcome": "stop",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-05T14:50:04Z",
    "action": "amend_stop",
@@ -379,27 +414,17 @@
    "action": "amend_stop",
    "inst": "ADA-USDT-SWAP",
    "dry_run": false
-  },
-  {
-   "ts": "2026-11-20T17:50:04Z",
-   "action": "amend_stop",
-   "inst": "NEAR-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-11-20T13:50:04Z",
-   "action": "amend_stop",
-   "inst": "KAITO-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-11-20T13:50:04Z",
-   "action": "amend_stop",
-   "inst": "ICP-USDT-SWAP",
-   "dry_run": false
   }
  ],
  "events": [
+  {
+   "ts": "2026-12-05T17:50:04Z",
+   "action": "skip",
+   "inst": "INJ-USDT-SWAP",
+   "contracts": 0.0,
+   "reason": "size_below_minimum",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-05T15:50:04Z",
    "action": "skip",
@@ -620,12 +645,6 @@
    "inst": "BTC-USDT-SWAP",
    "contracts": 0.0,
    "reason": "size_below_minimum",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-04T01:50:04Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
    "dry_run": false
   }
  ]
