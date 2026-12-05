@@ -367,6 +367,10 @@
    [
     1796065200000,
     1796432400000
+   ],
+   [
+    1796497200000,
+    null
    ]
   ],
   "ASTER-USDT-SWAP": [
@@ -1403,6 +1407,10 @@
    [
     1796432400000,
     1796461200000
+   ],
+   [
+    1796497200000,
+    null
    ]
   ],
   "IMX-USDT-SWAP": [
@@ -1495,13 +1503,15 @@
   ]
  },
  "price_off_now": {
-  "AAVE-USDT-SWAP": 0.0343,
-  "INJ-USDT-SWAP": 0.2251,
-  "ASTER-USDT-SWAP": -0.1998,
-  "JUP-USDT-SWAP": -0.9995,
-  "ALGO-USDT-SWAP": -0.0265,
-  "BARD-USDT-SWAP": 0.1385,
-  "HOME-USDT-SWAP": 0.0544
+  "ARB-USDT-SWAP": -0.1545,
+  "AAVE-USDT-SWAP": 0.0778,
+  "INJ-USDT-SWAP": 0.28,
+  "ASTER-USDT-SWAP": -0.1298,
+  "JUP-USDT-SWAP": -0.9994,
+  "ALGO-USDT-SWAP": -0.4122,
+  "BARD-USDT-SWAP": 0.2127,
+  "HOME-USDT-SWAP": 0.1782,
+  "AXS-USDT-SWAP": -0.0122
  },
  "trimmed_at": 1794761546503
 }

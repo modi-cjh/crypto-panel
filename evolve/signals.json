@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-05T07:47:07Z",
+ "updated_at": "2026-12-05T17:14:14Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -67,14 +67,14 @@
   "BTC-USDT-SWAP": {
    "side": -1,
    "entry": 52816.734540000005,
-   "stop": 48610.596397938534,
+   "stop": 47831.79639793853,
    "tp": 21426.838533152924,
    "dist": 7069.796397938531,
    "trailing": true,
    "opened": 1796342400000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 6,
+   "rank": 7,
    "risk_factor": 1.0,
    "seat_from": 1795381200000,
    "winding": false,
@@ -85,10 +85,10 @@
   "DOT-USDT-SWAP": {
    "side": -1,
    "entry": 0.50809836,
-   "stop": 0.5551368715861766,
+   "stop": 0.5064385115861767,
    "tp": 0.43283674146211726,
    "dist": 0.0470385115861767,
-   "trailing": false,
+   "trailing": true,
    "opened": 1796428800000,
    "strategy": "evolved",
    "champion": "s36419",
@@ -104,7 +104,7 @@
   "CFX-USDT-SWAP": {
    "side": -1,
    "entry": 0.02529494,
-   "stop": 0.026205467198150516,
+   "stop": 0.024615467198150515,
    "tp": 0.02167019248295917,
    "dist": 0.002265467198150516,
    "trailing": true,
@@ -131,7 +131,7 @@
    "opened": 1796428800000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 6,
+   "rank": 7,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
    "winding": false,
@@ -149,7 +149,7 @@
    "opened": 1796428800000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 6,
+   "rank": 7,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
    "winding": false,
@@ -158,9 +158,7 @@
    "sizing": "margin"
   }
  },
- "exits": {
-  "ACT-USDT-SWAP|1796047200000": "trailing_stop"
- },
+ "exits": {},
  "price_off_live": {
   "H-USDT-SWAP": {
    "side": -1,
@@ -176,13 +174,35 @@
    "rank": 100,
    "risk_factor": 1.0,
    "seat_from": 1795233600000,
-   "winding": false,
+   "winding": true,
    "risk": 0.05,
    "leverage": 20,
    "price_off": true,
    "tf": 1,
    "stop_atr": 3.47,
    "target_rr": 6.0,
+   "sizing": "margin"
+  },
+  "ALGO-USDT-SWAP": {
+   "side": 1,
+   "entry": 0.11927384999999999,
+   "stop": 0.08689223606149467,
+   "tp": 0.15165546393850532,
+   "dist": 0.03238161393850532,
+   "trailing": false,
+   "opened": 1796486400000,
+   "strategy": "evolved",
+   "champion": "s38491",
+   "rank": 3,
+   "risk_factor": 1.0,
+   "seat_from": 1795899600000,
+   "winding": false,
+   "risk": 0.0643,
+   "leverage": 20,
+   "price_off": true,
+   "tf": 4,
+   "stop_atr": 3.83,
+   "target_rr": 1.0,
    "sizing": "margin"
   }
  },

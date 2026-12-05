@@ -1,8 +1,8 @@
 {
- "updated_at": "2026-12-05T07:47:58Z",
- "equity": 7779.444353871479,
- "available": 7432.991753871479,
- "day_start": 7791.670306271476,
+ "updated_at": "2026-12-05T17:15:29Z",
+ "equity": 7935.569332749773,
+ "available": 7600.7334865959265,
+ "day_start": 7926.685932749772,
  "paused": false,
  "halted": false,
  "dry_run": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "8883.4",
    "avgPx": "0.5058766688430109",
-   "markPx": "0.507",
-   "upl": "-9.978999999997407",
-   "uplRatio": "-0.0288673226900515",
+   "markPx": "0.49",
+   "upl": "141.0388000000027",
+   "uplRatio": "0.4079980510490637",
    "lever": "13",
-   "margin": "346.45259999999996",
+   "margin": "334.83584615384615",
    "mgnMode": "cross",
    "ctVal": 1.0,
    "ours": true
@@ -108,13 +108,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "8883.4",
-   "stop": 0.5551368715861766,
+   "stop": 0.5050385115861767,
    "target": 0.43283674146211726,
    "leverage": 13,
    "entry": 0.509,
    "init_stop": 0.5551368715861766,
    "dist": 0.0470385115861767,
-   "best": 0.509,
+   "best": 0.458,
    "clOrdId": "evdot1796428800",
    "opened_at": 1796456878562,
    "status": "open",
@@ -124,6 +124,9 @@
    "live_dist": 0.04613687158617663,
    "risk_factor": 0.5,
    "ordId": "4159222187126407168",
+   "last_upl": 132.15540000000271,
+   "trail_unit": 0.0470385115861767,
+   "trailing": true,
    "key": "DOT-USDT-SWAP|1796428800000"
   }
  ],
@@ -1056,6 +1059,10 @@
   [
    1796456878562,
    7779.44
+  ],
+  [
+   1796490929998,
+   7935.57
   ]
  ],
  "closed_trades": 49,
@@ -1464,6 +1471,23 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-05T17:15:29Z",
+   "action": "amend_stop",
+   "inst": "DOT-USDT-SWAP",
+   "dry_run": false,
+   "old": 0.5551368715861766,
+   "new": 0.5050385115861767
+  },
+  {
+   "ts": "2026-12-05T17:15:29Z",
+   "action": "error",
+   "inst": "CFX-USDT-SWAP",
+   "dry_run": false,
+   "step": "order",
+   "detail": "1 All operations failed 51004 Order failed. For cross long/short mode of CFX-USDT-SWAP, the sum of current order size, position quantity in the long and short directions, and pending orders in the long and short directions can’t be more than 2,000(contracts) which is the maximum position amount under current leverage. Please lower the leverage or use a new sub-account to place the order again (current leverage: 13×, current order size: 19,475 contracts, position quantity in the long and short directions: 0 contracts, pending orders in the long and short directions: 0 contracts).",
+   "size": "19475"
+  },
+  {
    "ts": "2026-12-05T07:47:58Z",
    "action": "open",
    "inst": "DOT-USDT-SWAP",
@@ -1740,34 +1764,6 @@
    "dry_run": false,
    "old": 2.1695153000160357,
    "new": 2.1625153000160355
-  },
-  {
-   "ts": "2026-11-21T05:06:58Z",
-   "action": "closed_on_exchange",
-   "inst": "AVAX-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "stop_loss",
-   "pnl": -437.03924945926866,
-   "price_pnl": -429.2570000000001,
-   "funding": 1.070609640731444,
-   "close_price": 6.218133170169882,
-   "fee": -8.8528591,
-   "outcome": "stop"
-  },
-  {
-   "ts": "2026-11-21T05:06:58Z",
-   "action": "closed_on_exchange",
-   "inst": "FIL-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "stop_loss",
-   "pnl": -499.8163094181735,
-   "price_pnl": -490.1252200000015,
-   "funding": -1.2480538281719955,
-   "close_price": 0.4889,
-   "fee": -8.44303559,
-   "outcome": "stop"
   },
   {
    "ts": "2026-11-21T05:06:58Z",
