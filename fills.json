@@ -1,8 +1,14 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-05T10:50:04Z",
+ "updated_at": "2026-12-05T11:50:04Z",
  "fills": [
+  {
+   "ts": "2026-12-05T11:50:04Z",
+   "action": "amend_stop",
+   "inst": "CFX-USDT-SWAP",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-05T07:50:02Z",
    "action": "open",
@@ -391,15 +397,17 @@
    "action": "amend_stop",
    "inst": "ICP-USDT-SWAP",
    "dry_run": false
-  },
-  {
-   "ts": "2026-11-20T05:50:04Z",
-   "action": "amend_stop",
-   "inst": "ENA-USDT-SWAP",
-   "dry_run": false
   }
  ],
  "events": [
+  {
+   "ts": "2026-12-05T11:50:04Z",
+   "action": "skip",
+   "inst": "INJ-USDT-SWAP",
+   "contracts": 0.0,
+   "reason": "size_below_minimum",
+   "dry_run": false
+  },
   {
    "ts": "2026-12-05T10:50:04Z",
    "action": "skip",
@@ -608,12 +616,6 @@
   },
   {
    "ts": "2026-12-03T02:50:04Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-03T01:50:04Z",
    "action": "amend_target",
    "inst": "ACT-USDT-SWAP",
    "dry_run": false
