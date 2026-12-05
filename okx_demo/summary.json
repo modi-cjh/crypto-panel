@@ -1,12 +1,27 @@
 {
- "updated_at": "2026-12-04T23:17:33Z",
- "equity": 7791.670306271476,
- "available": 7791.670306271476,
+ "updated_at": "2026-12-05T07:47:58Z",
+ "equity": 7779.444353871479,
+ "available": 7432.991753871479,
  "day_start": 7791.670306271476,
  "paused": false,
  "halted": false,
  "dry_run": false,
- "positions": [],
+ "positions": [
+  {
+   "inst": "DOT-USDT-SWAP",
+   "side": "short",
+   "contracts": "8883.4",
+   "avgPx": "0.5058766688430109",
+   "markPx": "0.507",
+   "upl": "-9.978999999997407",
+   "uplRatio": "-0.0288673226900515",
+   "lever": "13",
+   "margin": "346.45259999999996",
+   "mgnMode": "cross",
+   "ctVal": 1.0,
+   "ours": true
+  }
+ ],
  "stop_control": null,
  "execution_profile": {
   "mode": "evolved",
@@ -86,7 +101,32 @@
   "major_factor": 2.0,
   "max_same_side": 20
  },
- "open_mirrors": [],
+ "open_mirrors": [
+  {
+   "inst": "DOT-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "8883.4",
+   "stop": 0.5551368715861766,
+   "target": 0.43283674146211726,
+   "leverage": 13,
+   "entry": 0.509,
+   "init_stop": 0.5551368715861766,
+   "dist": 0.0470385115861767,
+   "best": 0.509,
+   "clOrdId": "evdot1796428800",
+   "opened_at": 1796456878562,
+   "status": "open",
+   "leader": true,
+   "mgnMode": "cross",
+   "champion": "s36419",
+   "live_dist": 0.04613687158617663,
+   "risk_factor": 0.5,
+   "ordId": "4159222187126407168",
+   "key": "DOT-USDT-SWAP|1796428800000"
+  }
+ ],
  "start_equity": 5000.0,
  "history": [
   [
@@ -1012,6 +1052,10 @@
   [
    1796426253957,
    7791.67
+  ],
+  [
+   1796456878562,
+   7779.44
   ]
  ],
  "closed_trades": 49,
@@ -1420,6 +1464,45 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-05T07:47:58Z",
+   "action": "open",
+   "inst": "DOT-USDT-SWAP",
+   "dry_run": false,
+   "side": -1,
+   "strategy": "evolved",
+   "contracts": "8883.4",
+   "price": 0.509,
+   "stop": "0.555",
+   "target": "0.433",
+   "leverage": 13,
+   "risk_usdt": 409.85,
+   "leader": true,
+   "risk_factor": 0.5
+  },
+  {
+   "ts": "2026-12-05T07:47:58Z",
+   "action": "error",
+   "inst": "CFX-USDT-SWAP",
+   "dry_run": false,
+   "step": "order",
+   "detail": "1 All operations failed 51004 Order failed. For cross long/short mode of CFX-USDT-SWAP, the sum of current order size, position quantity in the long and short directions, and pending orders in the long and short directions can’t be more than 2,000(contracts) which is the maximum position amount under current leverage. Please lower the leverage or use a new sub-account to place the order again (current leverage: 13×, current order size: 18,064.9 contracts, position quantity in the long and short directions: 0 contracts, pending orders in the long and short directions: 0 contracts).",
+   "size": "18064.9"
+  },
+  {
+   "ts": "2026-12-05T07:47:58Z",
+   "action": "skip",
+   "inst": "INJ-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
+   "ts": "2026-12-05T07:47:58Z",
+   "action": "skip",
+   "inst": "TRX-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
    "ts": "2026-12-04T13:53:59Z",
    "action": "closed_on_exchange",
    "inst": "ACT-USDT-SWAP",
@@ -1660,22 +1743,6 @@
   },
   {
    "ts": "2026-11-21T05:06:58Z",
-   "action": "amend_stop",
-   "inst": "DOGE-USDT-SWAP",
-   "dry_run": false,
-   "old": 0.057564566405693164,
-   "new": 0.05599146640569316
-  },
-  {
-   "ts": "2026-11-21T05:06:58Z",
-   "action": "amend_stop",
-   "inst": "ICP-USDT-SWAP",
-   "dry_run": false,
-   "old": 2.2705153000160356,
-   "new": 2.1695153000160357
-  },
-  {
-   "ts": "2026-11-21T05:06:58Z",
    "action": "closed_on_exchange",
    "inst": "AVAX-USDT-SWAP",
    "dry_run": false,
@@ -1708,22 +1775,6 @@
    "inst": "ETH-USDT-SWAP",
    "dry_run": false,
    "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-11-21T01:25:59Z",
-   "action": "restore_target",
-   "inst": "ICP-USDT-SWAP",
-   "dry_run": false,
-   "target": "1.379"
-  },
-  {
-   "ts": "2026-11-21T01:25:59Z",
-   "action": "skip",
-   "inst": "ETH-USDT-SWAP",
-   "dry_run": false,
-   "reason": "insufficient_margin",
-   "margin": 1505.1093,
-   "available": 1204.6972
   }
  ],
  "largest_close": {

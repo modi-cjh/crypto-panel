@@ -926,6 +926,10 @@
   [
    1796426253957,
    7791.67
+  ],
+  [
+   1796456878562,
+   7779.44
   ]
  ],
  "mirrored": {
@@ -2014,6 +2018,43 @@
    "ordId": "4155515288631635969",
    "closed_reason": "stop_loss",
    "realized_pnl": 263.941702895
+  },
+  "DOT-USDT-SWAP|1796428800000": {
+   "inst": "DOT-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "8883.4",
+   "stop": 0.5551368715861766,
+   "target": 0.43283674146211726,
+   "leverage": 13,
+   "entry": 0.509,
+   "init_stop": 0.5551368715861766,
+   "dist": 0.0470385115861767,
+   "best": 0.509,
+   "clOrdId": "evdot1796428800",
+   "opened_at": 1796456878562,
+   "status": "open",
+   "leader": true,
+   "mgnMode": "cross",
+   "champion": "s36419",
+   "live_dist": 0.04613687158617663,
+   "risk_factor": 0.5,
+   "ordId": "4159222187126407168"
+  },
+  "INJ-USDT-SWAP|1796428800000": {
+   "inst": "INJ-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "TRX-USDT-SWAP|1796428800000": {
+   "inst": "TRX-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
   }
  },
  "paused": false,
