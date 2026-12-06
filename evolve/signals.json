@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-06T01:41:41Z",
+ "updated_at": "2026-12-06T13:30:23Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -74,31 +74,12 @@
    "opened": 1796342400000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 8,
+   "rank": 7,
    "risk_factor": 1.0,
    "seat_from": 1795381200000,
    "winding": false,
    "risk": 0.05,
    "leverage": 15,
-   "sizing": "margin"
-  },
-  "CFX-USDT-SWAP": {
-   "side": -1,
-   "entry": 0.02529494,
-   "stop": 0.024615467198152687,
-   "tp": 0.021670192482955694,
-   "dist": 0.00226546719815269,
-   "trailing": true,
-   "opened": 1796428800000,
-   "strategy": "evolved",
-   "champion": "s36419",
-   "rank": 1,
-   "risk_factor": 0.5,
-   "seat_from": 1795672800000,
-   "winding": false,
-   "risk": 0.0933,
-   "leverage": 13,
-   "leader": true,
    "sizing": "margin"
   },
   "INJ-USDT-SWAP": {
@@ -112,7 +93,7 @@
    "opened": 1796428800000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 8,
+   "rank": 7,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
    "winding": false,
@@ -130,7 +111,7 @@
    "opened": 1796428800000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 8,
+   "rank": 7,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
    "winding": false,
@@ -140,32 +121,10 @@
   }
  },
  "exits": {
-  "DOT-USDT-SWAP|1796428800000": "trailing_stop"
+  "DOT-USDT-SWAP|1796428800000": "trailing_stop",
+  "CFX-USDT-SWAP|1796428800000": "trailing_stop"
  },
  "price_off_live": {
-  "H-USDT-SWAP": {
-   "side": -1,
-   "entry": 0.0059798038,
-   "stop": 0.00427633191578784,
-   "tp": null,
-   "no_target": true,
-   "dist": 0.0011773319157878397,
-   "trailing": true,
-   "opened": 1796335200000,
-   "strategy": "evolved",
-   "champion": "s23735",
-   "rank": 100,
-   "risk_factor": 1.0,
-   "seat_from": 1795233600000,
-   "winding": true,
-   "risk": 0.05,
-   "leverage": 20,
-   "price_off": true,
-   "tf": 1,
-   "stop_atr": 3.47,
-   "target_rr": 6.0,
-   "sizing": "margin"
-  },
   "ALGO-USDT-SWAP": {
    "side": 1,
    "entry": 0.11927384999999999,
@@ -189,5 +148,7 @@
    "sizing": "margin"
   }
  },
- "price_off_live_exits": {}
+ "price_off_live_exits": {
+  "H-USDT-SWAP|1796335200000": "trailing_stop"
+ }
 }
