@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "source": "okx-live",
- "updated_at": "2026-12-05T22:50:04Z",
+ "updated_at": "2026-12-05T23:50:04Z",
  "fills": [
   {
    "ts": "2026-12-05T17:50:04Z",
@@ -418,6 +418,14 @@
  ],
  "events": [
   {
+   "ts": "2026-12-05T23:50:04Z",
+   "action": "skip",
+   "inst": "INJ-USDT-SWAP",
+   "contracts": 0.0,
+   "reason": "size_below_minimum",
+   "dry_run": false
+  },
+  {
    "ts": "2026-12-05T22:50:04Z",
    "action": "skip",
    "inst": "INJ-USDT-SWAP",
@@ -641,12 +649,6 @@
    "inst": "BTC-USDT-SWAP",
    "contracts": 0.0,
    "reason": "size_below_minimum",
-   "dry_run": false
-  },
-  {
-   "ts": "2026-12-04T03:50:04Z",
-   "action": "amend_target",
-   "inst": "ACT-USDT-SWAP",
    "dry_run": false
   }
  ]
