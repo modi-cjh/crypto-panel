@@ -934,6 +934,10 @@
   [
    1796490929998,
    7935.57
+  ],
+  [
+   1796521373634,
+   7760.85
   ]
  ],
  "mirrored": {
@@ -2038,7 +2042,7 @@
    "best": 0.458,
    "clOrdId": "evdot1796428800",
    "opened_at": 1796456878562,
-   "status": "open",
+   "status": "done",
    "leader": true,
    "mgnMode": "cross",
    "champion": "s36419",
@@ -2047,7 +2051,9 @@
    "ordId": "4159222187126407168",
    "last_upl": 132.15540000000271,
    "trail_unit": 0.0470385115861767,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "trailing_stop",
+   "realized_pnl": -30.81853397170297
   },
   "INJ-USDT-SWAP|1796428800000": {
    "inst": "INJ-USDT-SWAP",
@@ -2058,6 +2064,13 @@
   },
   "TRX-USDT-SWAP|1796428800000": {
    "inst": "TRX-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "CFX-USDT-SWAP|1796428800000": {
+   "inst": "CFX-USDT-SWAP",
    "status": "skipped",
    "side": -1,
    "posSide": "net",
@@ -2241,6 +2254,6 @@
   "inst": "XRP-USDT-SWAP",
   "pnl": 2878.799155673374
  },
- "leader_realized": 0.0,
+ "leader_realized": -30.81853397170297,
  "leader_upl_start": 132.15540000000271
 }
