@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-06T22:47:38Z",
+ "updated_at": "2026-12-07T08:13:50Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -64,36 +64,18 @@
   "CFX-USDT-SWAP"
  ],
  "positions": {
-  "BTC-USDT-SWAP": {
-   "side": -1,
-   "entry": 52816.734540000005,
-   "stop": 47831.796397951504,
-   "tp": 21426.83853309534,
-   "dist": 7069.796397951501,
-   "trailing": true,
-   "opened": 1796342400000,
-   "strategy": "evolved",
-   "champion": "s30810",
-   "rank": 7,
-   "risk_factor": 1.0,
-   "seat_from": 1795381200000,
-   "winding": false,
-   "risk": 0.05,
-   "leverage": 15,
-   "sizing": "margin"
-  },
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.5484778323949815,
+   "stop": 6.548477832395297,
    "tp": null,
    "no_target": true,
-   "dist": 1.448498032394982,
+   "dist": 1.4484980323952967,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 7,
+   "rank": 6,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
    "winding": false,
@@ -104,24 +86,42 @@
   "TRX-USDT-SWAP": {
    "side": -1,
    "entry": 0.265766836,
-   "stop": 0.27099256279992767,
-   "tp": 0.1884106571683211,
-   "dist": 0.017422562799927682,
+   "stop": 0.27099256279994327,
+   "tp": 0.18841065716825192,
+   "dist": 0.01742256279994326,
    "trailing": true,
    "opened": 1796428800000,
    "strategy": "evolved",
    "champion": "s30810",
-   "rank": 7,
+   "rank": 6,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
    "winding": false,
    "risk": 0.05,
    "leverage": 15,
    "sizing": "margin"
+  },
+  "HBAR-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.049960006,
+   "stop": 0.05385549133260825,
+   "tp": 0.04138993826826185,
+   "dist": 0.003895485332608249,
+   "trailing": false,
+   "opened": 1796601600000,
+   "strategy": "evolved",
+   "champion": "s49005",
+   "rank": 8,
+   "risk_factor": 0.5,
+   "seat_from": 1796565600000,
+   "winding": false,
+   "risk": 0.0921,
+   "leverage": 7,
+   "sizing": "margin"
   }
  },
  "exits": {
-  "CFX-USDT-SWAP|1796428800000": "trailing_stop"
+  "BTC-USDT-SWAP|1796342400000": "trailing_stop"
  },
  "price_off_live": {
   "ALGO-USDT-SWAP": {

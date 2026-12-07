@@ -946,6 +946,10 @@
   [
    1796597339888,
    7760.85
+  ],
+  [
+   1796631307986,
+   7759.67
   ]
  ],
  "mirrored": {
@@ -2083,6 +2087,29 @@
    "side": -1,
    "posSide": "net",
    "reason": "too_old"
+  },
+  "HBAR-USDT-SWAP|1796601600000": {
+   "inst": "HBAR-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "471.7",
+   "stop": 0.05385549133260825,
+   "target": 0.04138993826826185,
+   "leverage": 7,
+   "entry": 0.0503,
+   "init_stop": 0.05385549133260825,
+   "dist": 0.003895485332608249,
+   "best": 0.0503,
+   "clOrdId": "evhbar1796601600",
+   "opened_at": 1796631307986,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s49005",
+   "live_dist": 0.0035554913326082543,
+   "risk_factor": 0.5,
+   "ordId": "4165075066198421505"
   }
  },
  "paused": false,

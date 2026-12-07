@@ -1,12 +1,27 @@
 {
- "updated_at": "2026-12-06T22:48:59Z",
- "equity": 7760.851772299773,
- "available": 7760.851772299773,
+ "updated_at": "2026-12-07T08:15:07Z",
+ "equity": 7759.667805299773,
+ "available": 7421.391519585487,
  "day_start": 7760.851772299773,
  "paused": false,
  "halted": false,
  "dry_run": false,
- "positions": [],
+ "positions": [
+  {
+   "inst": "HBAR-USDT-SWAP",
+   "side": "short",
+   "contracts": "471.7",
+   "avgPx": "0.0502",
+   "markPx": "0.0502",
+   "upl": "0",
+   "uplRatio": "0",
+   "lever": "7",
+   "margin": "338.27628571428573",
+   "mgnMode": "cross",
+   "ctVal": 100.0,
+   "ours": true
+  }
+ ],
  "stop_control": null,
  "execution_profile": {
   "mode": "evolved",
@@ -86,7 +101,32 @@
   "major_factor": 2.0,
   "max_same_side": 20
  },
- "open_mirrors": [],
+ "open_mirrors": [
+  {
+   "inst": "HBAR-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "471.7",
+   "stop": 0.05385549133260825,
+   "target": 0.04138993826826185,
+   "leverage": 7,
+   "entry": 0.0503,
+   "init_stop": 0.05385549133260825,
+   "dist": 0.003895485332608249,
+   "best": 0.0503,
+   "clOrdId": "evhbar1796601600",
+   "opened_at": 1796631307986,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s49005",
+   "live_dist": 0.0035554913326082543,
+   "risk_factor": 0.5,
+   "ordId": "4165075066198421505",
+   "key": "HBAR-USDT-SWAP|1796601600000"
+  }
+ ],
  "start_equity": 5000.0,
  "history": [
   [
@@ -1032,6 +1072,10 @@
   [
    1796597339888,
    7760.85
+  ],
+  [
+   1796631307986,
+   7759.67
   ]
  ],
  "closed_trades": 50,
@@ -1440,6 +1484,21 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-07T08:15:07Z",
+   "action": "open",
+   "inst": "HBAR-USDT-SWAP",
+   "dry_run": false,
+   "side": -1,
+   "strategy": "evolved",
+   "contracts": "471.7",
+   "price": 0.0503,
+   "stop": "0.0539",
+   "target": "0.0414",
+   "leverage": 7,
+   "risk_usdt": 167.71,
+   "risk_factor": 0.5
+  },
+  {
    "ts": "2026-12-06T01:42:53Z",
    "action": "closed_on_exchange",
    "inst": "DOT-USDT-SWAP",
@@ -1676,20 +1735,6 @@
    "target": "0.00006",
    "leverage": 20,
    "risk_usdt": 375.64
-  },
-  {
-   "ts": "2026-11-21T16:57:59Z",
-   "action": "close",
-   "inst": "DOGE-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "manual_user",
-   "paper_reason": "manual_user",
-   "pnl": 95.05000724502716,
-   "price_pnl": 143.82712400000284,
-   "funding": -47.95260071297568,
-   "close_price": 0.0550953499267936,
-   "fee": -0.824516042
   },
   {
    "ts": "2026-11-21T16:57:59Z",
