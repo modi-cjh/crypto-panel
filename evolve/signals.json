@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-07T08:13:50Z",
+ "updated_at": "2026-12-07T21:56:11Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -147,7 +147,5 @@
    "sizing": "margin"
   }
  },
- "price_off_live_exits": {
-  "H-USDT-SWAP|1796335200000": "trailing_stop"
- }
+ "price_off_live_exits": {}
 }
