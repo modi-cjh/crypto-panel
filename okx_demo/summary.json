@@ -1,8 +1,8 @@
 {
- "updated_at": "2026-12-08T10:57:30Z",
- "equity": 7790.948954127176,
- "available": 7302.095879055747,
- "day_start": 7790.7717352526815,
+ "updated_at": "2026-12-08T23:35:12Z",
+ "equity": 7880.910077225887,
+ "available": 7402.86824558303,
+ "day_start": 7880.910077225887,
  "paused": false,
  "halted": false,
  "dry_run": false,
@@ -12,11 +12,11 @@
    "side": "long",
    "contracts": "26847",
    "avgPx": "0.0116313776213376",
-   "markPx": "0.011621",
-   "upl": "-2.7860800005054926",
-   "uplRatio": "-0.0178441826504927",
+   "markPx": "0.011667",
+   "upl": "9.563539999494749",
+   "uplRatio": "0.0612522090195977",
    "lever": "20",
-   "margin": "155.9944935",
+   "margin": "156.6119745",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -26,11 +26,11 @@
    "side": "short",
    "contracts": "471.7",
    "avgPx": "0.0502",
-   "markPx": "0.0494",
-   "upl": "37.7360000000001",
-   "uplRatio": "0.1115537848605577",
+   "markPx": "0.0477",
+   "upl": "117.9250000000001",
+   "uplRatio": "0.3486055776892435",
    "lever": "7",
-   "margin": "332.8854285714286",
+   "margin": "321.42985714285714",
    "mgnMode": "cross",
    "ctVal": 100.0,
    "ours": true
@@ -122,13 +122,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "471.7",
-   "stop": 0.05185549133260825,
+   "stop": 0.05135549133260825,
    "target": 0.04138993826826185,
    "leverage": 7,
    "entry": 0.0503,
    "init_stop": 0.05385549133260825,
    "dist": 0.0038954853326148547,
-   "best": 0.0482,
+   "best": 0.0477,
    "clOrdId": "evhbar1796601600",
    "opened_at": 1796631307986,
    "status": "open",
@@ -154,7 +154,7 @@
    "entry": 0.011615,
    "init_stop": 0.00947234258270736,
    "dist": 0.0017569028172926399,
-   "best": 0.011615,
+   "best": 0.012,
    "clOrdId": "evact1796716800",
    "opened_at": 1796727450436,
    "status": "open",
@@ -164,6 +164,7 @@
    "live_dist": 0.0021426574172926406,
    "risk_factor": 1.0,
    "ordId": "4168301085424349185",
+   "trail_unit": 0.0017569028172926399,
    "key": "ACT-USDT-SWAP|1796716800000"
   }
  ],
@@ -1124,6 +1125,10 @@
   [
    1796727450436,
    7790.95
+  ],
+  [
+   1796772912907,
+   7880.91
   ]
  ],
  "closed_trades": 50,
@@ -1532,6 +1537,14 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-08T23:35:12Z",
+   "action": "amend_stop",
+   "inst": "HBAR-USDT-SWAP",
+   "dry_run": false,
+   "old": 0.05185549133260825,
+   "new": 0.05135549133260825
+  },
+  {
    "ts": "2026-12-08T10:57:30Z",
    "action": "amend_stop",
    "inst": "HBAR-USDT-SWAP",
@@ -1805,20 +1818,6 @@
    "target": "0.00006",
    "leverage": 20,
    "risk_usdt": 375.64
-  },
-  {
-   "ts": "2026-11-21T16:57:59Z",
-   "action": "close",
-   "inst": "LTC-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "manual_user",
-   "paper_reason": "manual_user",
-   "pnl": 71.65163239930996,
-   "price_pnl": 53.7838,
-   "funding": 18.492419879309967,
-   "close_price": 39.846372,
-   "fee": -0.62458748
   },
   {
    "ts": "2026-11-21T16:57:59Z",

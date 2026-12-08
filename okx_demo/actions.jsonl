@@ -262,3 +262,4 @@
 {"ts": "2026-12-07T08:15:07Z", "action": "open", "inst": "HBAR-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "471.7", "price": 0.0503, "stop": "0.0539", "target": "0.0414", "leverage": 7, "risk_usdt": 167.71, "risk_factor": 0.5}
 {"ts": "2026-12-08T10:57:30Z", "action": "amend_stop", "inst": "HBAR-USDT-SWAP", "dry_run": false, "old": 0.05385549133260825, "new": 0.05185549133260825}
 {"ts": "2026-12-08T10:57:30Z", "action": "open", "inst": "ACT-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "26847", "price": 0.011615, "stop": "0.00947", "target": "0.013565", "leverage": 20, "risk_usdt": 575.24}
+{"ts": "2026-12-08T23:35:12Z", "action": "amend_stop", "inst": "HBAR-USDT-SWAP", "dry_run": false, "old": 0.05185549133260825, "new": 0.05135549133260825}
