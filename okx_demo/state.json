@@ -954,6 +954,10 @@
   [
    1796680625112,
    7790.77
+  ],
+  [
+   1796727450436,
+   7790.95
   ]
  ],
  "mirrored": {
@@ -2098,13 +2102,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "471.7",
-   "stop": 0.05385549133260825,
+   "stop": 0.05185549133260825,
    "target": 0.04138993826826185,
    "leverage": 7,
    "entry": 0.0503,
    "init_stop": 0.05385549133260825,
-   "dist": 0.003895485332608249,
-   "best": 0.049,
+   "dist": 0.0038954853326148547,
+   "best": 0.0482,
    "clOrdId": "evhbar1796601600",
    "opened_at": 1796631307986,
    "status": "open",
@@ -2114,7 +2118,31 @@
    "live_dist": 0.0035554913326082543,
    "risk_factor": 0.5,
    "ordId": "4165075066198421505",
-   "trail_unit": 0.0036554913326082503
+   "trail_unit": 0.0036554913326082503,
+   "trailing": true
+  },
+  "ACT-USDT-SWAP|1796716800000": {
+   "inst": "ACT-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "26847",
+   "stop": 0.00947234258270736,
+   "target": 0.01356592614699921,
+   "leverage": 20,
+   "entry": 0.011615,
+   "init_stop": 0.00947234258270736,
+   "dist": 0.0017569028172926399,
+   "best": 0.011615,
+   "clOrdId": "evact1796716800",
+   "opened_at": 1796727450436,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s48320",
+   "live_dist": 0.0021426574172926406,
+   "risk_factor": 1.0,
+   "ordId": "4168301085424349185"
   }
  },
  "paused": false,

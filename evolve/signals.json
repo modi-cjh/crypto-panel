@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-07T21:56:11Z",
+ "updated_at": "2026-12-08T10:56:10Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.548477832395297,
+   "stop": 6.548477832396552,
    "tp": null,
    "no_target": true,
-   "dist": 1.4484980323952967,
+   "dist": 1.4484980323965517,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -86,9 +86,9 @@
   "TRX-USDT-SWAP": {
    "side": -1,
    "entry": 0.265766836,
-   "stop": 0.27099256279994327,
-   "tp": 0.18841065716825192,
-   "dist": 0.01742256279994326,
+   "stop": 0.2709925627999261,
+   "tp": 0.18841065716832808,
+   "dist": 0.017422562799926107,
    "trailing": true,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -104,9 +104,9 @@
   "HBAR-USDT-SWAP": {
    "side": -1,
    "entry": 0.049960006,
-   "stop": 0.05385549133260825,
-   "tp": 0.04138993826826185,
-   "dist": 0.003895485332608249,
+   "stop": 0.05385549133261486,
+   "tp": 0.04138993826824732,
+   "dist": 0.0038954853326148547,
    "trailing": false,
    "opened": 1796601600000,
    "strategy": "evolved",
@@ -118,34 +118,29 @@
    "risk": 0.0921,
    "leverage": 7,
    "sizing": "margin"
-  }
- },
- "exits": {
-  "BTC-USDT-SWAP|1796342400000": "trailing_stop"
- },
- "price_off_live": {
-  "ALGO-USDT-SWAP": {
+  },
+  "ACT-USDT-SWAP": {
    "side": 1,
-   "entry": 0.11927384999999999,
-   "stop": 0.10780838606149469,
-   "tp": 0.15165546393850532,
-   "dist": 0.03238161393850532,
-   "trailing": true,
-   "opened": 1796486400000,
+   "entry": 0.011229245399999999,
+   "stop": 0.00947234258270736,
+   "tp": 0.01356592614699921,
+   "dist": 0.0017569028172926399,
+   "trailing": false,
+   "opened": 1796716800000,
    "strategy": "evolved",
-   "champion": "s38491",
-   "rank": 3,
+   "champion": "s48320",
+   "rank": 5,
    "risk_factor": 1.0,
-   "seat_from": 1795899600000,
+   "seat_from": 1796493600000,
    "winding": false,
-   "risk": 0.0643,
+   "risk": 0.05,
    "leverage": 20,
-   "price_off": true,
-   "tf": 4,
-   "stop_atr": 3.83,
-   "target_rr": 1.0,
    "sizing": "margin"
   }
  },
- "price_off_live_exits": {}
+ "exits": {},
+ "price_off_live": {},
+ "price_off_live_exits": {
+  "ALGO-USDT-SWAP|1796486400000": "trailing_stop"
+ }
 }
