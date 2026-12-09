@@ -962,6 +962,10 @@
   [
    1796772912907,
    7880.91
+  ],
+  [
+   1796815512482,
+   7866.84
   ]
  ],
  "mirrored": {
@@ -2106,13 +2110,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "471.7",
-   "stop": 0.05135549133260825,
+   "stop": 0.05055549133260825,
    "target": 0.04138993826826185,
    "leverage": 7,
    "entry": 0.0503,
    "init_stop": 0.05385549133260825,
-   "dist": 0.0038954853326148547,
-   "best": 0.0477,
+   "dist": 0.0038954853326087415,
+   "best": 0.0469,
    "clOrdId": "evhbar1796601600",
    "opened_at": 1796631307986,
    "status": "open",
@@ -2148,6 +2152,29 @@
    "risk_factor": 1.0,
    "ordId": "4168301085424349185",
    "trail_unit": 0.0017569028172926399
+  },
+  "KAITO-USDT-SWAP|1796774400000": {
+   "inst": "KAITO-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "81678",
+   "stop": 0.13100934915540988,
+   "target": 0.0973836293513442,
+   "leverage": 13,
+   "entry": 0.1118,
+   "init_stop": 0.13100934915540988,
+   "dist": 0.012932969155409871,
+   "best": 0.1118,
+   "clOrdId": "evkaito1796774400",
+   "opened_at": 1796815512482,
+   "status": "open",
+   "leader": true,
+   "mgnMode": "cross",
+   "champion": "s36419",
+   "live_dist": 0.01920934915540988,
+   "risk_factor": 1.0,
+   "ordId": "4171256005576355841"
   }
  },
  "paused": false,

@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-08T23:33:58Z",
+ "updated_at": "2026-12-09T11:24:17Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.548477832396552,
+   "stop": 6.548477832395679,
    "tp": null,
    "no_target": true,
-   "dist": 1.4484980323965517,
+   "dist": 1.4484980323956789,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -78,7 +78,7 @@
    "rank": 100,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
-   "winding": false,
+   "winding": true,
    "risk": 0.05,
    "leverage": 15,
    "sizing": "margin"
@@ -86,9 +86,9 @@
   "TRX-USDT-SWAP": {
    "side": -1,
    "entry": 0.265766836,
-   "stop": 0.2709925627999261,
-   "tp": 0.18841065716832808,
-   "dist": 0.017422562799926107,
+   "stop": 0.2709925627999394,
+   "tp": 0.1884106571682691,
+   "dist": 0.017422562799939388,
    "trailing": true,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -96,7 +96,7 @@
    "rank": 100,
    "risk_factor": 0.5,
    "seat_from": 1795381200000,
-   "winding": false,
+   "winding": true,
    "risk": 0.05,
    "leverage": 15,
    "sizing": "margin"
@@ -104,9 +104,9 @@
   "HBAR-USDT-SWAP": {
    "side": -1,
    "entry": 0.049960006,
-   "stop": 0.051665485332614856,
-   "tp": 0.04138993826824732,
-   "dist": 0.0038954853326148547,
+   "stop": 0.05082548533260874,
+   "tp": 0.04138993826826077,
+   "dist": 0.0038954853326087415,
    "trailing": true,
    "opened": 1796601600000,
    "strategy": "evolved",
@@ -136,11 +136,46 @@
    "risk": 0.05,
    "leverage": 20,
    "sizing": "margin"
+  },
+  "KAITO-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.11807638,
+   "stop": 0.13100934915540988,
+   "tp": 0.0973836293513442,
+   "dist": 0.012932969155409871,
+   "trailing": false,
+   "opened": 1796774400000,
+   "strategy": "evolved",
+   "champion": "s36419",
+   "rank": 1,
+   "risk_factor": 1.0,
+   "seat_from": 1795672800000,
+   "winding": false,
+   "risk": 0.0933,
+   "leverage": 13,
+   "leader": true,
+   "sizing": "margin"
+  },
+  "H-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.0047050588,
+   "stop": 0.006600905262040607,
+   "tp": 0.0005341965835106649,
+   "dist": 0.0018958464620406068,
+   "trailing": false,
+   "opened": 1796774400000,
+   "strategy": "evolved",
+   "champion": "s49005",
+   "rank": 7,
+   "risk_factor": 1.0,
+   "seat_from": 1796565600000,
+   "winding": false,
+   "risk": 0.0921,
+   "leverage": 7,
+   "sizing": "margin"
   }
  },
  "exits": {},
  "price_off_live": {},
- "price_off_live_exits": {
-  "ALGO-USDT-SWAP|1796486400000": "trailing_stop"
- }
+ "price_off_live_exits": {}
 }
