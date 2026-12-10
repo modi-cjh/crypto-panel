@@ -1,6 +1,6 @@
 {
- "day": "2026-12-10",
- "day_start": 7460.705972012652,
+ "day": "2026-12-11",
+ "day_start": 7411.812439486754,
  "halted": false,
  "history": [
   [
@@ -970,6 +970,10 @@
   [
    1796871817466,
    7460.97
+  ],
+  [
+   1796931831269,
+   7411.81
   ]
  ],
  "mirrored": {
@@ -2123,7 +2127,7 @@
    "best": 0.0469,
    "clOrdId": "evhbar1796601600",
    "opened_at": 1796631307986,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s49005",
@@ -2131,7 +2135,9 @@
    "risk_factor": 0.5,
    "ordId": "4165075066198421505",
    "trail_unit": 0.0036554913326082503,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "trailing_stop",
+   "realized_pnl": -38.74289749283875
   },
   "ACT-USDT-SWAP|1796716800000": {
    "inst": "ACT-USDT-SWAP",
@@ -2139,13 +2145,13 @@
    "posSide": "long",
    "strategy": "evolved",
    "contracts": "26847",
-   "stop": 0.00947234258270736,
+   "stop": 0.01047109718270736,
    "target": 0.01356592614699921,
    "leverage": 20,
    "entry": 0.011615,
    "init_stop": 0.00947234258270736,
    "dist": 0.0017569028172926399,
-   "best": 0.012,
+   "best": 0.01232,
    "clOrdId": "evact1796716800",
    "opened_at": 1796727450436,
    "status": "open",
@@ -2155,7 +2161,8 @@
    "live_dist": 0.0021426574172926406,
    "risk_factor": 1.0,
    "ordId": "4168301085424349185",
-   "trail_unit": 0.0017569028172926399
+   "trail_unit": 0.0017569028172926399,
+   "trailing": true
   },
   "KAITO-USDT-SWAP|1796774400000": {
    "inst": "KAITO-USDT-SWAP",

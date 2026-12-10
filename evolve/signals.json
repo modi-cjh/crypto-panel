@@ -1,9 +1,9 @@
 {
- "updated_at": "2026-12-10T03:02:37Z",
+ "updated_at": "2026-12-10T19:42:37Z",
  "champion": "s40430",
  "team": [
   "s36419",
-  "s23178",
+  "s51001",
   "s38491",
   "s48320",
   "s40430",
@@ -104,14 +104,14 @@
   "ACT-USDT-SWAP": {
    "side": 1,
    "entry": 0.011229245399999999,
-   "stop": 0.00947234258270736,
+   "stop": 0.01047109718270736,
    "tp": 0.01356592614699921,
    "dist": 0.0017569028172926399,
-   "trailing": false,
+   "trailing": true,
    "opened": 1796716800000,
    "strategy": "evolved",
    "champion": "s48320",
-   "rank": 4,
+   "rank": 6,
    "risk_factor": 1.0,
    "seat_from": 1796493600000,
    "winding": false,
@@ -176,9 +176,7 @@
    "sizing": "margin"
   }
  },
- "exits": {
-  "TRX-USDT-SWAP|1796428800000": "trailing_stop"
- },
+ "exits": {},
  "price_off_live": {
   "HOME-USDT-SWAP": {
    "side": 1,
@@ -203,7 +201,5 @@
    "sizing": "margin"
   }
  },
- "price_off_live_exits": {
-  "HOME-USDT-SWAP|1796821200000": "target"
- }
+ "price_off_live_exits": {}
 }
