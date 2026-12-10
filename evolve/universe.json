@@ -409,6 +409,10 @@
    [
     1796637600000,
     1796821200000
+   ],
+   [
+    1796878800000,
+    null
    ]
   ],
   "BARD-USDT-SWAP": [
@@ -647,6 +651,10 @@
    [
     1796432400000,
     1796569200000
+   ],
+   [
+    1796878800000,
+    null
    ]
   ],
   "H-USDT-SWAP": [
@@ -778,7 +786,7 @@
    ],
    [
     1796778000000,
-    null
+    1796878800000
    ]
   ],
   "BIO-USDT-SWAP": [
@@ -1521,6 +1529,10 @@
    [
     1796432400000,
     1796461200000
+   ],
+   [
+    1796878800000,
+    null
    ]
   ],
   "SAND-USDT-SWAP": [
@@ -1543,12 +1555,14 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.0349,
-  "XPL-USDT-SWAP": 0.0135,
-  "JUP-USDT-SWAP": 0.58,
-  "ALGO-USDT-SWAP": -0.2016,
-  "BARD-USDT-SWAP": 0.1291,
-  "HOME-USDT-SWAP": -0.07
+  "ARB-USDT-SWAP": -0.1572,
+  "AAVE-USDT-SWAP": 0.0205,
+  "ZRO-USDT-SWAP": -0.0237,
+  "ASTER-USDT-SWAP": -0.0103,
+  "JUP-USDT-SWAP": 0.7115,
+  "ALGO-USDT-SWAP": -0.3072,
+  "BARD-USDT-SWAP": 0.1212,
+  "HOME-USDT-SWAP": -0.3051
  },
  "trimmed_at": 1794761546503
 }
