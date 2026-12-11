@@ -974,6 +974,10 @@
   [
    1796931831269,
    7411.81
+  ],
+  [
+   1796984206630,
+   8091.48
   ]
  ],
  "mirrored": {
@@ -2154,7 +2158,7 @@
    "best": 0.01232,
    "clOrdId": "evact1796716800",
    "opened_at": 1796727450436,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s48320",
@@ -2162,7 +2166,9 @@
    "risk_factor": 1.0,
    "ordId": "4168301085424349185",
    "trail_unit": 0.0017569028172926399,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "take_profit",
+   "realized_pnl": 497.1868436861402
   },
   "KAITO-USDT-SWAP|1796774400000": {
    "inst": "KAITO-USDT-SWAP",
@@ -2170,13 +2176,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "81678",
-   "stop": 0.12313296915539179,
+   "stop": 0.12253296915542645,
    "target": 0.0973836293513442,
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
-   "dist": 0.012932969155391778,
-   "best": 0.1103,
+   "dist": 0.012932969155426452,
+   "best": 0.1096,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
    "status": "open",
@@ -2186,9 +2192,16 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": -273.4970999999957,
-   "trail_unit": 0.012932969155391778,
+   "last_upl": -93.80549999999624,
+   "trail_unit": 0.012932969155426452,
    "trailing": true
+  },
+  "ENA-USDT-SWAP|1796860800000": {
+   "inst": "ENA-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
   }
  },
  "paused": false,
