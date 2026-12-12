@@ -277,3 +277,8 @@
 {"ts": "2026-12-11T10:16:46Z", "action": "amend_stop", "inst": "KAITO-USDT-SWAP", "dry_run": false, "old": 0.12313296915539179, "new": 0.12253296915542645}
 {"ts": "2026-12-11T10:16:46Z", "action": "skip", "inst": "ENA-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-11T10:16:46Z", "action": "error", "inst": "H-USDT-SWAP", "dry_run": false, "step": "order", "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.", "size": "108859.1"}
+{"ts": "2026-12-12T05:54:15Z", "action": "skip", "inst": "BTC-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-12T05:54:15Z", "action": "open", "inst": "ETH-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "12.79", "price": 1457.69, "stop": "1386.36", "target": "1581.49", "leverage": 8, "risk_usdt": 91.23, "risk_factor": 0.3333}
+{"ts": "2026-12-12T05:54:15Z", "action": "skip", "inst": "SUI-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-12T05:54:15Z", "action": "error", "inst": "H-USDT-SWAP", "dry_run": false, "step": "order", "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.", "size": "106833.2"}
+{"ts": "2026-12-12T05:54:15Z", "action": "open", "inst": "ACT-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "37817", "price": 0.012545, "stop": "0.01136", "target": "0.01521", "leverage": 10, "risk_usdt": 447.89}
