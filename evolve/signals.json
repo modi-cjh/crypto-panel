@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-12T05:53:16Z",
- "champion": "s40430",
+ "updated_at": "2026-12-13T00:09:04Z",
+ "champion": "s51001",
  "team": [
   "s36419",
   "s51001",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.548477832392736,
+   "stop": 6.548477832394331,
    "tp": null,
    "no_target": true,
-   "dist": 1.4484980323927366,
+   "dist": 1.4484980323943315,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -86,9 +86,9 @@
   "HBAR-USDT-SWAP": {
    "side": -1,
    "entry": 0.049960006,
-   "stop": 0.049645485332603434,
-   "tp": 0.04138993826827244,
-   "dist": 0.003895485332603437,
+   "stop": 0.04964548533260875,
+   "tp": 0.04138993826826075,
+   "dist": 0.00389548533260875,
    "trailing": true,
    "opened": 1796601600000,
    "strategy": "evolved",
@@ -104,9 +104,9 @@
   "KAITO-USDT-SWAP": {
    "side": -1,
    "entry": 0.11807638,
-   "stop": 0.12253296915537353,
-   "tp": 0.09738362935140236,
-   "dist": 0.01293296915537352,
+   "stop": 0.12253296915543281,
+   "tp": 0.09738362935130751,
+   "dist": 0.012932969155432806,
    "trailing": true,
    "opened": 1796774400000,
    "strategy": "evolved",
@@ -123,9 +123,9 @@
   "H-USDT-SWAP": {
    "side": -1,
    "entry": 0.0047050588,
-   "stop": 0.006600905262044243,
-   "tp": 0.0005341965835026661,
-   "dist": 0.0018958464620442426,
+   "stop": 0.006600905262067772,
+   "tp": 0.000534196583450902,
+   "dist": 0.0018958464620677717,
    "trailing": false,
    "opened": 1796774400000,
    "strategy": "evolved",
@@ -141,10 +141,10 @@
   "ACT-USDT-SWAP": {
    "side": 1,
    "entry": 0.0124354866,
-   "stop": 0.011360651671019222,
+   "stop": 0.012009165071019222,
    "tp": 0.015208560716770406,
    "dist": 0.0010748349289807773,
-   "trailing": false,
+   "trailing": true,
    "opened": 1796986800000,
    "strategy": "evolved",
    "champion": "s49973",
@@ -159,7 +159,7 @@
   "BTC-USDT-SWAP": {
    "side": 1,
    "entry": 46690.13616,
-   "stop": 46049.1692626871,
+   "stop": 46598.1692626871,
    "tp": 51235.51184337171,
    "dist": 1689.7307373129015,
    "trailing": true,
@@ -178,10 +178,10 @@
   "ETH-USDT-SWAP": {
    "side": 1,
    "entry": 1439.23779,
-   "stop": 1386.3572427816578,
+   "stop": 1426.1194527816579,
    "tp": 1581.4864620173403,
    "dist": 52.880547218342166,
-   "trailing": false,
+   "trailing": true,
    "opened": 1797004800000,
    "strategy": "evolved",
    "champion": "s51001",
@@ -197,7 +197,7 @@
   "SUI-USDT-SWAP": {
    "side": 1,
    "entry": 0.57421482,
-   "stop": 0.5667538622685818,
+   "stop": 0.5688538622685818,
    "tp": 0.630290930497515,
    "dist": 0.020846137731418173,
    "trailing": true,
@@ -215,51 +215,25 @@
   }
  },
  "exits": {
-  "ACT-USDT-SWAP|1796716800000": "target",
-  "BTC-USDT-SWAP|1797001200000": "reverse_signal",
-  "ETH-USDT-SWAP|1797001200000": "reverse_signal",
-  "BNB-USDT-SWAP|1797001200000": "reverse_signal",
   "ENA-USDT-SWAP|1796860800000": "trailing_stop"
  },
  "price_off_live": {
-  "ARB-USDT-SWAP": {
-   "side": 1,
-   "entry": 0.09684936599999999,
-   "stop": 0.09812755890754665,
-   "tp": 0.10858433253869951,
-   "dist": 0.004362441092453351,
-   "trailing": true,
-   "opened": 1797004800000,
-   "strategy": "evolved",
-   "champion": "s51001",
-   "rank": 2,
-   "risk_factor": 0.25,
-   "seat_from": 1796986800000,
-   "winding": false,
-   "risk": 0.0644,
-   "leverage": 8,
-   "price_off": true,
-   "tf": 1,
-   "stop_atr": 2.84,
-   "target_rr": 2.69,
-   "sizing": "margin"
-  },
   "BARD-USDT-SWAP": {
    "side": 1,
-   "entry": 0.07308461399999999,
-   "stop": 0.06538791233388226,
-   "tp": 0.090017357665459,
-   "dist": 0.00769670166611773,
-   "trailing": false,
-   "opened": 1797033600000,
+   "entry": 0.07754,
+   "stop": 0.06868106273860311,
+   "tp": 0.09702966197507315,
+   "dist": 0.008858937261396884,
+   "opened": 1797120000000,
    "strategy": "evolved",
+   "leverage": 7,
    "champion": "s49005",
+   "pending": true,
    "rank": 7,
    "risk_factor": 1.0,
    "seat_from": 1796565600000,
    "winding": false,
    "risk": 0.0921,
-   "leverage": 7,
    "price_off": true,
    "tf": 24,
    "stop_atr": 0.8,
@@ -267,5 +241,8 @@
    "sizing": "margin"
   }
  },
- "price_off_live_exits": {}
+ "price_off_live_exits": {
+  "ARB-USDT-SWAP|1797004800000": "reverse_signal",
+  "BARD-USDT-SWAP|1797033600000": "target"
+ }
 }

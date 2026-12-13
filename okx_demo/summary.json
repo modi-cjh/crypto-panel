@@ -1,8 +1,8 @@
 {
- "updated_at": "2026-12-12T05:54:15Z",
- "equity": 8114.254266321497,
- "available": 6699.599393109958,
- "day_start": 8123.606349866577,
+ "updated_at": "2026-12-13T00:10:04Z",
+ "equity": 8275.628808611607,
+ "available": 6861.006431842376,
+ "day_start": 8275.526488611607,
  "paused": false,
  "halted": false,
  "dry_run": false,
@@ -12,11 +12,11 @@
    "side": "long",
    "contracts": "37817",
    "avgPx": "0.0125534546632469",
-   "markPx": "0.012538",
-   "upl": "-5.844490000080144",
-   "uplRatio": "-0.0123110838103768",
+   "markPx": "0.012733",
+   "upl": "67.89865999991947",
+   "uplRatio": "0.1430246426736681",
    "lever": "10",
-   "margin": "474.149546",
+   "margin": "481.52386099999995",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -26,11 +26,11 @@
    "side": "long",
    "contracts": "12.79",
    "avgPx": "1457.8476465989053949",
-   "markPx": "1457.7",
-   "upl": "-0.1888399999999292",
-   "uplRatio": "-0.0008102168933757",
+   "markPx": "1458.55",
+   "upl": "0.8983099999999545",
+   "uplRatio": "0.0038541936956609",
    "lever": "8",
-   "margin": "233.04978749999998",
+   "margin": "233.18568125",
    "mgnMode": "cross",
    "ctVal": 0.1,
    "ours": true
@@ -40,11 +40,11 @@
    "side": "short",
    "contracts": "81678",
    "avgPx": "0.1118515206053038",
-   "markPx": "0.1126",
-   "upl": "-61.134299999996436",
-   "uplRatio": "-0.0869923991948771",
+   "markPx": "0.1114",
+   "upl": "36.8793000000041",
+   "uplRatio": "0.0524782125194559",
    "lever": "13",
-   "margin": "707.4571384615385",
+   "margin": "699.9176307692308",
    "mgnMode": "cross",
    "ctVal": 1.0,
    "ours": true
@@ -141,7 +141,7 @@
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
-   "dist": 0.01293296915537352,
+   "dist": 0.012932969155432806,
    "best": 0.1096,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
@@ -152,8 +152,8 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": -61.134299999996436,
-   "trail_unit": 0.01293296915537352,
+   "last_upl": 36.8793000000041,
+   "trail_unit": 0.012932969155432806,
    "trailing": true,
    "key": "KAITO-USDT-SWAP|1796774400000"
   },
@@ -163,13 +163,13 @@
    "posSide": "long",
    "strategy": "evolved",
    "contracts": "12.79",
-   "stop": 1386.3572427816578,
+   "stop": 1426.1194527816579,
    "target": 1581.4864620173403,
    "leverage": 8,
    "entry": 1457.69,
    "init_stop": 1386.3572427816578,
    "dist": 52.880547218342166,
-   "best": 1457.69,
+   "best": 1484.25,
    "clOrdId": "eveth1797004800",
    "opened_at": 1797054855457,
    "status": "open",
@@ -179,6 +179,8 @@
    "live_dist": 71.3327572183423,
    "risk_factor": 0.333333,
    "ordId": "4179287004600070145",
+   "trail_unit": 52.880547218342166,
+   "trailing": true,
    "key": "ETH-USDT-SWAP|1797004800000"
   },
   {
@@ -187,13 +189,13 @@
    "posSide": "long",
    "strategy": "evolved",
    "contracts": "37817",
-   "stop": 0.011360651671019222,
+   "stop": 0.012009165071019222,
    "target": 0.015208560716770406,
    "leverage": 10,
    "entry": 0.012545,
    "init_stop": 0.011360651671019222,
    "dist": 0.0010748349289807773,
-   "best": 0.012545,
+   "best": 0.01307,
    "clOrdId": "evact1796986800",
    "opened_at": 1797054855457,
    "status": "open",
@@ -203,6 +205,8 @@
    "live_dist": 0.0011843483289807784,
    "risk_factor": 1.0,
    "ordId": "4179287105531801601",
+   "trail_unit": 0.0010748349289807773,
+   "trailing": true,
    "key": "ACT-USDT-SWAP|1796986800000"
   }
  ],
@@ -1187,6 +1191,10 @@
   [
    1797054855457,
    8114.25
+  ],
+  [
+   1797120604014,
+   8275.63
   ]
  ],
  "closed_trades": 52,
@@ -1595,6 +1603,31 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-13T00:10:04Z",
+   "action": "amend_stop",
+   "inst": "ETH-USDT-SWAP",
+   "dry_run": false,
+   "old": 1386.3572427816578,
+   "new": 1426.1194527816579
+  },
+  {
+   "ts": "2026-12-13T00:10:04Z",
+   "action": "amend_stop",
+   "inst": "ACT-USDT-SWAP",
+   "dry_run": false,
+   "old": 0.011360651671019222,
+   "new": 0.012009165071019222
+  },
+  {
+   "ts": "2026-12-13T00:10:04Z",
+   "action": "error",
+   "inst": "H-USDT-SWAP",
+   "dry_run": false,
+   "step": "order",
+   "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.",
+   "size": "108831.1"
+  },
+  {
    "ts": "2026-12-12T05:54:15Z",
    "action": "skip",
    "inst": "BTC-USDT-SWAP",
@@ -1864,29 +1897,6 @@
    "step": "order",
    "detail": "1 All operations failed 51004 Order failed. For cross long/short mode of CFX-USDT-SWAP, the sum of current order size, position quantity in the long and short directions, and pending orders in the long and short directions can’t be more than 2,000(contracts) which is the maximum position amount under current leverage. Please lower the leverage or use a new sub-account to place the order again (current leverage: 13×, current order size: 19,475 contracts, position quantity in the long and short directions: 0 contracts, pending orders in the long and short directions: 0 contracts).",
    "size": "19475"
-  },
-  {
-   "ts": "2026-12-05T07:47:58Z",
-   "action": "error",
-   "inst": "CFX-USDT-SWAP",
-   "dry_run": false,
-   "step": "order",
-   "detail": "1 All operations failed 51004 Order failed. For cross long/short mode of CFX-USDT-SWAP, the sum of current order size, position quantity in the long and short directions, and pending orders in the long and short directions can’t be more than 2,000(contracts) which is the maximum position amount under current leverage. Please lower the leverage or use a new sub-account to place the order again (current leverage: 13×, current order size: 18,064.9 contracts, position quantity in the long and short directions: 0 contracts, pending orders in the long and short directions: 0 contracts).",
-   "size": "18064.9"
-  },
-  {
-   "ts": "2026-12-05T07:47:58Z",
-   "action": "skip",
-   "inst": "INJ-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-12-05T07:47:58Z",
-   "action": "skip",
-   "inst": "TRX-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
   }
  ],
  "largest_close": {

@@ -282,3 +282,6 @@
 {"ts": "2026-12-12T05:54:15Z", "action": "skip", "inst": "SUI-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-12T05:54:15Z", "action": "error", "inst": "H-USDT-SWAP", "dry_run": false, "step": "order", "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.", "size": "106833.2"}
 {"ts": "2026-12-12T05:54:15Z", "action": "open", "inst": "ACT-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "37817", "price": 0.012545, "stop": "0.01136", "target": "0.01521", "leverage": 10, "risk_usdt": 447.89}
+{"ts": "2026-12-13T00:10:04Z", "action": "amend_stop", "inst": "ETH-USDT-SWAP", "dry_run": false, "old": 1386.3572427816578, "new": 1426.1194527816579}
+{"ts": "2026-12-13T00:10:04Z", "action": "amend_stop", "inst": "ACT-USDT-SWAP", "dry_run": false, "old": 0.011360651671019222, "new": 0.012009165071019222}
+{"ts": "2026-12-13T00:10:04Z", "action": "error", "inst": "H-USDT-SWAP", "dry_run": false, "step": "order", "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.", "size": "108831.1"}
