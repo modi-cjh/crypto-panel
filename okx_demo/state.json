@@ -986,6 +986,10 @@
   [
    1797120604014,
    8275.63
+  ],
+  [
+   1797168624027,
+   7804.17
   ]
  ],
  "mirrored": {
@@ -2190,7 +2194,7 @@
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
    "dist": 0.012932969155432806,
-   "best": 0.1096,
+   "best": 0.1058,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
    "status": "open",
@@ -2200,7 +2204,7 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 36.8793000000041,
+   "last_upl": 4.2081000000043005,
    "trail_unit": 0.012932969155432806,
    "trailing": true
   },
@@ -2224,13 +2228,13 @@
    "posSide": "long",
    "strategy": "evolved",
    "contracts": "12.79",
-   "stop": 1426.1194527816579,
+   "stop": 1447.539452781658,
    "target": 1581.4864620173403,
    "leverage": 8,
    "entry": 1457.69,
    "init_stop": 1386.3572427816578,
    "dist": 52.880547218342166,
-   "best": 1484.25,
+   "best": 1500.42,
    "clOrdId": "eveth1797004800",
    "opened_at": 1797054855457,
    "status": "open",
@@ -2265,7 +2269,7 @@
    "best": 0.01307,
    "clOrdId": "evact1796986800",
    "opened_at": 1797054855457,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s49973",
@@ -2273,7 +2277,9 @@
    "risk_factor": 1.0,
    "ordId": "4179287105531801601",
    "trail_unit": 0.0010748349289807773,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "trailing_stop",
+   "realized_pnl": -394.24411685286793
   }
  },
  "paused": false,
