@@ -1,0 +1,12 @@
+# /etc/systemd/system/okx-signal-watch.path
+# okx-signal-watch.service 写 /var/lib/modi-okx-watch/trigger（关闭写入时）→ 启动 okx-live@run.service。
+# systemd 不会让同一个单元同时跑两次（:50 定时器与这里共用 okx-live@run）；跟单程序另有 /var/lib/modi-okx-live/.trader.lock。
+[Unit]
+Description=MODI OKX live: run the mirror when the signal watcher sees a new signal
+
+[Path]
+PathChanged=/var/lib/modi-okx-watch/trigger
+Unit=okx-live@run.service
+
+[Install]
+WantedBy=paths.target

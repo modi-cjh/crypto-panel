@@ -1,0 +1,46 @@
+# /etc/systemd/system/okx-signal-watch.service
+# 信号监视：GitHub paper-data 一发布新的 evolve/signals.json，几十秒内就跑一次实盘跟单，不再等 :50。
+# 每 30 秒一次 git ls-remote（几百字节，不占 GitHub REST API 额度），只读、从不 push，不持有任何密钥（看不到 /etc/modi-okx-live）。
+# 发现新信号 → 写 /var/lib/modi-okx-watch/trigger → okx-signal-watch.path 启动 okx-live@run.service（和 :50 定时器同一个单元：
+# 开仓开关、DeepSeek AI 审批、25% 日亏硬停全部照旧）。okx-live.timer（:50）保留为兜底。
+# 停用：sudo systemctl disable --now okx-signal-watch.path okx-signal-watch.service（回到只有 :50）。
+# hourly 模式（装了 okx-live-hourly.conf）时不需要本服务：okx-signals.service 已经直接触发跟单。
+[Unit]
+Description=MODI OKX live: watch GitHub for new signals (read-only) and trigger okx-live@run
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=modi-live
+Group=modi-live
+WorkingDirectory=/opt/modi-okx-live
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Environment=OKX_WATCH_INTERVAL_S=30
+StateDirectory=modi-okx-watch
+StateDirectoryMode=0755
+ExecStart=/usr/bin/python3 tools/signal_watch.py --watch /var/lib/modi-okx-watch --data /var/lib/modi-okx-live
+Restart=on-failure
+RestartSec=60
+MemoryMax=80M
+CPUWeight=20
+Nice=10
+UMask=0022
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+# 只读跟单副本的 updated_at（判断是否需要重触发）；写只在自己的状态目录
+ReadOnlyPaths=/var/lib/modi-okx-live
+InaccessiblePaths=-/etc/modi-okx-live
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

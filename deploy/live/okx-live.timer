@@ -1,5 +1,6 @@
 # 每小时 :50（UTC）跑一次实盘跟单。信号由 GitHub Actions 每 4 小时（:17）更新到 paper-data；
 # 中间几次只核对止损 / 平仓与日亏停手，没有新信号时不会开仓。
+# 新信号不再等 :50：okx-signal-watch.service / .path 在 GitHub 发布后约 30 秒内就启动同一个 okx-live@run；本定时器保留为兜底。
 [Unit]
 Description=MODI OKX live mirror, hourly
 

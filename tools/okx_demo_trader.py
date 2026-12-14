@@ -43,6 +43,7 @@ never printed, logged or written to any file.
 """
 import argparse
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -1550,11 +1551,41 @@ class Mirror:
         return hist
 
 
+TRADER_LOCK_WAIT_S = 240      # okx-live@.service TimeoutStartSec=300
+
+
+@contextlib.contextmanager
+def trader_lock(data, wait_s=TRADER_LOCK_WAIT_S, sleep=time.sleep):
+    """One trader process per data dir at a time (the :50 timer, the signal watcher's okx-live@run, okx-live@pause …).
+    systemd already serialises the same unit; this also covers different instances. Waits, then refuses (fail closed)."""
+    import fcntl
+    data = Path(data); data.mkdir(parents=True, exist_ok=True)
+    f = open(data / '.trader.lock', 'a+')
+    try:
+        deadline = time.monotonic() + wait_s
+        while True:
+            try:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise SystemExit(f'另一个跟单进程仍在运行（等了 {wait_s} 秒），本轮不操作。')
+                sleep(0.5)
+        yield
+    finally:
+        f.close()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data', type=Path, required=True)
     ap.add_argument('--action', default='run', choices=['run', 'dry-run', 'pause', 'resume', 'flatten', 'follow-current', 'snapshot'])
     args = ap.parse_args()
+    with trader_lock(args.data):
+        _main(args)
+
+
+def _main(args):
     mode = trading_mode()
     assert_mode(mode)
     forced_dry = dry_run_forced(mode)
