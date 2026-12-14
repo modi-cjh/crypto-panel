@@ -793,6 +793,12 @@
 - 为什么：即使上限 3000，DeepSeek V4 Flash（经 OpenRouter）仍会花约 2600 推理 token，实测要 2789 completion token / 29 秒才 `finish=stop`，经常被截断；同一提示关闭推理（`reasoning.enabled=false`）实测约 400 token、2.5 秒、约 $0.0003，JSON 完整（`effort=low` 约 800 token、5 秒，用户选择关闭）。
 - 测试：`tests/test_ai_supervisor.py` 新增 `GateReasoningTests` 5 项（模拟 urllib：OpenRouter 带 `reasoning.enabled=false`、DeepSeek / 默认 base 不带、仿冒域名不算 OpenRouter、监督员调用从不带）。
 
+### 实盘首页新增“AI 节点状态”面板：DeepSeek（OpenRouter）+ Grok 心跳（2026-12-14）
+
+- 做了什么：新增 `tools/ai_status.py`：`refresh()` 用一次 `GET {DEEPSEEK_BASE_URL 或 https://openrouter.ai/api/v1}/key`（标准库 urllib，10 秒超时，只在 Authorization 头里带 `DEEPSEEK_API_KEY`）检查密钥是否有效，记录 HTTP 码、本次延迟与 OpenRouter 返回的 limit / limit_remaining / usage（不保存密钥与 label）；读取 `okx_live/ai_supervisor/journal.jsonl` 末尾 500 行，得出最近调用时间、最近成功时间、最近错误和一句话（“最近审批：拒绝 ETH 多 · 信心 60” / “暂无调用”；盘中异动未调模型、未配置密钥的行不算调用；行里有 `latency_s` / `latency` 时显示调用延迟，否则显示接口延迟）；读取 `okx_live/grok_status.json`（Grok 心跳），写 `okx_live/ai_status.json`（0600），从不抛错。DeepSeek 绿 = 密钥有效且（没有调用或最近一次调用没报错）；Grok 绿 = 24 小时内有交付且 `web_ok`。新增 `tools/grok_status.py set / show`（原子写入、0600、root 运行时 chown 给 `okx_live/` 的所有者，摘要去控制字符、≤ 120 字）。`public_view()` 白名单（固定字段、字符串限长、像密钥的片段替换为 “…”、数字夹值）供 `live_sync.build_snapshot`（`summary['ai_status']` → `snapshot.ai_status`）与 `live_readapi`（每 60 秒重读两个文件、不联网，文件缺失时用 summary）使用，仍过原密钥检查。跟单 `main()` 在实盘写 summary.json 时调用 `refresh()` 存入 `summary['ai_status']`（失败只打印一行）；因信号过期时跟单提前退出，另加 `deploy/live/okx-ai-status.service` / `.timer`（modi-live，每小时 :55，Persistent，只读文件 + 一次 OpenRouter GET，不碰交易状态、不推 GitHub）。看板 `assets/live.mjs` 新增 `aiNodes()` / `aiStatusMarkup()`，`index.html` 在“账户中枢”后加面板（圆点 + “正常 / 异常”文字、检查时间 UTC+7、一句话结果、延迟 / 额度；无数据显示“等待 AI 节点数据”；检查超过 3 小时或 Grok 交付超过 24 小时在页面上也判红），样式在 `apple.css`，手机单列。
+- 为什么：用户要求在实盘首页一眼看到两个分析节点（DeepSeek V4 Flash 经 OpenRouter、Grok 智能体）是否正常、最近一次检查与结果。只展示，不影响交易；`tools/ai_supervisor.py` 逻辑未改。
+- 测试：新增 `tests/test_ai_status.py` 30 项（密钥检查 200 / 401 / 超时 / 无密钥不发请求、journal 解析与只读末尾、颜色规则、白名单与密钥检查、grok_status CLI 与 0600 / chown、live_sync 快照、live_readapi 每次重读文件且不联网、跟单写入 summary 且失败不影响运行）与 `tests/ai_status.test.mjs` 6 项（无数据、绿 / 红、延迟优先级、过期判红、转义）。`npm test` 159 项、Python 651 项全部通过（含 runtime 依赖）；浏览器测试本机未安装 Playwright，未运行。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |

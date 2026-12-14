@@ -366,3 +366,60 @@ export function streamUpdate(body, insts, now = Date.now()) {
   const marks = fresh ? Object.entries(body.marks).filter(([k, v]) => isInst(k) && wanted.has(k) && finite(num(v)) && num(v) > 0).map(([k, v]) => [k, num(v)]) : [];
   return { marks, liveAt };
 }
+
+// ---- AI 节点状态 (snapshot.ai_status, tools/ai_status.py public_view): DeepSeek via OpenRouter + Grok heartbeat ----------
+// Green / red dot with a text label (not colour only). The DeepSeek check runs hourly on the server; older than
+// AI_STALE it is red (the timer stopped). A Grok delivery older than 24 h is red even if the file says otherwise.
+export const AI_STALE = 3 * 3600000;
+export const GROK_FRESH = 24 * 3600000;
+const secs = v => finite(num(v)) ? `${fmt(num(v), num(v) < 10 ? 2 : 1)} 秒` : null;
+const usd = v => finite(num(v)) ? `$${fmt(num(v), 2)}` : null;
+const ago = (t, now) => { const ms = now - Date.parse(t); return finite(ms) ? ms : Infinity; };
+
+export function aiNodes(snapshot, now = Date.now()) {
+  const ai = snapshot && typeof snapshot.ai_status === 'object' ? snapshot.ai_status : null;
+  if (!ai || (!ai.deepseek && !ai.grok)) return [];
+  const nodes = [];
+  const d = ai.deepseek;
+  if (d && typeof d === 'object') {
+    const stale = !stamp(ai.checked_at) || ago(ai.checked_at, now) > AI_STALE;
+    const ok = d.ok === true && !stale;
+    const latency = secs(d.call_latency_s) ? `调用延迟 ${secs(d.call_latency_s)}` : secs(d.key_latency_s) ? `接口延迟 ${secs(d.key_latency_s)}` : null;
+    const credit = finite(num(d.limit_remaining)) ? `剩余额度 ${usd(d.limit_remaining)}${finite(num(d.limit)) ? ' / ' + usd(d.limit) : ''}`
+      : finite(num(d.usage)) ? `已用 ${usd(d.usage)}` : null;
+    nodes.push({
+      id: 'deepseek', name: 'DeepSeek V4 Flash', role: 'OpenRouter · 开仓审批 / 监督', ok,
+      checked: stamp(ai.checked_at) ? ai.checked_at : null,
+      line: d.line || '暂无调用',
+      reason: ok ? null : stale ? '超过 3 小时未检查（检查任务可能停了）' : d.reason || '最近调用出错',
+      meta: [d.key_ok === true ? '密钥有效' : d.key_ok === false ? `密钥无效${d.key_http ? `（HTTP ${d.key_http}）` : ''}` : null, latency, credit,
+        stamp(d.last_call_at) ? `最近调用 ${time(d.last_call_at)}` : null].filter(Boolean),
+    });
+  }
+  const g = ai.grok;
+  if (g && typeof g === 'object') {
+    const delivered = stamp(g.last_delivery_at) ? g.last_delivery_at : null;
+    const fresh = delivered && ago(delivered, now) <= GROK_FRESH;
+    const ok = g.ok === true && fresh && g.web_ok === true;
+    nodes.push({
+      id: 'grok', name: 'Grok 智能体', role: '新闻 / 联网分析 · 心跳', ok,
+      checked: stamp(g.checked_at) ? g.checked_at : delivered,
+      line: g.summary || '暂无交付',
+      reason: ok ? null : !delivered ? (g.reason || '暂无心跳') : !fresh ? '超过 24 小时未交付' : g.web_ok !== true ? '联网检查未通过' : g.reason || '状态异常',
+      meta: [delivered ? `最近交付 ${time(delivered)}` : null, g.web_ok === true ? '联网正常' : g.web_ok === false ? '联网异常' : null].filter(Boolean),
+    });
+  }
+  return nodes;
+}
+
+export function aiStatusMarkup(snapshot, now = Date.now()) {
+  const nodes = aiNodes(snapshot, now);
+  if (!nodes.length) return '<p class="muted ai-wait" role="status">等待 AI 节点数据</p>';
+  return `<ul class="ai-nodes">${nodes.map(n => `<li class="ai-node" data-node="${esc(n.id)}" data-state="${n.ok ? 'ok' : 'bad'}">` +
+    `<div class="ai-node-head"><i class="ai-dot" aria-hidden="true"></i><b>${esc(n.name)}</b><span class="ai-node-state">${n.ok ? '正常' : '异常'}</span></div>` +
+    `<small class="ai-node-role muted">${esc(n.role)} · 检查 ${n.checked ? esc(time(n.checked)) : '—'}</small>` +
+    `<p class="ai-node-line">${esc(n.line)}</p>` +
+    (n.reason ? `<p class="ai-node-reason">${esc(n.reason)}</p>` : '') +
+    (n.meta.length ? `<p class="ai-node-meta muted">${n.meta.map(esc).join(' · ')}</p>` : '') +
+    '</li>').join('')}</ul>`;
+}

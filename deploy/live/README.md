@@ -161,6 +161,39 @@ sudo -u modi-live python3 /opt/modi-okx-live/tools/ai_supervisor.py --data /var/
 
 单笔 2% / 最多 6 仓 / 同向 4 仓的理由：同方向 4 仓一起止损约亏 8%，6 仓全部止损约亏 12%（加滑点约 13–14%），离 25% 日亏停手还有一半距离；连亏 10 笔约亏 18%。
 
+## AI 节点状态（看板首页面板，可选）
+
+看板“AI 节点状态”显示两个分析节点，各有绿 / 红圆点、最近检查时间（UTC+7）和一句话结果：
+
+- **DeepSeek V4 Flash（OpenRouter）**：`tools/ai_status.py refresh` 用一次 `GET https://openrouter.ai/api/v1/key`（或 `DEEPSEEK_BASE_URL` + `/key`）检查 `DEEPSEEK_API_KEY` 是否有效，记录延迟与额度（不保存密钥与 label），再读 `okx_live/ai_supervisor/journal.jsonl` 末尾 500 行得到最近一次审批 / 监督调用与是否报错。绿 = 密钥有效且最近一次调用没报错（或还没有调用）。
+- **Grok 智能体**：没有 API，由它自己写心跳 `okx_live/grok_status.json`。绿 = 24 小时内有交付且联网检查正常。
+
+结果写在 `okx_live/ai_status.json`（0600）。跟单每次写 `summary.json` 时会刷新一次（`summary['ai_status']`）；但信号过期时跟单提前退出，所以另有每小时 :55 的定时器。它只读文件 + 一次 OpenRouter GET，不读写交易状态、不推送 GitHub。只读接口 `modi-okx-readapi` 每 60 秒重读这两个文件（不联网），Grok 心跳约 1 分钟内就会出现在看板上。
+
+安装定时器：
+
+```bash
+sudo git -C /opt/modi-okx-live pull --ff-only
+sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-ai-status.service /opt/modi-okx-live/deploy/live/okx-ai-status.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start okx-ai-status.service          # 立即检查一次
+sudo -u modi-live python3 /opt/modi-okx-live/tools/ai_status.py --data /var/lib/modi-okx-live show
+sudo systemctl enable --now okx-ai-status.timer
+sudo git -C /opt/modi-okx-readapi pull --ff-only && sudo systemctl restart modi-okx-readapi   # 接口带上 ai_status
+```
+
+需要 `ai-supervisor.env` 里有 `DEEPSEEK_API_KEY`（没有时 DeepSeek 显示红色“未配置 DeepSeek 密钥”，不发请求）。
+
+设置 Grok 心跳（Grok 每次交付后执行；root 运行时文件会自动 chown 给 `modi-live`）：
+
+```bash
+sudo python3 /opt/modi-okx-live/tools/grok_status.py --data /var/lib/modi-okx-live set --summary "最新新闻情绪：中性" --web-ok 1
+sudo python3 /opt/modi-okx-live/tools/grok_status.py --data /var/lib/modi-okx-live set --summary "联网失败" --web-ok 0 --delivered 0   # 只记录检查，不算交付
+sudo python3 /opt/modi-okx-live/tools/grok_status.py --data /var/lib/modi-okx-live show
+```
+
+摘要会去掉控制字符、压成一行、最多 120 字，像密钥的片段会被替换成 “…”。停用：`sudo systemctl disable --now okx-ai-status.timer`（面板保留最后一次结果，3 小时后显示红色“超过 3 小时未检查”）。
+
 ## 日志与排查
 
 ```bash

@@ -1617,6 +1617,13 @@ def main():
                 ai = public_status(out / 'ai_supervisor')
                 if ai:
                     summary['ai_supervisor'] = ai
+                try:                                  # AI 节点状态 (one GET to OpenRouter /key + files); never breaks the run
+                    import ai_status
+                    view = ai_status.public_view(ai_status.refresh(args.data))
+                    if view:
+                        summary['ai_status'] = view
+                except Exception as exc:              # noqa: BLE001
+                    print(f'AI 节点状态检查失败：{type(exc).__name__}')
             summary['execution_test_trades'] = tests_closed
             summary['closed_trades'] += tests_closed
             atomic_json(out / 'summary.json', summary)

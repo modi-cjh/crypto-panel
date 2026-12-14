@@ -373,3 +373,21 @@ html,body{font-variant-numeric:tabular-nums}
   .okx-pos-body.history-metrics strong{font-size:12px;line-height:1.4}
   .okx-pos-body.history-metrics span{font-size:10px}
 }
+/* AI 节点状态 (assets/live.mjs aiStatusMarkup): two nodes, green / red dot + text label */
+.ai-status{padding:0 22px 18px}
+.ai-nodes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.ai-node{border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ai-node-head{display:flex;align-items:center;gap:8px;min-width:0}
+.ai-node-head b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:var(--faint)}
+.ai-node[data-state=ok] .ai-dot{background:var(--green-fill);box-shadow:0 0 0 3px var(--tint-green)}
+.ai-node[data-state=bad] .ai-dot{background:var(--red-fill);box-shadow:0 0 0 3px var(--tint-red)}
+.ai-node-state{margin-left:auto;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;flex:none}
+.ai-node[data-state=ok] .ai-node-state{color:var(--green);background:var(--tint-green)}
+.ai-node[data-state=bad] .ai-node-state{color:var(--red);background:var(--tint-red)}
+.ai-node-role{font-size:12px}
+.ai-node-line{margin:2px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.ai-node-reason{margin:0;font-size:13px;color:var(--red);overflow-wrap:anywhere}
+.ai-node-meta{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.ai-wait{margin:0;font-size:13px}
+@media(max-width:760px){.ai-status{padding:0 15px 14px}.ai-nodes{grid-template-columns:1fr;gap:10px}.ai-node{padding:11px 12px}}
