@@ -110,7 +110,7 @@ OKX_ADOPT='[{"inst":"BTC-USDT-SWAP","posId":"4121814466832101378","posSide":"lon
 
 - 字段：`stop` = 止损底线（交易所止损永远不会比它更松）；`algoId` = 已挂的止损单；`r_dist` = 1R 的价格距离（移动止损用；缺失或无效时只保护底线、不移动，日志记一次 `adopt_no_r_dist_no_trail`）。无效的条目会被忽略，不会接管任何仓位。
 - 每轮：仓位消失 → 记为完成（`closed_on_exchange`，`strategy: adopted`），同一 posId 不再接管；找不到止损单 → 先按当前止损（不低于底线）补挂 reduce-only、closeFraction=1 的条件止损，只有价格已越过止损才市价平；纸面在接管之后出现该币**反方向**新信号 → `close-position` 平掉（`reverse_signal`），同一轮不开反向仓，下一轮按正常规则跟随；否则按策略仓同一套移动止损（浮盈 ≥ 0.5R 后止损 = 接管后收盘 1H K 线最高价 − 1R），只用 `amend-algos` 改原止损单、只收紧；改单失败只记错误，原止损不动。程序从不调用撤单接口、不改杠杆 / 保证金模式 / 数量。
-- 不算策略仓：不计入同向 20 单与拥挤降风险，不是第一名；全仓开仓检查仍按人工仓位计入它的保证金。日亏 25% 停手**不会**平掉它（交易所止损仍在）；`okx-live-stop`（全部平仓并停止）和 `okx-live@flatten` **会**平掉它；`pause` 时与策略仓一样继续移动止损。
+- 不算策略仓：不计入同向 20 单与拥挤降风险，不是第一名；全仓开仓检查仍按人工仓位计入它的保证金。日亏 20% 硬停**不会**平掉它（交易所止损仍在）；`okx-live-stop`（全部平仓并停止）和 `okx-live@flatten` **会**平掉它；`pause` 时与策略仓一样继续移动止损。
 - 验证：`sudo systemctl start okx-live@dry-run` 后看 `okx_live/dry_run_preview.json` 里有 `adopt` 一行；正式运行后 `state.json` 的 `mirrored` 中有 `adopt|BTC-USDT-SWAP|4121814466832101378`（`adopted: true`），`summary.json` 的该持仓 `ours: true, adopted: true`。
 - 回退：删掉 `OKX_ADOPT` 一行即可。下一轮该条记录改为 `released`（日志 `adopt_release`），不向交易所发任何请求，仓位和当时的止损原样交还人工；之后不再移动止损、不按信号平仓。重新加回变量会重新接管（以当时的均价、底线和止损为准）。`okx-live-stop` 不读这个变量，按 state 里仍为 open 的接管记录处理。
 
@@ -156,10 +156,10 @@ sudo -u modi-live python3 /opt/modi-okx-live/tools/ai_supervisor.py --data /var/
 - **止损 / 止盈 / 杠杆仍由代码计算**，AI 不能改；批准的单子亏到止损最多 `OKX_AI_GATE_RISK`（默认 2%）× 权益（再乘纸面的 `risk_factor` 和监督员的降风险系数），主流币不再翻倍，只会比策略原尺寸小。
 - **AI 拒绝** = 这个信号不再跟（日志 `skip … reason=ai_rejected`，带 `ai_confidence` / `ai_reason`）；**AI 不可用**（没密钥、报错、超时、格式不对、本轮 8 次 / 150 秒用完）= 这一轮不开（`reason=ai_unavailable`），下一轮信号仍在跟单窗口内会再问。
 - 开仓记录带 `ai_confidence` / `ai_reason`；每次审批的输入输出在 `okx_live/ai_supervisor/journal.jsonl`（`kind=gate`）。
-- 已有仓位的平仓、止损、移动止损、反向信号平仓、25% 日亏停手都不经过 AI，照常执行。
+- 已有仓位的平仓、止损、移动止损、反向信号平仓、20% 日亏硬停都不经过 AI，照常执行。20% 硬停在 `open()` 下单前（AI 审批与尺寸之后）再查一次，模型返回什么都绕不过。
 - 关闭：`OKX_AI_GATE` 改成 `0` 或删掉，下一轮起恢复按策略信号开仓。
 
-单笔 2% / 最多 6 仓 / 同向 4 仓的理由：同方向 4 仓一起止损约亏 8%，6 仓全部止损约亏 12%（加滑点约 13–14%），离 25% 日亏停手还有一半距离；连亏 10 笔约亏 18%。
+单笔 2% / 最多 6 仓 / 同向 4 仓的理由：同方向 4 仓一起止损约亏 8%，6 仓全部止损约亏 12%（加滑点约 13–14%），离 20% 日亏硬停还有约 8 个百分点（2026-12-15 起由 25% 改为 20%）；连亏 10 笔约亏 18%。
 
 ## AI 节点状态（看板首页面板，可选）
 

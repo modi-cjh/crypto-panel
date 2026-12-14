@@ -66,7 +66,12 @@ from execution import Series, target_rr, take_profit  # noqa: E402
 BASE = 'https://www.okx.com'
 INSTRUMENTS = ['BTC-USDT-SWAP', 'ETH-USDT-SWAP', 'SOL-USDT-SWAP', 'XRP-USDT-SWAP', 'DOGE-USDT-SWAP']
 RISK, MAX_LEVERAGE, DAILY_HALT = .01, 10, .10   # legacy volume-test profiles: 1 % risk, 10× cap; daily halt 10 %
-EVOLVED_DAILY_HALT = .25                         # following the evolution champions: 25 % (2026-11-15, was 10 %), counted on the whole account including the leader
+# HARD DAILY STOP (2026-12-15, user: 日亏 20% 硬停): when today's (UTC+7) equity is at or below day_start × 0.80 no new
+# order is sent for the rest of the day. Checked in run() (closes the program's own positions, as the 25 % halt did; manual
+# / adopted ones are left alone) and again in open() right before any order, after the AI gate / DeepSeek sizing, so
+# nothing the model returns can get past it. Paper / evolution (execution.ACCOUNT_RULES['daily_halt']) stays 25 %.
+HARD_DAILY_STOP = .20
+EVOLVED_DAILY_HALT = HARD_DAILY_STOP             # following the evolution champions: 20 % (2026-12-15; 25 % since 2026-11-15, 10 % before)
 RISK_RANGE = (.05, .10)   # evolved mode: each order risks its strategy's own risk gene, kept inside this range; missing p['risk'] defaults to 5 %
 MAX_TRADE_RISK = .10      # 2026-11-20: lowered from .20 (PR #106 had raised it from .10); paper/evolution execution.MAX_TRADE_RISK is .10 as well (synced)
 EVOLVED_MAX_LEVERAGE = GENE_MAX_LEVERAGE   # 20×, same cap as the evolve leverage gene
@@ -339,6 +344,15 @@ def quantize(value, step, rounding=ROUND_DOWN):
 def fmt(d):
     s = format(d, 'f')
     return s.rstrip('0').rstrip('.') if '.' in s else s
+
+
+def daily_stop_hit(equity, day_start, limit=HARD_DAILY_STOP):
+    """True when equity ≤ day_start × (1 − limit), i.e. today's loss ≥ limit of the day's starting equity."""
+    try:
+        equity, day_start = float(equity), float(day_start)
+    except (TypeError, ValueError):
+        return False
+    return day_start > 0 and equity <= day_start * (1 - limit)
 
 
 def local_day(now):
@@ -746,8 +760,9 @@ class Mirror:
         if not inst_cap:                       # fail closed: without OKX's own leverage cap for this coin, no new entry
             return self.log('skip', inst, reason='no_leverage_spec')
         gate = getattr(self, 'ai_gate', None)  # AI ENTRY GATE (OKX_AI_GATE=1): DeepSeek approves each new entry; unset = none
-        if gate is not None and not gate.review(self, key, inst, p, px, tp):
+        if gate is not None and not gate.review(self, key, inst, p, px, tp, inst_cap=inst_cap):
             return
+        ai_sizing = getattr(gate, 'sizing', None) if gate is not None else None   # DEEPSEEK SIZING (clamped by the gate)
         r = RISK
         evolved = bool(ACTIVE_PROFILE and ACTIVE_PROFILE.get('mode') == 'evolved')
         leader = evolved and bool(p.get('leader'))
@@ -804,8 +819,16 @@ class Mirror:
         if SAME_SIDE_CAP is not None and same_risk + risk > SAME_SIDE_CAP * self.equity * (1 + 1e-9):   # None = evolved mode: no same-side risk cap
             return self.log('skip', inst, reason='same_side_risk')
         contracts = quantize(risk / (px * dist) / sp['ctVal'], sp['lotSz']) if sized is None else sized[0]
-        if gate is not None:                   # AI ENTRY GATE: loss at the stop ≤ gate risk × factor × equity (only ever smaller)
-            contracts = gate.cap_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize)
+        if gate is not None:                   # AI ENTRY GATE: loss at the stop ≤ min(DeepSeek ratio, gate risk) × factor × equity,
+            # and the round's new stop-losses together ≤ the room left to the 20 % daily stop (only ever smaller)
+            day_start = self.s.get('day_start')
+            room = None
+            if day_start:
+                room = self.equity - float(day_start) * (1 - HARD_DAILY_STOP) - sum(self.new_order_risk.values())
+            if ai_sizing is not None:
+                contracts = gate.size_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize, room=room)
+            else:
+                contracts = gate.cap_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize)
             risk = float(contracts) * sp['ctVal'] * px * dist
         if float(contracts) < sp['minSz'] or contracts <= 0:
             return self.log('skip', inst, reason='size_below_minimum', contracts=fmt(contracts), min=sp['minSz'])
@@ -825,6 +848,11 @@ class Mirror:
             except (TypeError, ValueError):
                 want = cap
             lever = max(1, min(cap, want, int(.8 / dist), inst_cap))
+        if ai_sizing is not None:              # DEEPSEEK SIZING: the model's leverage, clamped again to 1..min(20, OKX cap)
+            try:
+                lever = max(1, min(int(ai_sizing['leverage']), EVOLVED_MAX_LEVERAGE, int(inst_cap)))
+            except (TypeError, ValueError, KeyError):
+                return self.log('skip', inst, reason='ai_unavailable', detail='AI 杠杆无效')
         margin = float(contracts) * sp['ctVal'] * px / lever
         if margin > self.available * .95:
             return self.log('skip', inst, reason='insufficient_margin', margin=round(margin, 4), available=round(self.available, 4))
@@ -876,6 +904,9 @@ class Mirror:
         allowed, why = cross_open_allowed(self.equity - upnl, book, inst, new_p, prices, fixed=unmanaged)
         if not allowed:
             return self.log('skip', inst, reason=why or 'stop_before_liquidation', leverage=lever, stop_frac=round(dist, 6))
+        # HARD DAILY STOP, last check before anything is sent (after the AI gate / sizing): today's loss ≥ 20 % = no new order.
+        if self.s.get('halted') or daily_stop_hit(self.equity, self.s.get('day_start')):
+            return self.log('skip', inst, reason='daily_stop_20', equity=self.equity, day_start=self.s.get('day_start'))
         pos_side = ('long' if side == 1 else 'short') if self.hedged else None
         lev_body = dict(instId=inst, lever=str(lever), mgnMode=MARGIN_MODE, **({'posSide': pos_side} if pos_side and MARGIN_MODE == 'isolated' else {}))
         r = self.post('/api/v5/account/set-leverage', lev_body)
@@ -904,6 +935,8 @@ class Mirror:
                  **({'price_off_live': True, 'sim_stop': p.get('sim_stop'), 'sim_tp': p.get('sim_tp')} if p.get('price_off_live') else {}),
                  **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}),
                  **({'ai_risk_scale': ai_scale} if ai_scale != 1.0 else {}),
+                 **({'ai_used': dict(leverage=lever, contribution_ratio=round(risk / self.equity, 6) if self.equity else None,
+                                     contracts=fmt(contracts))} if ai_sizing is not None else {}),
                  **(gate.last if gate is not None else {}))
 
     def real_levels(self, inst, p, px):
@@ -1371,7 +1404,7 @@ class Mirror:
             return
         # Daily halt: today's change in equity for the whole account, including the leader. It closes and blocks everyone.
         day_pnl = self.equity - (self.s.get('day_start') or self.equity)
-        if not self.s['halted'] and self.s.get('day_start') and day_pnl <= -self.s['day_start'] * DAILY_HALT:
+        if not self.s['halted'] and self.s.get('day_start') and daily_stop_hit(self.equity, self.s['day_start'], min(DAILY_HALT, HARD_DAILY_STOP)):
             self.s['halted'] = True
             self.log('daily_halt', '-', equity=self.equity, day_start=self.s['day_start'], others_day=round(day_pnl, 2), leader_day=0.0)
             self.flatten('daily_halt', keep_leader=False, keep_adopted=True)
@@ -1418,6 +1451,12 @@ class Mirror:
             return
         # Priority when the same-side cap fills up: the higher-ranked team member first (rank 1 = leader), then the coin list order.
         order = lambda kv: (kv[1].get('rank', 99), INSTRUMENTS.index(kv[0]) if kv[0] in INSTRUMENTS else 99, kv[0])
+        # DEEPSEEK SIZING context: this round's candidate entries (the model decides how many of them to open)
+        self.round_candidates = [dict(inst=i, side=q.get('side'), strategy=q.get('strategy'), rank=q.get('rank'), leader=q.get('leader'))
+                                 for book in (paper_positions, (self.paper.get('price_off_live') or {}) if getattr(self, 'follow_price_off', False) else {})
+                                 for i, q in sorted(book.items(), key=order)
+                                 if isinstance(q, dict) and i in INSTRUMENTS and q.get('opened') is not None
+                                 and f"{i}|{int(q['opened'])}" not in self.s['mirrored']]
         for inst, p in sorted(paper_positions.items(), key=order):
             key = f"{inst}|{int(p['opened'])}"
             if key in self.s['mirrored'] or inst not in INSTRUMENTS:
@@ -1548,7 +1587,7 @@ def main():
         if live:                                   # PRICE_OFF LIVE: the live follower only; demo never reads it
             paper.update(price_off_live_fields(sig))
         applied = configure_evolved(sig.get('instruments'))
-        print(f"跟随进化冠军 · 每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%} · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 停手 · {len(INSTRUMENTS)} 币")
+        print(f"跟随进化冠军 · 每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%} · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 硬停（停开新仓、平程序仓）· {len(INSTRUMENTS)} 币")
     else:
         if not paper_path.exists():
             print('没有策略信号，跳过跟单。'); return
@@ -1627,6 +1666,17 @@ def main():
             summary['execution_test_trades'] = tests_closed
             summary['closed_trades'] += tests_closed
             atomic_json(out / 'summary.json', summary)
+            if live and args.action != 'snapshot':   # STRATEGY EVOLUTION LOG (per UTC+7 day); never stops the trader
+                try:
+                    import strategy_evolution as sev
+                    gate = getattr(mirror, 'ai_gate', None)
+                    sev.record_run(out / sev.FILE_NAME, day=state.get('day'), now=mirror.now, equity=mirror.equity,
+                                   day_start=state.get('day_start'), actions=mirror.actions, halted=state.get('halted'),
+                                   gate_stats=dict(approved=gate.approved, rejected=gate.rejected) if gate is not None else None,
+                                   params=sev.live_params(gate.cfg if gate is not None else None, paused=state.get('paused'),
+                                                          model=os.environ.get('DEEPSEEK_MODEL')))
+                except Exception as exc:              # noqa: BLE001
+                    print(f'策略进化日志写入失败：{type(exc).__name__}: {exc}')
     if error:
         sys.exit(1)
 

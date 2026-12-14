@@ -355,6 +355,9 @@ class GateReasoningTests(unittest.TestCase):
         self.assertEqual(seen[0]['max_tokens'], 1200)
 
 
+SIZING = {'order_count': 3, 'leverage': 5, 'contribution_ratio': 0.02}   # DEEPSEEK SIZING: the plain 2 % cap
+
+
 class EntryGateTests(unittest.TestCase):
     """AI ENTRY GATE inside okx_demo_trader.open(): approve / reject / unavailable, the 2 % cap and the count limits."""
     def setUp(self):
@@ -386,7 +389,7 @@ class EntryGateTests(unittest.TestCase):
         return m, state
 
     def test_approve_opens_capped_at_two_percent(self):
-        approve = {'decision': 'approve', 'confidence': 75, 'reason_zh': 'BTC 1 小时 +1.20%，顺势'}
+        approve = {'decision': 'approve', 'confidence': 75, 'reason_zh': 'BTC 1 小时 +1.20%，顺势', 'sizing': SIZING}
         with mock.patch.object(self.t.odt, 'RISK', .05):                 # base 5 % → the gate caps it at 2 %
             m, state = self.run_gate(self.gate(approve))
         o = next(a for a in m.actions if a['action'] == 'open')
@@ -686,7 +689,7 @@ class GateSupervisionTests(unittest.TestCase):
     def journal(self):
         return [json.loads(x) for x in (self.folder / 'journal.jsonl').read_text().splitlines()]
 
-    APPROVE = {'decision': 'approve', 'confidence': 70, 'reason_zh': 'SOL 1 小时 +0.30%，趋势一致',
+    APPROVE = {'decision': 'approve', 'confidence': 70, 'reason_zh': 'SOL 1 小时 +0.30%，趋势一致', 'sizing': SIZING,
                'signal_quality': {'verdict': 'good', 'regime_match': 'match', 'note_zh': '样本外盈亏比 1.4'},
                'anomaly': {'level': 'none', 'note_zh': ''},
                'news': {'impact': 'bullish', 'risk': 'low', 'headlines_used': [0, 0, 7, True], 'note_zh': 'ETF 资金流入利多'}}
