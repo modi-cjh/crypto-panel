@@ -347,10 +347,10 @@ class CallError(RuntimeError):
     pass
 
 
-def call_deepseek(messages, key, model=None, base=None, timeout=CALL_TIMEOUT):
+def call_deepseek(messages, key, model=None, base=None, timeout=CALL_TIMEOUT, max_tokens=1200):
     """One chat completion in JSON mode. Returns (text, usage). The key travels only in the Authorization header."""
     body = json.dumps(dict(model=model or os.environ.get('DEEPSEEK_MODEL') or DEEPSEEK_MODEL, messages=messages,
-                           response_format={'type': 'json_object'}, temperature=0, max_tokens=1200, stream=False)).encode()
+                           response_format={'type': 'json_object'}, temperature=0, max_tokens=max_tokens, stream=False)).encode()
     req = urllib.request.Request((base or os.environ.get('DEEPSEEK_BASE_URL') or DEEPSEEK_BASE).rstrip('/') + '/chat/completions',
                                  data=body, method='POST', headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
     try:
@@ -1042,6 +1042,7 @@ GATE_ENV = dict(risk='OKX_AI_GATE_RISK', max_open='OKX_AI_GATE_MAX_OPEN', max_si
 GATE_MIN_CONFIDENCE = 60
 GATE_BUDGET_S = 150                       # model time per run (okx-live@ TimeoutStartSec=300); beyond: unavailable
 GATE_MAX_CALLS = 8                        # model calls per run
+GATE_MAX_TOKENS = 3000                    # the gate's JSON (signal_quality / anomaly / news) was cut off at 1200
 
 GATE_SYSTEM = """你是 MODI 交易系统的开仓审批员。系统跟随经过回测、样本外检验合格的进化策略（动量 / 均值回归 / 波动突破 / 均线趋势），在 OKX USDT 永续合约上交易。
 现在策略给出了一个新的开仓信号。止损、止盈、杠杆、仓位大小都由代码计算，你不能修改；你只决定这一单批准（approve）还是拒绝（reject）。
@@ -1092,7 +1093,10 @@ def gate_verdict(raw):
 class EntryGate:
     def __init__(self, key, settings=None, caller=call_deepseek, folder=None, market=fetch_gate_market, clock=None,
                  news=fetch_news, stats=load_strategy_stats):
+        import functools
         import time
+        if caller is call_deepseek:
+            caller = functools.partial(call_deepseek, max_tokens=GATE_MAX_TOKENS)
         self.key, self.cfg, self.caller, self.folder, self.market = key, settings or gate_settings(), caller, folder, market
         self.news, self.stats = news, stats
         self.clock = clock or time.monotonic

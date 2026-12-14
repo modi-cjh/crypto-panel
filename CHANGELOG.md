@@ -781,6 +781,12 @@
 - 为什么：用户要求开仓审批同时监督信号质量、盘中异动和新闻。所有新规则只会提高批准门槛或改为拒绝，数据缺失时在提示词里写“缺失”、不会崩溃也不会放宽。
 - 测试：`tests/test_ai_supervisor.py` 新增 `GateSupervisionTests` 28 项（市场状态、信号质量 差 / 不匹配 / 缺失、实盘平仓记录、异动 价格急动 / 成交量 4 倍 / 接口失败 / 缺失、RSS 解析与 24 小时过滤、45 分钟缓存、全部失败不缓存、旧缓存兜底、策略统计缓存与合并、review：严重异动不调模型且不标记、战绩差信心 70 被拒、新闻高风险被拒、新闻获取失败写进理由、每轮只取一次新闻、数据源报错不崩溃）；原 `EntryGateTests` 注入离线新闻 / 统计，`if __name__` 移到文件末尾，共 60 项。
 
+### AI 开仓审批输出上限提到 3000 token（2026-12-14）
+
+- 做了什么：`tools/ai_supervisor.py` 的 `call_deepseek()` 增加 `max_tokens` 参数（默认仍 1200，监督员不变）；新增 `GATE_MAX_TOKENS = 3000`，`EntryGate` 使用默认调用函数时用 `functools.partial` 传入 3000，注入的 `caller(messages, key)` 原样保留。
+- 为什么：服务器实测 DeepSeek V4 Flash（经 OpenRouter）3 次审批中 2 次 `finish_reason=length`（“DeepSeek 输出被截断”）——审批 JSON 增加 signal_quality / anomaly / news 后变长，1200 不够。
+- 测试：`tests/test_ai_supervisor.py` 新增 `GateMaxTokensTests` 3 项（模拟 urllib：审批默认请求 3000、监督员仍 1200、注入的 caller 不被替换），共 63 项。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
