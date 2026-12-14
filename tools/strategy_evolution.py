@@ -17,7 +17,8 @@ File: <data>/okx_live/strategy_evolution.json (on okx-live-sg /var/lib/modi-okx-
   "current_params": {...live values in effect...},
   "proposals": [{"id": 1, "created_at", "by": "grok", "direction", "change", "rationale",
                  "status": "pending|approved|rejected", "decided_at", "decided_by", "note"}],
-  "last_reviewed": {"at", "by", "summary"}
+  "last_reviewed": {"at", "by", "summary"},
+  "changes": [{"date", "at", "by", "summary", "param", "old", "new"}]   append-only parameter-change notes
 }
 
 Proposals are only a record: nothing in this program (or the trader) ever applies one. A change the user approves is
@@ -29,6 +30,8 @@ CLI:
   strategy_evolution.py propose --change "..." --rationale "..." [--direction "..."] [--by grok]
   strategy_evolution.py decide --id N --status approved|rejected [--note "..."] [--by user]
   strategy_evolution.py seed [--state okx_live/state.json] [--env-file /etc/modi-okx-live/ai-supervisor.env]
+  strategy_evolution.py note --date YYYY-MM-DD --summary "..." [--param daily_stop --old 0.20 --new 0.25] [--by user]
+  strategy_evolution.py refresh-params [--state ...] [--env-file ...]   (only current_params)
 """
 import argparse
 import contextlib
@@ -60,7 +63,7 @@ def now_utc():
 
 def new_doc(now=None):
     t = iso(now or now_utc())
-    return dict(schema_version=SCHEMA_VERSION, created_at=t, updated_at=t, days=[], current_params={}, proposals=[], last_reviewed=None)
+    return dict(schema_version=SCHEMA_VERSION, created_at=t, updated_at=t, days=[], current_params={}, proposals=[], last_reviewed=None, changes=[])
 
 
 def load(path):
@@ -71,7 +74,7 @@ def load(path):
     doc = json.loads(path.read_text())
     if not isinstance(doc, dict) or doc.get('schema_version') != SCHEMA_VERSION:
         raise ValueError(f'{path}: unknown schema')
-    for k, v in (('days', []), ('proposals', []), ('current_params', {}), ('last_reviewed', None)):
+    for k, v in (('days', []), ('proposals', []), ('current_params', {}), ('last_reviewed', None), ('changes', [])):
         doc.setdefault(k, v)
     return doc
 
@@ -132,7 +135,7 @@ def live_params(gate_cfg=None, paused=None, model=None, env=None):
     """The live values in effect (current_params). gate_cfg = EntryGate.cfg (None = AI gate off)."""
     from ai_supervisor import HARD_DAILY_STOP, SIZING_MAX_LEVERAGE   # = okx_demo_trader.HARD_DAILY_STOP / EVOLVED_MAX_LEVERAGE
     on = gate_cfg is not None
-    out = dict(daily_stop=HARD_DAILY_STOP, daily_stop_rule='equity <= day_start x 0.80 -> no new orders for the rest of the UTC+7 day',
+    out = dict(daily_stop=HARD_DAILY_STOP, daily_stop_rule=f'equity <= day_start x {1 - HARD_DAILY_STOP:.2f} -> no new orders for the rest of the UTC+7 day',
                ai_gate=on, sizing='deepseek' if on else 'code', margin_mode='cross', leverage_max=SIZING_MAX_LEVERAGE,
                leverage_rule='1..min(20, OKX per-coin max)', paused=paused)
     if on:
@@ -197,9 +200,9 @@ def apply_run(doc, day, now, equity, day_start, actions, halted=None, gate_stats
             if pnl is not None:
                 d['wins' if pnl > 0 else 'losses'] += 1
         elif kind == 'daily_halt' and not d['daily_stop']['fired']:
-            d['daily_stop'] = dict(fired=True, at=a.get('ts'), equity=a.get('equity'), day_start=a.get('day_start'))
+            d['daily_stop'] = dict(fired=True, at=a.get('ts'), equity=a.get('equity'), day_start=a.get('day_start'), limit=_limit(params) or (doc.get('current_params') or {}).get('daily_stop'))
     if halted and not d['daily_stop']['fired']:
-        d['daily_stop'] = dict(fired=True, at=iso(now), equity=_num(equity), day_start=_num(day_start))
+        d['daily_stop'] = dict(fired=True, at=iso(now), equity=_num(equity), day_start=_num(day_start), limit=_limit(params) or (doc.get('current_params') or {}).get('daily_stop'))
     n = d['wins'] + d['losses']
     d['win_rate'] = round(d['wins'] / n, 4) if n else None
     del d['trades'][:-TRADES_KEEP]
@@ -216,6 +219,26 @@ def apply_run(doc, day, now, equity, day_start, actions, halted=None, gate_stats
 def record_run(path, day, now, equity, day_start, actions, halted=None, gate_stats=None, params=None):
     """Called by the trader after each live run (state already saved)."""
     return update(path, lambda doc: apply_run(doc, day, now, equity, day_start, actions, halted, gate_stats, params), now)
+
+
+def _limit(params):
+    return (params or {}).get('daily_stop')
+
+
+def add_change(doc, date, summary, by='user', now=None, **fields):
+    """Append-only parameter-change note (changes[]); existing days[] are never rewritten."""
+    summary = ' '.join(str(summary or '').split())
+    if not date or not summary:
+        raise ValueError('date and summary are required')
+    row = dict(date=date, at=iso(now or now_utc()), by=by, summary=summary[:600], **fields)
+    doc.setdefault('changes', []).append(row)
+    return row
+
+
+def refresh_params(doc, params, now=None):
+    """Only current_params (going forward)."""
+    doc['current_params'] = dict(params, updated_at=iso(now or now_utc()))
+    return doc['current_params']
 
 
 def add_proposal(doc, change, rationale, direction=None, by='grok', now=None):
@@ -282,11 +305,13 @@ def show_text(doc):
         stop = d.get('daily_stop') or {}
         lines.append(f"{d.get('date')} 开盘 {d.get('day_start')} → {d.get('end_equity')} · 盈亏 {d.get('pnl_usdt')} U ({d.get('pnl_pct')}%) · "
                      f"开 {d.get('trades_opened')} / 平 {d.get('trades_closed')} · 胜率 {d.get('win_rate')} · 审批 {d.get('gate_approved')}✓/{d.get('gate_rejected')}✗"
-                     + (f" · 20% 停手 {stop.get('at')} 权益 {stop.get('equity')}" if stop.get('fired') else ''))
+                     + (f" · 日亏硬停{'（' + format(stop['limit'], '.0%') + '）' if stop.get('limit') else ''} {stop.get('at')} 权益 {stop.get('equity')}" if stop.get('fired') else ''))
     pend = [p for p in doc.get('proposals', []) if p.get('status') == 'pending']
     lines.append(f"建议：{len(doc.get('proposals', []))} 条（待定 {len(pend)}）")
     for p in doc.get('proposals', [])[-5:]:
         lines.append(f"  #{p['id']} [{p['status']}] {p.get('change')} — {p.get('rationale')}")
+    for c in doc.get('changes', [])[-5:]:
+        lines.append(f"变更 {c.get('date')}：{c.get('summary')}")
     lr = doc.get('last_reviewed')
     lines.append(f"上次复盘：{lr['at']} {lr['by']}：{lr['summary']}" if lr else '上次复盘：无')
     return '\n'.join(lines)
@@ -303,6 +328,9 @@ def main(argv=None):
     s.add_argument('--direction'); s.add_argument('--by', default='grok')
     s = sub.add_parser('decide'); s.add_argument('--id', type=int, required=True); s.add_argument('--status', required=True, choices=('approved', 'rejected'))
     s.add_argument('--note'); s.add_argument('--by', default='user')
+    s = sub.add_parser('note'); s.add_argument('--date', required=True); s.add_argument('--summary', required=True)
+    s.add_argument('--by', default='user'); s.add_argument('--param'); s.add_argument('--old'); s.add_argument('--new')
+    s = sub.add_parser('refresh-params'); s.add_argument('--state', type=Path); s.add_argument('--env-file', type=Path, default=Path('/etc/modi-okx-live/ai-supervisor.env'))
     s = sub.add_parser('seed'); s.add_argument('--state', type=Path); s.add_argument('--env-file', type=Path, default=Path('/etc/modi-okx-live/ai-supervisor.env'))
     args = ap.parse_args(argv)
     if args.cmd == 'show':
@@ -316,6 +344,19 @@ def main(argv=None):
     elif args.cmd == 'decide':
         out = update(args.file, lambda doc: decide(doc, args.id, args.status, args.by, args.note))
         out = dict(out, applied=False, notice='只记录决定，不会自动修改任何交易参数')
+    elif args.cmd == 'note':
+        extra = {k: v for k, v in (('param', args.param), ('old', args.old), ('new', args.new)) if v is not None}
+        out = update(args.file, lambda doc: add_change(doc, args.date, args.summary, args.by, **extra))
+    elif args.cmd == 'refresh-params':
+        state = json.loads((args.state or args.file.parent / 'state.json').read_text())
+        env = read_env(args.env_file)
+        def fn(doc):
+            gate = None
+            if env.get('OKX_AI_GATE', '').strip() == '1':
+                from ai_supervisor import gate_settings
+                gate = gate_settings(env)
+            return refresh_params(doc, live_params(gate, paused=state.get('paused'), model=env.get('DEEPSEEK_MODEL')))
+        out = update(args.file, fn)
     else:
         state = json.loads((args.state or args.file.parent / 'state.json').read_text())
         out = update(args.file, lambda doc: seed(doc, state, read_env(args.env_file)))

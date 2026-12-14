@@ -131,7 +131,7 @@ def prescan(summary, actions, market, now):
             out.append(trig('crowding', 1, f'同方向（{name}）已有 {sides.count(side)} 仓，接近 20 仓上限', f'{side}:{now:%Y-%m-%d}'))
     equity, start = num(summary.get('equity')), num(summary.get('day_start'))
     if equity is not None and start and (equity - start) / start <= -DAY_LOSS_WARN:
-        out.append(trig('day_loss_15', 3, f'当日亏损 {pct((equity - start) / start)}（20% 停手前预警）', f'{now:%Y-%m-%d}'))
+        out.append(trig('day_loss_15', 3, f'当日亏损 {pct((equity - start) / start)}（25% 硬停前预警）', f'{now:%Y-%m-%d}'))
     cutoff = (now - dt.timedelta(days=7)).timestamp() * 1000
     peak = max((num(p[1]) or 0 for p in summary.get('history') or [] if isinstance(p, list) and len(p) == 2 and num(p[0]) and p[0] >= cutoff), default=0)
     if equity is not None and peak > 0 and (equity - peak) / peak <= -EQUITY_DD:
@@ -1066,12 +1066,12 @@ GATE_REASONING = {'enabled': False}       # OpenRouter only: ~2600 reasoning tok
 #   contribution_ratio  0 .. gate risk cap    loss at the stop as a fraction of equity (× the paper risk factor), and the
 #                                             round's new stop-losses together never exceed the room to the daily stop
 # Missing / non-numeric / NaN sizing on an approve = unavailable (no entry, asked again next run): fail closed.
-# The 20 % daily stop (HARD_DAILY_STOP, = okx_demo_trader.HARD_DAILY_STOP) is enforced by the trader after this gate.
-HARD_DAILY_STOP = .20
+# The 25 % daily stop (HARD_DAILY_STOP, = okx_demo_trader.HARD_DAILY_STOP; 20 % in PR #126, 25 % again since 2026-12-15) is enforced by the trader after this gate.
+HARD_DAILY_STOP = .25
 SIZING_MAX_LEVERAGE = 20
 
 GATE_SYSTEM = """你是 MODI 交易系统的开仓审批员。系统跟随经过回测、样本外检验合格的进化策略（动量 / 均值回归 / 波动突破 / 均线趋势），在 OKX USDT 永续合约上交易。
-现在策略给出了一个新的开仓信号。止损、止盈由代码计算，你不能修改。你决定这一单批准（approve）还是拒绝（reject），批准时还要给出三个尺寸数字（sizing）：本轮开几单、杠杆、每单占比。代码会把你的数字夹在硬上限内（limits），不能突破；当日亏损达到开盘权益的 20% 时代码会停止一切新开仓，你无法改变。
+现在策略给出了一个新的开仓信号。止损、止盈由代码计算，你不能修改。你决定这一单批准（approve）还是拒绝（reject），批准时还要给出三个尺寸数字（sizing）：本轮开几单、杠杆、每单占比。代码会把你的数字夹在硬上限内（limits），不能突破；当日亏损达到开盘权益的 25%（limits.daily_stop_pct）时代码会停止一切新开仓，你无法改变。
 
 请独立判断这一单在接下来几小时到一两天里的胜算，综合考虑：
 - 大盘（BTC）和该币 15 分钟 / 1 小时 / 4 小时 / 24 小时的走势是否与开仓方向一致，还是在逆势接飞刀、或是急涨急跌后追单
@@ -1093,7 +1093,7 @@ GATE_SYSTEM = """你是 MODI 交易系统的开仓审批员。系统跟随经过
    - order_count：整数，0 到 limits.max_new。本轮 round.candidates 里一共开几单（含这一单）；0 = 本轮一单都不开。
    - leverage：整数，1 到 limits.leverage_max（20 与该币 OKX 最高杠杆取小）。全仓模式，杠杆只决定占用保证金，不改变止损亏损。
    - contribution_ratio：小数，0 到 limits.risk_cap。这一单打到止损时亏损占账户权益的比例（0.01 = 1%）。
-   请结合 account（权益、开盘权益、当日盈亏、距 20% 日亏停手剩余 room_to_daily_stop_usdt）、已有持仓（含 manual_positions：用户手动仓位，不属于程序、程序不管，但它的浮亏算在账户里）、信号质量和盘中异动来定：离停手线越近、证据越弱，数字越小。本轮新开仓止损亏损合计不得超过 room_to_daily_stop_usdt。
+   请结合 account（权益、开盘权益、当日盈亏、距 25% 日亏硬停剩余 room_to_daily_stop_usdt）、已有持仓（含 manual_positions：用户手动仓位，不属于程序、程序不管，但它的浮亏算在账户里）、信号质量和盘中异动来定：离停手线越近、证据越弱，数字越小。本轮新开仓止损亏损合计不得超过 room_to_daily_stop_usdt。
 5. 只输出一个 JSON 对象，headlines_used 填你用到的新闻编号：
 {"decision": "approve|reject", "confidence": 0, "reason_zh": "不超过 160 字，须包含信号质量、盘中异动、新闻影响的结论", "sizing": {"order_count": 1, "leverage": 5, "contribution_ratio": 0.01}, "signal_quality": {"verdict": "good|fair|poor|unknown", "regime_match": "match|mismatch|unknown", "note_zh": ""}, "anomaly": {"level": "none|warn|severe", "note_zh": ""}, "news": {"impact": "bearish|bullish|neutral|none", "risk": "low|medium|high", "headlines_used": [0], "note_zh": ""}}"""
 
@@ -1238,7 +1238,7 @@ class EntryGate:
             return False
         room = daily_stop_room(getattr(mirror, 'equity', None), mirror.s.get('day_start'))
         if room is not None and room <= 0:
-            mirror.log('skip', inst, reason='daily_stop_20')
+            mirror.log('skip', inst, reason='daily_hard_stop', limit=HARD_DAILY_STOP)
             return False
         if not self.key:
             mirror.log('skip', inst, reason='ai_unavailable', detail=NO_KEY)

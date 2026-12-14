@@ -1,4 +1,4 @@
-"""20 % HARD DAILY STOP + DEEPSEEK SIZING (order count / leverage / contribution ratio, clamped, fail closed) +
+"""25 % HARD DAILY STOP (20 % in PR #126) + DEEPSEEK SIZING (order count / leverage / contribution ratio, clamped, fail closed) +
 STRATEGY EVOLUTION LOG. No network."""
 import json
 import os
@@ -31,11 +31,12 @@ def orders(fake):
 
 class HardDailyStopTests(unittest.TestCase):
     def test_threshold_just_below_at_above(self):
-        self.assertEqual(odt.HARD_DAILY_STOP, .20)
-        self.assertFalse(odt.daily_stop_hit(800.01, 1000))     # loss 19.999 %
-        self.assertTrue(odt.daily_stop_hit(800.0, 1000))       # exactly 20 %
-        self.assertTrue(odt.daily_stop_hit(799.99, 1000))      # beyond
-        self.assertTrue(odt.daily_stop_hit(696.3365 * .8, 696.3365))
+        self.assertEqual(odt.HARD_DAILY_STOP, .25); self.assertEqual(ai.HARD_DAILY_STOP, odt.HARD_DAILY_STOP)
+        self.assertFalse(odt.daily_stop_hit(750.01, 1000))     # loss 24.999 %
+        self.assertTrue(odt.daily_stop_hit(750.0, 1000))       # exactly 25 %
+        self.assertTrue(odt.daily_stop_hit(749.99, 1000))      # beyond
+        self.assertFalse(odt.daily_stop_hit(800.0, 1000))      # 20 % no longer stops
+        self.assertTrue(odt.daily_stop_hit(696.3365 * .75, 696.3365))
         self.assertFalse(odt.daily_stop_hit(560, None))
         self.assertFalse(odt.daily_stop_hit(560, 0))
 
@@ -49,10 +50,10 @@ class HardDailyStopTests(unittest.TestCase):
             m.run('run')
         return m, state, fake
 
-    def test_run_halts_at_twenty_percent_not_before(self):
-        m, state, fake = self.run_at(6249)                    # 5000 / 6249 = −19.99 %
+    def test_run_halts_at_twenty_five_percent_not_before(self):
+        m, state, fake = self.run_at(6666)                    # 5000 / 6666 = −24.99 %
         self.assertFalse(state['halted']); self.assertEqual(len(orders(fake)), 1)
-        m, state, fake = self.run_at(6250)                    # exactly −20 %
+        m, state, fake = self.run_at(6666.666666666667)       # exactly −25 %
         self.assertTrue(state['halted']); self.assertEqual(orders(fake), [])
         self.assertIn('daily_halt', [a['action'] for a in m.actions])
 
@@ -68,12 +69,12 @@ class HardDailyStopTests(unittest.TestCase):
             def cap_contracts(self, contracts, *a, **k):
                 return contracts
         fake = t.FakeOKX(equity=5000)
-        m = odt.Mirror(fake, dict(odt.new_state(), paused=False, day=DAY, day_start=6250.0), t.paper(), t.NOW, False)
+        m = odt.Mirror(fake, dict(odt.new_state(), paused=False, day=DAY, day_start=5000 / .75), t.paper(), t.NOW, False)
         m.load(); m.ai_gate = Yes()
         m.open(f'{BTC}|1', BTC, t.long_btc())
         self.assertEqual(fake.posts, [])
-        self.assertEqual(m.actions[-1]['reason'], 'daily_stop_20')
-        m.s['day_start'] = 6249.0                             # just above the line: the same gate goes through, leverage clamped to 20
+        self.assertEqual(m.actions[-1]['reason'], 'daily_hard_stop')
+        m.s['day_start'] = 6666.0                             # just above the line: the same gate goes through, leverage clamped to 20
         m.open(f'{BTC}|2', BTC, t.long_btc())
         lev = [b for q, b in fake.posts if q == '/api/v5/account/set-leverage']
         self.assertEqual(lev[0]['lever'], '20'); self.assertEqual(len(orders(fake)), 1)
@@ -163,16 +164,17 @@ class SizingTests(unittest.TestCase):
         self.assertEqual(orders(fake), [])
 
     def test_room_to_daily_stop_caps_the_risk(self):
-        with mock.patch.object(odt, 'RISK', .05), mock.patch.object(odt, 'DAILY_HALT', .20):   # day_start 6200: room = 5000 − 4960 = 40 USDT
-            m, _, _ = self.go(self.gate(answer()), day_start=6200.0)
+        with mock.patch.object(odt, 'RISK', .05), mock.patch.object(odt, 'DAILY_HALT', .25):   # day_start 6610: room = 5000 − 4957.5 = 42.5 USDT
+            m, _, _ = self.go(self.gate(answer()), day_start=6610.0)
         o = next(a for a in m.actions if a['action'] == 'open')
-        self.assertLessEqual(o['risk_usdt'], 40 + 1e-6)
+        self.assertLessEqual(o['risk_usdt'], 42.5 + 1e-6)
         data = json.loads(self.asked[0][1]['content'].split('<untrusted>\n')[1].split('\n</untrusted>')[0])
-        self.assertEqual(data['account']['room_to_daily_stop_usdt'], 40.0)
-        self.assertEqual(data['account']['day_start'], 6200.0)
+        self.assertEqual(data['account']['room_to_daily_stop_usdt'], 42.5)
+        self.assertEqual(data['limits']['daily_stop_pct'], 25)
+        self.assertEqual(data['account']['day_start'], 6610.0)
 
     def test_prompt_defines_the_schema(self):
-        for word in ('order_count', 'leverage', 'contribution_ratio', 'limits.max_new', 'limits.risk_cap', '20%', 'manual_positions'):
+        for word in ('order_count', 'leverage', 'contribution_ratio', 'limits.max_new', 'limits.risk_cap', '25%', 'limits.daily_stop_pct', 'manual_positions'):
             self.assertIn(word, ai.GATE_SYSTEM)
 
 
@@ -198,9 +200,9 @@ class StrategyEvolutionTests(unittest.TestCase):
         self.assertEqual((d['trades_opened'], d['trades_closed'], d['wins'], d['losses'], d['win_rate']), (1, 2, 1, 1, .5))
         self.assertEqual((d['gate_approved'], d['gate_rejected'], d['runs']), (1, 2, 2))
         self.assertEqual(d['avg']['clamped']['leverage'], 20); self.assertEqual(d['avg']['model']['leverage'], 30)
-        self.assertEqual(d['daily_stop'], dict(fired=True, at='z', equity=550.0, day_start=696.3365))
+        self.assertEqual(d['daily_stop'], dict(fired=True, at='z', equity=550.0, day_start=696.3365, limit=.25))
         self.assertAlmostEqual(d['pnl_pct'], (550 - 696.3365) / 696.3365 * 100, places=3)
-        self.assertEqual(doc['current_params']['daily_stop'], .20); self.assertEqual(doc['current_params']['max_new'], 3)
+        self.assertEqual(doc['current_params']['daily_stop'], .25); self.assertEqual(doc['current_params']['max_new'], 3)
         sev.record_run(self.path, '2026-12-16', t.NOW, 560.0, 550.0, [])
         doc = sev.load(self.path)
         self.assertEqual([x['closed'] for x in doc['days']], [True, False])
@@ -234,6 +236,28 @@ class StrategyEvolutionTests(unittest.TestCase):
         self.assertEqual(doc['last_reviewed']['summary'], '今日无开仓，参数不变')
         self.assertNotIn('sk-secret', self.path.read_text())
         self.assertEqual(oct(self.path.stat().st_mode & 0o777), '0o600')
+
+    def test_change_note_and_refresh_keep_history(self):
+        old_day = dict(date='2026-12-15', day_start=696.3365, end_equity=None, daily_stop=dict(fired=False, at=None, equity=None, day_start=None),
+                       note_20pct_era=True, trades=[], runs=0)
+        doc = sev.new_doc(t.NOW); doc['days'] = [json.loads(json.dumps(old_day))]
+        doc['current_params'] = dict(daily_stop=.20)
+        sev.save(self.path, doc)
+        before = json.dumps(sev.load(self.path)['days'], sort_keys=True)
+        with mock.patch('sys.stdout'):
+            sev.main(['--file', str(self.path), 'note', '--date', '2026-12-15', '--summary', '日亏硬停由 20% 改回 25%（用户要求）',
+                      '--param', 'daily_stop', '--old', '0.20', '--new', '0.25'])
+        sev.update(self.path, lambda d: sev.refresh_params(d, sev.live_params(ai.gate_settings({}), paused=True)))
+        doc = sev.load(self.path)
+        self.assertEqual(json.dumps(doc['days'], sort_keys=True), before)
+        self.assertEqual(doc['current_params']['daily_stop'], .25)
+        self.assertIn('0.75', doc['current_params']['daily_stop_rule'])
+        self.assertEqual((doc['changes'][0]['old'], doc['changes'][0]['new'], doc['changes'][0]['by']), ('0.20', '0.25', 'user'))
+
+    def test_daily_stop_records_its_limit(self):
+        sev.record_run(self.path, '2026-12-17', t.NOW, 500.0, 700.0, [dict(action='daily_halt', ts='z', equity=500.0, day_start=700.0)],
+                       params=sev.live_params(None))
+        self.assertEqual(sev.load(self.path)['days'][0]['daily_stop']['limit'], .25)
 
     def test_corrupt_file_is_not_overwritten(self):
         self.path.write_text('{broken')

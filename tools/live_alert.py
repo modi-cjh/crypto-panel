@@ -6,7 +6,7 @@ okx_live/summary.json and the tail of actions.jsonl over ssh (same read-only pat
 cat / tail`, nothing is written on the server) and checks:
 
   stale        summary.updated_at older than STALE_HOURS (service stopped / timer not running)
-  halted       summary.halted (incl. the 20% hard daily-loss stop)
+  halted       summary.halted (incl. the 25% hard daily-loss stop)
   paused       summary.paused (manual pause / stop)
   day_loss     (equity - day_start) / day_start < -DAY_LOSS_LIMIT
   stop_streak  the newest STOP_STREAK closes were all stop-outs (or liquidations)
@@ -98,7 +98,7 @@ def evaluate(summary, actions, now):
 
     day = (updated or now).strftime('%Y-%m-%d')
     if summary.get('halted') is True:
-        alerts.append(alert('halted', '实盘已熔断停手（halted=true，可能触发了当日亏损 20% 硬停）', day))
+        alerts.append(alert('halted', '实盘已熔断停手（halted=true，可能触发了当日亏损 25% 硬停）', day))
     if summary.get('paused') is True:
         alerts.append(alert('paused', '实盘已暂停（paused=true），不会开新仓'))
 
