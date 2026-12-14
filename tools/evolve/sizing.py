@@ -13,7 +13,7 @@ The stop no longer sizes the position: a stop-out loses base × m × leverage ×
 cap (user decision). risk_factor (same-bar share, new / winding seat half, live_risk_factor of PRICE_OFF LIVE) multiplies
 AFTER the clamp and may take m below 2 %, exactly as it may take today's risk below 5 % (scheme B of the analysis in
 /workspace/modi/sizing-2026-11-25/SUMMARY.md). Every other rule is unchanged: 95 % margin use, cross_open_allowed, the
-same-side count of 20, the 25 % daily halt, minSz, leverage cap 20.
+same-side count of 20, the daily halt (paper 25 %, live 20 % hard stop), minSz, leverage cap 20.
 
 Base equity:
 - paper / backtests: the account's own mark equity (cash + unrealised PnL of its own positions), as before;

@@ -142,18 +142,18 @@ class MirrorTests(unittest.TestCase):
         m, _ = run(fake, paper(**{'BTC-USDT-SWAP': long_btc()}), state)
         self.assertTrue(state['halted']); self.assertIn('daily_halt', [a['action'] for a in m.actions])
 
-    def test_evolved_daily_loss_halt_is_twenty_five_percent(self):
+    def test_evolved_daily_loss_halt_is_twenty_percent(self):
         try:
             odt.configure_evolved()
-            self.assertEqual(odt.DAILY_HALT, .25)
+            self.assertEqual(odt.DAILY_HALT, .20)
             fake = FakeOKX(); _, state = run(fake, paper(**{'BTC-USDT-SWAP': dict(long_btc(), strategy='evolved')}))
-            fake.positions = [dict(instId='BTC-USDT-SWAP', posSide='long', pos='3.57')]; fake.equity = 4000; fake.posts.clear()   # -20 %: keeps trading
+            fake.positions = [dict(instId='BTC-USDT-SWAP', posSide='long', pos='3.57')]; fake.equity = 4001; fake.posts.clear()   # just under -20 %: keeps trading
             run(fake, paper(**{'BTC-USDT-SWAP': dict(long_btc(), strategy='evolved')}), state)
             self.assertFalse(state['halted'])
-            fake.equity = 3749                                                                                                   # just over -25 %
+            fake.equity = 4000                                                                                                   # exactly -20 %
             m, _ = run(fake, paper(**{'BTC-USDT-SWAP': dict(long_btc(), strategy='evolved')}), state)
             self.assertTrue(state['halted']); self.assertIn('daily_halt', [a['action'] for a in m.actions])
-            self.assertEqual(m.summary()['execution_profile']['daily_halt'], .25)
+            self.assertEqual(m.summary()['execution_profile']['daily_halt'], .20)
         finally:
             odt.ACTIVE_PROFILE = None; odt.configure_volume_test(odt.datetime(2026, 1, 1, tzinfo=odt.timezone.utc))
 
@@ -271,7 +271,7 @@ class MirrorTests(unittest.TestCase):
         self.addCleanup(setattr, odt, 'MAJOR_FACTOR', odt.MAJOR_FACTOR); odt.MAJOR_FACTOR = 1.0     # majors' extra size is tested on its own
         try:
             p = odt.configure_evolved()
-            self.assertEqual((p['mode'], odt.RISK, p['risk_max'], odt.SAME_SIDE_CAP, odt.DAILY_HALT, p['margin_mode']), ('evolved', .05, .10, None, .25, 'cross'))
+            self.assertEqual((p['mode'], odt.RISK, p['risk_max'], odt.SAME_SIDE_CAP, odt.DAILY_HALT, p['margin_mode']), ('evolved', .05, .10, None, .20, 'cross'))
             self.assertEqual((p['risk'], p['max_risk'], p['leader_risk']), (.05, .10, .10))
             self.assertEqual(odt.CROWD_STEPS, ((10, .5),))
             self.assertEqual(odt.INSTRUMENTS, odt.EVOLVED_INSTRUMENTS)
@@ -340,7 +340,7 @@ class MirrorTests(unittest.TestCase):
         try:
             prof = odt.configure_evolved()
             self.assertEqual(prof['max_same_side'], 20)
-            self.assertEqual(prof['daily_halt'], .25)
+            self.assertEqual(prof['daily_halt'], .20)
             px = {'BTC-USDT-SWAP': 78000.0, 'ETH-USDT-SWAP': 2340.0, 'SOL-USDT-SWAP': 93.0, 'XRP-USDT-SWAP': 1.28, 'DOGE-USDT-SWAP': .0742}
             sig = lambda side, v, rank: dict(strategy='evolved', side=side, entry=v, stop=v * (1 + .04 * -side), tp=v * (1 + .1 * side), leverage=10,
                                              opened=NOW_MS - 10 * 60_000, rank=rank, risk=.02)
@@ -396,7 +396,7 @@ class MirrorTests(unittest.TestCase):
             self.assertFalse([a for a in m.actions if a.get('reason') == 'same_side_risk'])
             self.assertGreater(sum(a['risk_usdt'] for a in m.actions if a['action'] == 'open') / m.equity, .20)
             prof = m.summary()['execution_profile']
-            self.assertEqual((prof['max_same_side'], prof['daily_halt'], prof['same_side_cap']), (20, .25, None))
+            self.assertEqual((prof['max_same_side'], prof['daily_halt'], prof['same_side_cap']), (20, .20, None))
         finally:
             odt.ACTIVE_PROFILE = None; odt.configure_volume_test(odt.datetime(2026, 1, 1, tzinfo=odt.timezone.utc))
 
@@ -435,12 +435,12 @@ class MirrorTests(unittest.TestCase):
             fake.positions = [held('BTC-USDT-SWAP', -500), held('XRP-USDT-SWAP', -300)]; fake.equity = 9200; fake.posts.clear()
             m, _ = run(fake, paper(**sig), state)
             self.assertFalse(state['halted']); self.assertEqual(fake.posts, [])
-            # down 20 %: still under the 25 % threshold
-            fake.positions = [held('BTC-USDT-SWAP', -1200), held('XRP-USDT-SWAP', -800)]; fake.equity = 8000
+            # down 19 %: still under the 20 % threshold
+            fake.positions = [held('BTC-USDT-SWAP', -1200), held('XRP-USDT-SWAP', -700)]; fake.equity = 8100
             m, _ = run(fake, paper(**sig), state)
             self.assertFalse(state['halted']); self.assertFalse([q for q, b in fake.posts if q == '/api/v5/trade/close-position'])
-            # the whole account including the leader is down 25 %: halt closes everyone
-            fake.positions = [held('BTC-USDT-SWAP', -1700), held('XRP-USDT-SWAP', -800)]; fake.equity = 7500
+            # the whole account including the leader is down 20 %: halt closes everyone
+            fake.positions = [held('BTC-USDT-SWAP', -1200), held('XRP-USDT-SWAP', -800)]; fake.equity = 8000
             m, _ = run(fake, paper(**sig), state)
             self.assertTrue(state['halted'])
             closed = [b['instId'] for q, b in fake.posts if q == '/api/v5/trade/close-position']

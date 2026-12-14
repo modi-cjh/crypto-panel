@@ -799,6 +799,12 @@
 - 为什么：用户要求在实盘首页一眼看到两个分析节点（DeepSeek V4 Flash 经 OpenRouter、Grok 智能体）是否正常、最近一次检查与结果。只展示，不影响交易；`tools/ai_supervisor.py` 逻辑未改。
 - 测试：新增 `tests/test_ai_status.py` 30 项（密钥检查 200 / 401 / 超时 / 无密钥不发请求、journal 解析与只读末尾、颜色规则、白名单与密钥检查、grok_status CLI 与 0600 / chown、live_sync 快照、live_readapi 每次重读文件且不联网、跟单写入 summary 且失败不影响运行）与 `tests/ai_status.test.mjs` 6 项（无数据、绿 / 红、延迟优先级、过期判红、转义）。`npm test` 159 项、Python 651 项全部通过（含 runtime 依赖）；浏览器测试本机未安装 Playwright，未运行。
 
+### 实盘日亏 20% 硬停 + DeepSeek 决定开几单 / 杠杆 / 每单占比 + 策略进化日志（2026-12-15）
+
+- 做了什么：① `tools/okx_demo_trader.py` 新增 `HARD_DAILY_STOP = .20` 与 `daily_stop_hit()`（权益 ≤ 当日开盘 × 0.80）；`EVOLVED_DAILY_HALT` 由 .25 改为 .20；`run()` 的日亏检查改用它（照旧平掉程序仓、人工 / 接管仓不动、当天不开新仓）；`open()` 在 AI 审批与尺寸之后、`set-leverage` / 下单之前再查一次（`daily_stop_20`），模型返回什么都绕不过；纸面 / 进化 `ACCOUNT_RULES['daily_halt']` 保持 25%（改它会改写已发布的纸面重放）。② `tools/ai_supervisor.py`：`GATE_SYSTEM` 增加 `sizing = {order_count, leverage, contribution_ratio}` 的 JSON 格式与范围，输入新增 `limits`（max_new / max_open / max_side / risk_cap / leverage_max / okx_max_leverage / daily_stop_pct）、`round`（本轮候选、已批准数、已定单数）、账户 `day_start` / `day_pnl_usdt` / `room_to_daily_stop_usdt`；新增 `parse_sizing()`（缺失 / 非数字 / NaN / 布尔 = None）、`clamp_sizing()`、`daily_stop_room()`、`EntryGate.size_contracts()`；`review()` 批准但尺寸无效 = 本轮不开（不标记，下轮再问），order_count 全轮取最小，达到后 `ai_round_limit`；journal 记 `sizing.model / clamped / clamp_notes / room_to_daily_stop`，open 日志记 `ai_sizing_model / ai_sizing_clamped / ai_used`。跟单用模型杠杆（再夹 1..min(20, OKX 上限)），张数按 min(模型占比, 2%) × factor × 权益、且本轮新单止损合计 ≤ 距 20% 硬停剩余（只会变小）。③ 新增 `tools/strategy_evolution.py`：实盘每轮（非 snapshot / dry-run）更新 `okx_live/strategy_evolution.json`（每天开盘 / 收盘权益、盈亏、开平数、胜率、每单模型 / 夹紧 / 实际参数与日均值、审批通过 / 拒绝数、20% 硬停时间与权益；`current_params`；`proposals` 只记录、永不自动应用；`last_reviewed`），CLI `show / review / propose / decide / seed`，root 运行时把文件交给目录属主（modi-live），0600，文件锁 + 原子写，损坏不覆盖。“25% 停手”字样同步改为 20%（看板停手说明、live_alert、监督员 15% 预警、README / AGENTS / deploy 说明）。
+- 为什么：用户 2026-12-15 要求日亏 20% 硬停、开几单 / 杠杆 / 每单占比交给 DeepSeek V4 Flash（20% 硬停不可被覆盖），并要求每天的策略进化记录供复盘与提建议。代码由助手直接编写（用户要求不用 Claude Code）。
+- 测试：新增 `tests/test_daily_stop_sizing.py` 15 项（20% 线 略低 / 正好 / 略高、`run()` 19.99% 不停 20% 停、全批准的假 AI 也在 `open()` 被挡、越界数字夹紧并写入下单、小占比下单更小、坏 JSON / 缺尺寸 / 非数字 不开、order_count 1 / 0、距硬停剩余限制风险、提示词含格式；进化日志 记录 / 跨日 / 建议不自动应用 / CLI / 不写密钥 / 0600 / 损坏不覆盖）；`test_okx_demo_trader` / `test_okx_live_mode` 的 25% 断言改为 20%，`test_ai_supervisor` 的批准答案带 sizing。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
