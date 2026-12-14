@@ -5,17 +5,15 @@
 Description=MODI AI node status (DeepSeek key / calls + Grok heartbeat)
 After=network-online.target
 Wants=network-online.target
-ConditionPathExists=/etc/modi-okx-live/okx-live.env
+ConditionPathExists=/etc/modi-okx-live/ai-supervisor.env
 
 [Service]
 Type=oneshot
 User=modi-live
 Group=modi-live
 WorkingDirectory=/opt/modi-okx-live
-# 与 okx-live@.service 相同的环境文件（root:root 0600，由 systemd 读入）；本程序只用 DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL。
-EnvironmentFile=/etc/modi-okx-live/okx-live.env
-# 可选（文件不存在时忽略）：DeepSeek / OpenRouter 密钥，见 ai-supervisor.env.example。
-EnvironmentFile=-/etc/modi-okx-live/ai-supervisor.env
+# 只读入 DeepSeek / OpenRouter 密钥文件（root:root 0600，见 ai-supervisor.env.example）；不读 OKX 密钥（本程序用不到）。
+EnvironmentFile=/etc/modi-okx-live/ai-supervisor.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 StateDirectory=modi-okx-live
 StateDirectoryMode=0700
