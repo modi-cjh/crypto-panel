@@ -26,6 +26,29 @@
 
 ## 每小时信号（可选，默认不启用）
 
+### 新信号立即跟单（信号监视，okx-signal-watch）
+
+以前跟单只在 `okx-live.timer` 的每小时 :50 运行，GitHub 发布的新信号平均要等约 32 分钟（最长近 1 小时）。
+`tools/signal_watch.py`（`okx-signal-watch.service`，用户 `modi-live`，**不读密钥文件**）每 30 秒做一次 `git ls-remote`
+（只读、几百字节，不占 GitHub REST API 额度、从不 push）。`paper-data` 有新提交时下载**该提交**的 `evolve/signals.json`
+（避开分支地址最多 5 分钟的 CDN 缓存），格式正确、比上次触发的更新、没过期才写 `/var/lib/modi-okx-watch/trigger`；
+`okx-signal-watch.path` 随即启动 `okx-live@run.service`——和 :50 完全同一个单元，所以开仓开关（paused）、DeepSeek AI 开仓审批、
+25% 日亏硬停、信号新鲜度等全部照旧。`fetch_signals.py` 会按 `/var/lib/modi-okx-watch/latest.json` 的提交下载（只会更新、不会更旧）。
+同一个信号只触发一次（按 updated_at 去重，重启后也记得）；systemd 不会同时跑两个 `okx-live@run`，跟单程序另持
+`/var/lib/modi-okx-live/.trader.lock`（不同实例也互斥，最多等 240 秒，否则本轮不操作）。若跟单副本 2 分钟后仍是旧信号，最多再触发 3 次。
+出错时退避（60 秒起翻倍到 15 分钟），什么都不做；:50 定时器保留为兜底。
+
+```bash
+sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-signal-watch.service /opt/modi-okx-live/deploy/live/okx-signal-watch.path /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now okx-signal-watch.service okx-signal-watch.path
+journalctl -u okx-signal-watch -n 20          # 每次触发一行
+sudo systemctl disable --now okx-signal-watch.path okx-signal-watch.service   # 回到只有 :50
+```
+
+剩下的延迟主要在**信号本身**：`paper-trading.yml` 的 cron 是每 4 小时（:17），但 GitHub 的定时任务经常推迟或丢弃，实际大约一天两次、时间不固定。
+要更快更稳，下一步是 `okx-signals.service` 的服务器每小时信号（H:01:30，见 docs/shadow-run-plan.md）；切到 hourly 模式后不需要本监视器。
+
 `okx-signals.service` / `.timer`（正式）与 `okx-signals-shadow.service` / `.timer`（影子）在 H:01:30 运行 `tools/evolve/signals_hourly.py`：只用公共数据重放 GitHub 已发布的纸面账户，不读 `okx-live.env`（`/etc/modi-okx-live` 对它不可见）、不持有密钥，以独立的低权限用户 `modi-signals` 运行，状态在 `/var/lib/modi-okx-signals/`。影子只写 `signals.shadow.json`、不触发跟单；正式单元写 `signals.json` 并以 `OnSuccess=` / `OnFailure=` 触发 `okx-live@run`。只有安装 drop-in `okx-live-hourly.conf`（`OKX_SIGNAL_MODE=hourly`）后，跟单才改用本地每小时信号（2 h 15 min / 2 h）；不装就是现状（GitHub 信号，9 h / 5 h），`okx-live@.service` 本身没有改。hourly 模式下信号过期时 `okx-live@run` 不运行，但 `okx-live@pause`（只设置暂停，不按过期信号管理仓位）和 `okx-live@snapshot` 照常，`okx-live-stop` 始终可用。安装、影子 2–3 天、对账、验收、切换与回退：[`docs/shadow-run-plan.md`](../../docs/shadow-run-plan.md)。
 
 ## 部署步骤（Ubuntu 24.04，139.180.146.42）

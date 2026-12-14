@@ -32,6 +32,10 @@ from runtime_guard import atomic_json  # noqa: E402
 URL = 'https://raw.githubusercontent.com/modi-cjh/crypto-panel/paper-data/evolve/signals.json'
 HOURLY_FILE = Path('/var/lib/modi-okx-signals/evolve/signals.json')
 HOURLY_SOURCE = 'server-hourly'
+# SIGNAL WATCH (tools/signal_watch.py): the commit it saw, so a run it starts gets that exact file and not the branch URL's
+# up-to-5-minute CDN copy. Optional; any problem with it = the branch download alone (unchanged behaviour).
+WATCH_HINT = Path('/var/lib/modi-okx-watch/latest.json')
+RAW_PREFIX = 'https://raw.githubusercontent.com/modi-cjh/crypto-panel/'
 NO_SIGNAL_ACTIONS = ('pause', 'snapshot')
 
 
@@ -58,6 +62,38 @@ def fetch(url=URL, curl='curl'):
         raise SystemExit('signals.json 不是有效 JSON') from None
     if not valid(sig):
         raise SystemExit('signals.json 格式不符，未覆盖本地文件')
+    return sig
+
+
+def newer(a, b):
+    """True when signals a has a strictly later updated_at than b."""
+    from signal_watch import parse_ts
+    ta, tb = parse_ts(a.get('updated_at')), parse_ts(b.get('updated_at'))
+    return ta is not None and tb is not None and ta > tb
+
+
+def fetch_with_hint(url=URL, hint=WATCH_HINT, curl='curl'):
+    """github mode: the branch file; when the signal watcher saw a newer commit, that commit's file instead (checked the
+    same way). The hint can only make the copy newer, never older."""
+    sig = fetch(url, curl)
+    try:
+        h = json.loads(Path(hint).read_text())
+        sha = h.get('sha') if isinstance(h, dict) else None
+        if not (isinstance(sha, str) and re.fullmatch(r'[0-9a-f]{40}', sha)):
+            return sig
+        from signal_watch import parse_ts
+        want = parse_ts(h.get('updated_at'))
+        have = parse_ts(sig.get('updated_at'))
+        if want is None or (have is not None and have >= want):
+            return sig
+        pinned = fetch(f'{RAW_PREFIX}{sha}/evolve/signals.json', curl)
+    except (OSError, ValueError, SystemExit) as exc:
+        if isinstance(exc, SystemExit):
+            print(f'按监视器提示下载指定提交失败（{exc}），用分支文件')
+        return sig
+    if newer(pinned, sig):
+        print(f"signals.json 用监视器看到的提交 {sha[:8]}（分支地址的 CDN 副本还是旧的）")
+        return pinned
     return sig
 
 
@@ -112,7 +148,7 @@ def main(argv=None, env=None):
         return
     if mode != 'github':
         raise SystemExit('OKX_SIGNAL_MODE 只能是 github 或 hourly，已拒绝运行')
-    sig = fetch(args.url)
+    sig = fetch_with_hint(args.url, Path(env.get('OKX_WATCH_HINT') or WATCH_HINT)) if args.url == URL else fetch(args.url)
     atomic_json(dest, sig)
     print(f"signals.json 已更新：{sig['updated_at']} · {len(sig['positions'])} 个信号")
 
