@@ -2,6 +2,7 @@
 
 > 状态：**已实现（2026-12-14），默认关闭**。用户决定：①直接写进跟单程序（`tools/ai_supervisor.py` + `runtime_guard` / `okx_demo_trader` 读开关文件），②模型用 **DeepSeek**（`deepseek-chat`，JSON 模式，标准库 `urllib` 调用）。
 > 与下文原方案的差别：不新建 `supervisor/` 目录和独立用户（与跟单同用 `modi-live`，但不加载 `okx-live.env`）；没有新闻搜索（DeepSeek API 没有服务端联网工具）；四个阶段做成一个开关 `OKX_AI_SUPERVISOR=off/shadow/notify/pause/risk`；看板卡片暂未做（`summary.json` 已带 `ai_supervisor` 字段）。部署与日常操作见 `deploy/live/README.md`“AI 监督员”。下文其余设计（触发条件、输出格式、校验规则、只降不升）按原样实现。
+> **追加（同日，用户要求 AI 主导开单）：AI 开仓审批 `OKX_AI_GATE=1`。** 用户选择：实盘、止损与尺寸由代码算、AI 确认策略信号（不自己找单）、每小时一轮、调用失败不开；风险参数由我给出：单笔 ≤ 2%、程序最多 6 仓、同向最多 4 仓、每轮最多批准 3 单（理由：同向 4 仓同时止损约 −8%、6 仓约 −12%，离 25% 日亏停手留一半余量）。实现与操作见 `deploy/live/README.md`“AI 开仓审批”。
 
 ## 1. 目标与边界
 

@@ -13,6 +13,8 @@ Group=modi-live
 WorkingDirectory=/opt/modi-okx-live
 # 密钥只在这个 root:root 0600 文件里，由 systemd 读入进程环境；不会出现在命令行、日志或仓库里。
 EnvironmentFile=/etc/modi-okx-live/okx-live.env
+# 可选（文件不存在时忽略）：AI 开仓审批 / 监督员用的 DeepSeek 密钥与开关，见 ai-supervisor.env.example。
+EnvironmentFile=-/etc/modi-okx-live/ai-supervisor.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 StateDirectory=modi-okx-live
 StateDirectoryMode=0700

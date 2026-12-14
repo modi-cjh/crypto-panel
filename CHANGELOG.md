@@ -769,6 +769,12 @@
 - 为什么：用户要求把大模型实时监测直接写进交易程序，并决定使用 DeepSeek。只能让系统更保守，开平仓 / 止损 / 尺寸仍完全由代码决定；纸面、进化、模拟盘与 GitHub 任务不受影响（不设环境变量 = 现状）。
 - 测试：`tests/test_ai_supervisor.py`（26 项：预筛、校验白名单与夹值、开关文件读写与过期、shadow 不生效、调用失败 = 不干预、触发冷却、手动解除、提示词不可信区块、复盘记忆、跟单暂停与风险减半）。
 
+### AI 开仓审批：每个新开仓先问 DeepSeek（OKX_AI_GATE=1，默认关闭，2026-12-14）
+
+- 做了什么：`tools/ai_supervisor.py` 新增 `EntryGate`，`okx_demo_trader.open()` 在代码检查（价格 / 止损距离 / 止盈 / 规格 / 杠杆上限）之后、计算尺寸之前调用 `gate.review()`：先查数量上限（程序持仓 6、同向 4、每轮批准 3），再把候选单、账户、该币与 BTC 行情、资金费率、复盘教训发给 DeepSeek；`approve` 且信心 ≥ 60 且理由含数字才开，拒绝 → 信号标记 `skipped`（`reason=ai_rejected`），不可用（无密钥 / 报错 / 格式不对 / 本轮 8 次或 150 秒用完）→ 本轮不开、下轮再问（`ai_unavailable`）。批准单的张数封顶为止损亏损 ≤ `OKX_AI_GATE_RISK`（默认 2%）× 权益 × factor（主流币不翻倍，只会变小）；开仓记录带 `ai_confidence` / `ai_reason`，审批存档 `journal.jsonl`（`kind=gate`）。`okx-live@.service` 可选加载 `ai-supervisor.env`（DeepSeek 密钥与 `OKX_AI_GATE*`）；`ai-supervisor.env.example`、README、AGENTS.md、方案文档同步。
+- 为什么：用户要求由 AI 主导开单，并选择：实盘、止损与尺寸由代码算、AI 确认策略信号、每小时一轮、调用失败不开，风险参数由我给出（单笔 2% / 最多 6 仓 / 同向 4 仓：同向全部止损约 −8%，全部止损约 −12%，离 25% 日亏停手留一半余量）。平仓、止损、移动止损、日亏停手不经过 AI。不设 `OKX_AI_GATE` = 现状。
+- 测试：`tests/test_ai_supervisor.py` 增加 6 项（批准后 2% 封顶且不放大、拒绝 / 低信心 / 无数字证据 = 不开并标记、不可用 = 不开且下轮再问、数量上限先于调用、参数夹值、未开启时开仓记录不变），共 32 项。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |

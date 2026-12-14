@@ -271,3 +271,93 @@ class MirrorIntegrationTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EntryGateTests(unittest.TestCase):
+    """AI ENTRY GATE inside okx_demo_trader.open(): approve / reject / unavailable, the 2 % cap and the count limits."""
+    def setUp(self):
+        import test_okx_demo_trader as t
+        self.t = t
+        self.tmp = tempfile.TemporaryDirectory()
+        self.asked = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def gate(self, answer, key='k', **cfg):
+        def call(messages, k):
+            self.asked.append(messages)
+            if isinstance(answer, Exception):
+                raise answer
+            return json.dumps(answer), {}
+        settings = dict(ai.gate_settings({}), **cfg)
+        return ai.EntryGate(key, settings=settings, caller=call, folder=self.tmp.name, market=lambda insts, deadline_s=0: {})
+
+    def run_gate(self, gate, signals=None, state=None):
+        t = self.t
+        state = state or dict(t.odt.new_state(), paused=False)
+        sig = signals or {'BTC-USDT-SWAP': dict(t.long_btc(), strategy='evolved', risk=.05)}
+        m = t.odt.Mirror(t.FakeOKX(), state, t.paper(**sig), t.NOW, False)
+        m.ai_gate = gate
+        m.run('run')
+        return m, state
+
+    def test_approve_opens_capped_at_two_percent(self):
+        approve = {'decision': 'approve', 'confidence': 75, 'reason_zh': 'BTC 1 小时 +1.20%，顺势'}
+        with mock.patch.object(self.t.odt, 'RISK', .05):                 # base 5 % → the gate caps it at 2 %
+            m, state = self.run_gate(self.gate(approve))
+        o = next(a for a in m.actions if a['action'] == 'open')
+        self.assertLessEqual(o['risk_usdt'], .02 * 5000 + 1e-6)
+        self.assertGreater(o['risk_usdt'], .019 * 5000)
+        m, _ = self.run_gate(self.gate(approve))                          # base 1 % stays 1 % (never raised)
+        self.assertAlmostEqual(next(a for a in m.actions if a['action'] == 'open')['risk_usdt'], 50, places=0)
+        self.assertEqual(o['ai_confidence'], 75)
+        self.assertIn('<untrusted>', self.asked[0][1]['content'])
+        row = json.loads((Path(self.tmp.name) / 'journal.jsonl').read_text().splitlines()[-1])
+        self.assertTrue(row['approved'])
+
+    def test_reject_low_confidence_or_no_evidence_is_final(self):
+        for ans in ({'decision': 'reject', 'confidence': 80, 'reason_zh': '逆势 4 小时 -3%'},
+                    {'decision': 'approve', 'confidence': 50, 'reason_zh': 'BTC +1%'},
+                    {'decision': 'approve', 'confidence': 90, 'reason_zh': '感觉不错'}):
+            m, state = self.run_gate(self.gate(ans))
+            self.assertFalse([a for a in m.actions if a['action'] == 'open'])
+            self.assertEqual(state['mirrored']['BTC-USDT-SWAP|' + str(self.t.NOW_MS - 30 * 60_000)]['reason'], 'ai_rejected')
+
+    def test_unavailable_opens_nothing_and_retries_next_run(self):
+        for gate in (self.gate(ai.CallError('DeepSeek HTTP 500')), self.gate('not a dict'), self.gate({}, key='')):
+            m, state = self.run_gate(gate)
+            self.assertFalse([a for a in m.actions if a['action'] == 'open'])
+            self.assertIn('ai_unavailable', [a.get('reason') for a in m.actions])
+            self.assertEqual(state['mirrored'], {})                   # not marked: asked again next run
+
+    def test_count_limits_are_checked_before_asking(self):
+        class Stub:
+            def __init__(self, sides):
+                self.s = {'mirrored': {f'X{i}': dict(inst=f'X{i}-USDT-SWAP', side=sd, status='open') for i, sd in enumerate(sides)}}
+                self.logged = []
+            def log(self, kind, inst, **kw):
+                self.logged.append(kw.get('reason'))
+        gate = self.gate({'decision': 'approve', 'confidence': 90, 'reason_zh': '1'})
+        p = dict(self.t.long_btc())
+        stub = Stub([1, 1, 1, 1])
+        self.assertFalse(gate.review(stub, 'k', 'BTC-USDT-SWAP', p, 70000.0, None))
+        self.assertEqual(stub.logged, ['ai_gate_max_side'])
+        stub = Stub([1, 1, -1, -1, -1, -1])
+        self.assertFalse(gate.review(stub, 'k', 'BTC-USDT-SWAP', p, 70000.0, None))
+        self.assertEqual(stub.logged, ['ai_gate_max_open'])
+        gate.approved = 3
+        stub = Stub([])
+        self.assertFalse(gate.review(stub, 'k', 'BTC-USDT-SWAP', p, 70000.0, None))
+        self.assertEqual(stub.logged, ['ai_gate_max_new'])
+        self.assertEqual(self.asked, [])
+
+    def test_settings_are_clamped(self):
+        s = ai.gate_settings({'OKX_AI_GATE_RISK': '0.5', 'OKX_AI_GATE_MAX_OPEN': '99', 'OKX_AI_GATE_MAX_NEW': 'x'})
+        self.assertEqual((s['risk'], s['max_open'], s['max_new'], s['max_side']), (.05, 20, 3, 4))
+
+    def test_no_gate_means_unchanged(self):
+        t = self.t
+        m, _ = t.run(t.FakeOKX(), t.paper(**{'BTC-USDT-SWAP': dict(t.long_btc(), strategy='evolved', risk=.05)}))
+        o = next(a for a in m.actions if a['action'] == 'open')
+        self.assertNotIn('ai_confidence', o)

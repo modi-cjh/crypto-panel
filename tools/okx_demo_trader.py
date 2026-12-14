@@ -745,6 +745,9 @@ class Mirror:
         inst_cap = self.inst_max_lever(inst)
         if not inst_cap:                       # fail closed: without OKX's own leverage cap for this coin, no new entry
             return self.log('skip', inst, reason='no_leverage_spec')
+        gate = getattr(self, 'ai_gate', None)  # AI ENTRY GATE (OKX_AI_GATE=1): DeepSeek approves each new entry; unset = none
+        if gate is not None and not gate.review(self, key, inst, p, px, tp):
+            return
         r = RISK
         evolved = bool(ACTIVE_PROFILE and ACTIVE_PROFILE.get('mode') == 'evolved')
         leader = evolved and bool(p.get('leader'))
@@ -801,6 +804,9 @@ class Mirror:
         if SAME_SIDE_CAP is not None and same_risk + risk > SAME_SIDE_CAP * self.equity * (1 + 1e-9):   # None = evolved mode: no same-side risk cap
             return self.log('skip', inst, reason='same_side_risk')
         contracts = quantize(risk / (px * dist) / sp['ctVal'], sp['lotSz']) if sized is None else sized[0]
+        if gate is not None:                   # AI ENTRY GATE: loss at the stop ≤ gate risk × factor × equity (only ever smaller)
+            contracts = gate.cap_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize)
+            risk = float(contracts) * sp['ctVal'] * px * dist
         if float(contracts) < sp['minSz'] or contracts <= 0:
             return self.log('skip', inst, reason='size_below_minimum', contracts=fmt(contracts), min=sp['minSz'])
         if evolved:
@@ -897,7 +903,8 @@ class Mirror:
                  **({'no_target': True} if tp is None else {}),
                  **({'price_off_live': True, 'sim_stop': p.get('sim_stop'), 'sim_tp': p.get('sim_tp')} if p.get('price_off_live') else {}),
                  **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}),
-                 **({'ai_risk_scale': ai_scale} if ai_scale != 1.0 else {}))
+                 **({'ai_risk_scale': ai_scale} if ai_scale != 1.0 else {}),
+                 **(gate.last if gate is not None else {}))
 
     def real_levels(self, inst, p, px):
         """PRICE_OFF LIVE: the signal's stop / take-profit recomputed from the REAL market (never the paper's or the demo's
@@ -1559,6 +1566,10 @@ def main():
         print(f'dry-run：{args.action} 只做预演，不保存状态、不发送订单。')
     mirror = Mirror(OKX(*creds, mode=mode, dry_run=forced_dry or dry), json.loads(json.dumps(state)) if dry else state, paper,
                     datetime.now(timezone.utc), dry, adopt=adopt_config())
+    if os.environ.get('OKX_AI_GATE', '').strip() == '1':
+        from ai_supervisor import EntryGate        # AI ENTRY GATE: every new entry needs DeepSeek's approval
+        mirror.ai_gate = EntryGate.from_env(out / 'ai_supervisor')
+        print(mirror.ai_gate.describe())
     if applied.get('mode') == 'evolved' and not live:
         mirror.live = real_price      # live trades the real market already: nothing to compare against
     if applied.get('mode') == 'evolved' and live:

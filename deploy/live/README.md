@@ -121,14 +121,14 @@ OKX_ADOPT='[{"inst":"BTC-USDT-SWAP","posId":"4121814466832101378","posSide":"lon
 - 每 10 分钟先做代码预筛（`live_alert` 的告警、BTC 15 分钟 ±3% / 1 小时 ±5%、持仓 15 分钟逆向 ≥ 1R、资金费率 ≥ 0.1%、同向 ≥ 15 仓、日亏 ≥ 15%、7 日回撤 ≥ 20%）；每小时例行调用一次模型，有新的 2 / 3 级触发时立即调用（同一触发 1 小时内只调用一次，每天最多 80 次）。
 - 模型输出必须是 JSON，再经代码校验：动作白名单按模式、信心 < 60 或理由没有引用具体数字 → 只提醒、24 小时内 AI 暂停累计 ≥ 12 小时 → 只提醒；解析失败 / 调用失败 / 没有密钥 → 不干预。
 - 跟单程序只在 `okx-live.env` 设置了 `OKX_AI_LATCH` 时才读开关文件；文件缺失或损坏 = 无影响。被 AI 暂停时日志为 `skip … reason=ai_paused`，降风险时开仓记录带 `ai_risk_scale`。
-- 会把账户权益、持仓、最近成交和报错摘要发给 DeepSeek；不会发送任何密钥。监督员服务不加载 `okx-live.env`，OKX 密钥对它不可见。
+- 会把账户权益、持仓、最近成交和报错摘要发给 DeepSeek；不会发送任何密钥。监督员服务不加载 `okx-live.env`，OKX 密钥对它不可见；跟单服务 `okx-live@` 另外加载 `ai-supervisor.env`（可选），开仓审批才拿得到 DeepSeek 密钥。
 - 文件：`/var/lib/modi-okx-live/okx_live/ai_supervisor/`（`latch.json` 开关、`status.json` 状态、`journal.jsonl` 每次调用的输入 / 输出 / 校验结果、`memory.json` 复盘教训、`review.json` 最近一次复盘）。`summary.json` 里多一个 `ai_supervisor` 字段（模式、最近决策、暂停到期时间）。
 
 启用（建议先 `shadow` 跑 1–2 周看 `journal.jsonl`，再改 `notify` → `pause` → `risk`）：
 
 ```bash
 sudo install -m 600 -o root -g root /opt/modi-okx-live/deploy/live/ai-supervisor.env.example /etc/modi-okx-live/ai-supervisor.env
-sudoedit /etc/modi-okx-live/ai-supervisor.env       # 填 DEEPSEEK_API_KEY；OKX_AI_SUPERVISOR=shadow
+sudoedit /etc/modi-okx-live/ai-supervisor.env       # 填 DEEPSEEK_API_KEY；OKX_AI_SUPERVISOR=shadow；要 AI 审批开仓就保留 OKX_AI_GATE=1，否则删掉
 sudoedit /etc/modi-okx-live/okx-live.env            # 去掉 OKX_AI_LATCH 那一行的注释（pause / risk 模式才需要，shadow 可不设）
 sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-ai-supervisor@.service /opt/modi-okx-live/deploy/live/okx-ai-supervisor.timer \
   /opt/modi-okx-live/deploy/live/okx-ai-review.timer /etc/systemd/system/
@@ -148,6 +148,18 @@ sudo -u modi-live python3 /opt/modi-okx-live/tools/ai_supervisor.py --data /var/
 ```
 
 关闭：`OKX_AI_SUPERVISOR=off`（下一轮清空开关文件）或删掉 `okx-live.env` 里的 `OKX_AI_LATCH`（跟单程序立即完全忽略 AI），再 `sudo systemctl disable --now okx-ai-supervisor.timer okx-ai-review.timer`。
+
+### AI 开仓审批（OKX_AI_GATE=1）
+
+开启后，进化策略发出的每个新开仓信号（含 price_off_live）都要先经过 DeepSeek 批准才下单。流程：代码照常做完所有检查（价格、止损距离、止盈、规格、杠杆上限）→ 先看数量上限（程序持仓 ≥ 6、同方向 ≥ 4、本轮已批准 3 单 → 不问、不开）→ 把这一单（币种、方向、入场 / 止损 / 止盈、盈亏比、策略、信号时长）、账户（权益、当日盈亏、已有持仓的方向与浮动 R）、该币与 BTC 的 15m / 1H / 4H / 24H 涨跌和资金费率、复盘教训发给 DeepSeek → 只有 `approve` 且信心 ≥ 60 且理由引用了具体数字才开。
+
+- **止损 / 止盈 / 杠杆仍由代码计算**，AI 不能改；批准的单子亏到止损最多 `OKX_AI_GATE_RISK`（默认 2%）× 权益（再乘纸面的 `risk_factor` 和监督员的降风险系数），主流币不再翻倍，只会比策略原尺寸小。
+- **AI 拒绝** = 这个信号不再跟（日志 `skip … reason=ai_rejected`，带 `ai_confidence` / `ai_reason`）；**AI 不可用**（没密钥、报错、超时、格式不对、本轮 8 次 / 150 秒用完）= 这一轮不开（`reason=ai_unavailable`），下一轮信号仍在跟单窗口内会再问。
+- 开仓记录带 `ai_confidence` / `ai_reason`；每次审批的输入输出在 `okx_live/ai_supervisor/journal.jsonl`（`kind=gate`）。
+- 已有仓位的平仓、止损、移动止损、反向信号平仓、25% 日亏停手都不经过 AI，照常执行。
+- 关闭：`OKX_AI_GATE` 改成 `0` 或删掉，下一轮起恢复按策略信号开仓。
+
+单笔 2% / 最多 6 仓 / 同向 4 仓的理由：同方向 4 仓一起止损约亏 8%，6 仓全部止损约亏 12%（加滑点约 13–14%），离 25% 日亏停手还有一半距离；连亏 10 笔约亏 18%。
 
 ## 日志与排查
 
