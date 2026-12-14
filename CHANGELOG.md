@@ -758,6 +758,11 @@
 - 做了什么：用 `npx skills add binance/binance-skills-hub --skill binance-agentic-wallet` 安装官方技能（commit `7d1b1f7`，v1.15.0），文件在 `.agents/skills/binance-agentic-wallet/`，`.claude/skills/` 下是指向它的链接，`skills-lock.json` 记录来源与哈希。
 - 为什么：用户要求安装。内容只有 Markdown 说明（驱动 `baw` CLI 管理 Binance Web3 钱包），不含脚本；看板、跟单和实盘代码都不使用它，也没有安装 `baw` 或任何密钥。
 
+### 大模型监督员设计方案（docs/llm-supervisor-plan.md，只有文档，2026-12-14）
+
+- 做了什么：新增 `docs/llm-supervisor-plan.md`，设计一个由 Claude 实时盯盘、只能让系统“更保守”的监督员：代码预筛触发 → 大模型结构化决策 → 代码校验器（白名单、只降不升、有时限）→ 写 latch 让 `entries_allowed()` 暂停开新仓；每日复盘、完整存档、分 4 个阶段上线（影子 → 提醒 → 暂停 → 降风险），附成本估算和需要用户确认的问题。
+- 为什么：用户希望接入大模型做实时监测，而不是只靠代码运行。方案参考了 TradingAgents-CN（多角色辩论、复盘记忆）与 nof0（输出硬校验、存档回放；以及止损失败被忽略、模型自编止损价等反面教训）。本次不改任何交易代码。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
