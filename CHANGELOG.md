@@ -775,6 +775,12 @@
 - 为什么：用户要求由 AI 主导开单，并选择：实盘、止损与尺寸由代码算、AI 确认策略信号、每小时一轮、调用失败不开，风险参数由我给出（单笔 2% / 最多 6 仓 / 同向 4 仓：同向全部止损约 −8%，全部止损约 −12%，离 25% 日亏停手留一半余量）。平仓、止损、移动止损、日亏停手不经过 AI。不设 `OKX_AI_GATE` = 现状。
 - 测试：`tests/test_ai_supervisor.py` 增加 6 项（批准后 2% 封顶且不放大、拒绝 / 低信心 / 无数字证据 = 不开并标记、不可用 = 不开且下轮再问、数量上限先于调用、参数夹值、未开启时开仓记录不变），共 32 项。
 
+### AI 开仓审批增加三项监督：信号质量 + 盘中异动 + 新闻（只会更保守，2026-12-14）
+
+- 做了什么：`tools/ai_supervisor.py` 在 `EntryGate` 之前新增监督辅助函数，`review()` 改用 `gate_assess()`。① 信号质量 `signal_quality()`：信号来源（strategy / champion / rank / leader / winding / risk_factor）、已发布 `evolve/dashboard.json` 中该策略的物种 / 周期 / 方向与训练 / 样本外 / 终审统计（`load_strategy_stats()`，缓存 60 分钟在 `ai_supervisor/strategy_stats.json`，同一 id 在多个列表里时合并、不被精简行覆盖）、`../actions.jsonl` 实盘平仓胜率（`live_record()`）、该币 1H 效率比判断单边 / 震荡（`regime_of()`）是否适合该物种；战绩差 → 批准需信心 ≥ 80，市场状态不匹配 → ≥ 75。② 盘中异动 `anomaly_check()`：该币与 BTC 的 15 分钟 / 1 小时涨跌、上一小时成交量 ÷ 20 小时均量、本轮 OKX 公共接口延迟与失败（`fetch_gate_market()` 的 `_api`，进入提示词前弹出）、近 6 小时交易程序报错；代码判定严重 → 不调用模型、`skip reason=ai_anomaly`、不标记信号（下轮再问）、存档 `kind=gate approved=false`；预警 → 批准需信心 ≥ 75。③ 新闻 `fetch_news()`：免费 RSS（Cointelegraph / Decrypt / The Block / CoinDesk）过去 24 小时标题，编号后放进 `<untrusted>`，模型评估对已有持仓（含人工仓）和这一单的影响；新闻风险高 → 拒绝。缓存 45 分钟且只在取到标题时写入，失败不缓存；全部失败时用 24 小时内的旧缓存（`stale`），没有则为“新闻获取失败”，永不抛错。`GATE_SYSTEM` 加入三个维度与扩展 JSON（`signal_quality` / `anomaly` / `news`），`reason_zh` 上限 240 字且一定带新闻结论（或“新闻获取失败”）；被规则改判拒绝时理由里附上实际改判原因。存档增加 `signal_quality` / `anomaly` / `news`（所用标题与影响 / 风险 / 说明）/ `min_confidence` / `rules`，拒绝的 skip 与批准的开仓记录增加简短的 `ai_signal` / `ai_anomaly` / `ai_news`。新闻与策略统计每轮只取一次；`EntryGate` 新增可注入的 `news=` / `stats=`，`market=` 默认改为 `fetch_gate_market`（调用方式不变）。只用标准库。
+- 为什么：用户要求开仓审批同时监督信号质量、盘中异动和新闻。所有新规则只会提高批准门槛或改为拒绝，数据缺失时在提示词里写“缺失”、不会崩溃也不会放宽。
+- 测试：`tests/test_ai_supervisor.py` 新增 `GateSupervisionTests` 28 项（市场状态、信号质量 差 / 不匹配 / 缺失、实盘平仓记录、异动 价格急动 / 成交量 4 倍 / 接口失败 / 缺失、RSS 解析与 24 小时过滤、45 分钟缓存、全部失败不缓存、旧缓存兜底、策略统计缓存与合并、review：严重异动不调模型且不标记、战绩差信心 70 被拒、新闻高风险被拒、新闻获取失败写进理由、每轮只取一次新闻、数据源报错不崩溃）；原 `EntryGateTests` 注入离线新闻 / 统计，`if __name__` 移到文件末尾，共 60 项。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
