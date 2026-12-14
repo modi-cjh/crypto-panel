@@ -298,6 +298,63 @@ class GateMaxTokensTests(unittest.TestCase):
         self.assertIs(ai.EntryGate('k', settings=ai.gate_settings({}), caller=call).caller, call)
 
 
+class GateReasoningTests(unittest.TestCase):
+    """DeepSeek V4 Flash via OpenRouter spent ~2600 reasoning tokens and was cut off at 3000: the gate asks
+    OpenRouter with reasoning disabled; api.deepseek.com does not accept the field, so it is never sent there."""
+    def sent_body(self, base):
+        seen = []
+
+        def fake_urlopen(req, timeout=None):
+            seen.append((req.full_url, json.loads(req.data.decode())))
+            resp = mock.MagicMock()
+            resp.read.return_value = json.dumps({'choices': [{'message': {'content': '{}'}, 'finish_reason': 'stop'}]}).encode()
+            resp.__enter__.return_value = resp
+            return resp
+        env = {k: v for k, v in os.environ.items() if k != 'DEEPSEEK_BASE_URL'}
+        if base:
+            env['DEEPSEEK_BASE_URL'] = base
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(ai.urllib.request, 'urlopen', fake_urlopen):
+            gate = ai.EntryGate('k', settings=ai.gate_settings({}))
+            self.assertEqual(gate.caller([{'role': 'user', 'content': 'x'}], 'k'), ('{}', {}))
+        return seen[0]
+
+    def test_openrouter_base_disables_reasoning(self):
+        url, body = self.sent_body('https://openrouter.ai/api/v1')
+        self.assertTrue(url.startswith('https://openrouter.ai/'))
+        self.assertEqual(body['reasoning'], {'enabled': False})
+        self.assertEqual(body['max_tokens'], 3000)
+
+    def test_deepseek_base_has_no_reasoning_field(self):
+        url, body = self.sent_body('https://api.deepseek.com')
+        self.assertTrue(url.startswith('https://api.deepseek.com/'))
+        self.assertNotIn('reasoning', body)
+        self.assertEqual(body['max_tokens'], 3000)
+
+    def test_default_base_has_no_reasoning_field(self):
+        url, body = self.sent_body(None)
+        self.assertTrue(url.startswith(ai.DEEPSEEK_BASE))
+        self.assertNotIn('reasoning', body)
+
+    def test_lookalike_host_is_not_openrouter(self):
+        self.assertFalse(ai.is_openrouter('https://openrouter.ai.evil.example/api/v1'))
+        self.assertTrue(ai.is_openrouter('https://OpenRouter.ai/api/v1'))
+
+    def test_supervisor_call_never_sends_reasoning(self):
+        seen = []
+
+        def fake_urlopen(req, timeout=None):
+            seen.append(json.loads(req.data.decode()))
+            resp = mock.MagicMock()
+            resp.read.return_value = json.dumps({'choices': [{'message': {'content': '{}'}, 'finish_reason': 'stop'}]}).encode()
+            resp.__enter__.return_value = resp
+            return resp
+        with mock.patch.dict(os.environ, {'DEEPSEEK_BASE_URL': 'https://openrouter.ai/api/v1'}), \
+                mock.patch.object(ai.urllib.request, 'urlopen', fake_urlopen):
+            ai.call_deepseek([{'role': 'user', 'content': 'x'}], 'k')
+        self.assertNotIn('reasoning', seen[0])
+        self.assertEqual(seen[0]['max_tokens'], 1200)
+
+
 class EntryGateTests(unittest.TestCase):
     """AI ENTRY GATE inside okx_demo_trader.open(): approve / reject / unavailable, the 2 % cap and the count limits."""
     def setUp(self):

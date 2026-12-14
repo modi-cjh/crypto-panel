@@ -787,6 +787,12 @@
 - 为什么：服务器实测 DeepSeek V4 Flash（经 OpenRouter）3 次审批中 2 次 `finish_reason=length`（“DeepSeek 输出被截断”）——审批 JSON 增加 signal_quality / anomaly / news 后变长，1200 不够。
 - 测试：`tests/test_ai_supervisor.py` 新增 `GateMaxTokensTests` 3 项（模拟 urllib：审批默认请求 3000、监督员仍 1200、注入的 caller 不被替换），共 63 项。
 
+### AI 开仓审批：OpenRouter 推理强度设为 low，避免输出被截断（2026-12-14）
+
+- 做了什么：`call_deepseek()` 增加可选参数 `reasoning`（默认 None，不发送）；`EntryGate` 使用默认调用函数且实际 base URL（`DEEPSEEK_BASE_URL` 或默认）是 openrouter.ai 时，额外传 `reasoning={'enabled': False}`（`GATE_REASONING`，关闭推理；服务器实测约 400 token、2.5 秒、约 $0.0003，JSON 完整）；api.deepseek.com 不接受该字段，不发送。`max_tokens` 仍为 3000；监督员调用不变；注入的 caller 原样保留。
+- 为什么：即使上限 3000，DeepSeek V4 Flash（经 OpenRouter）仍会花约 2600 推理 token，实测要 2789 completion token / 29 秒才 `finish=stop`，经常被截断；同一提示关闭推理（`reasoning.enabled=false`）实测约 400 token、2.5 秒、约 $0.0003，JSON 完整（`effort=low` 约 800 token、5 秒，用户选择关闭）。
+- 测试：`tests/test_ai_supervisor.py` 新增 `GateReasoningTests` 5 项（模拟 urllib：OpenRouter 带 `reasoning.enabled=false`、DeepSeek / 默认 base 不带、仿冒域名不算 OpenRouter、监督员调用从不带）。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
