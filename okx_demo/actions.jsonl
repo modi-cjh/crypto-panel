@@ -288,3 +288,5 @@
 {"ts": "2026-12-13T13:30:24Z", "action": "amend_stop", "inst": "ETH-USDT-SWAP", "dry_run": false, "old": 1426.1194527816579, "new": 1447.539452781658}
 {"ts": "2026-12-13T13:30:24Z", "action": "closed_on_exchange", "inst": "ACT-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "trailing_stop", "pnl": -394.24411685286793, "price_pnl": -383.3567000000928, "funding": -6.331755252775156, "close_price": 0.011539739402914, "fee": -4.5556616, "outcome": "stop"}
 {"ts": "2026-12-13T13:30:24Z", "action": "error", "inst": "H-USDT-SWAP", "dry_run": false, "step": "order", "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.", "size": "104429.8"}
+{"ts": "2026-12-14T06:28:11Z", "action": "skip", "inst": "H-USDT-SWAP", "dry_run": false, "reason": "demo_price_off", "price": 0.00488, "real_price": 0.004829}
+{"ts": "2026-12-14T06:28:11Z", "action": "open", "inst": "ETC-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "95.469", "price": 4.88, "stop": "4.661", "target": "5.569", "leverage": 7, "risk_usdt": 208.67}

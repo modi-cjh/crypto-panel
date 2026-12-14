@@ -1,22 +1,36 @@
 {
- "updated_at": "2026-12-13T13:30:24Z",
- "equity": 7804.166385214788,
- "available": 6866.292468964787,
- "day_start": 8275.526488611607,
+ "updated_at": "2026-12-14T06:28:11Z",
+ "equity": 7613.319028278002,
+ "available": 5994.019637357673,
+ "day_start": 7618.598190688002,
  "paused": false,
  "halted": false,
  "dry_run": false,
  "positions": [
   {
+   "inst": "ETC-USDT-SWAP",
+   "side": "long",
+   "contracts": "95.469",
+   "avgPx": "4.8760381066105229",
+   "markPx": "4.873",
+   "upl": "-2.9004499999995192",
+   "uplRatio": "-0.0043614807367534",
+   "lever": "7",
+   "margin": "664.6006242857142",
+   "mgnMode": "cross",
+   "ctVal": 10.0,
+   "ours": true
+  },
+  {
    "inst": "ETH-USDT-SWAP",
    "side": "long",
    "contracts": "12.79",
    "avgPx": "1457.8476465989053949",
-   "markPx": "1472.67",
-   "upl": "18.957790000000106",
-   "uplRatio": "0.0813382848923876",
+   "markPx": "1483.59",
+   "upl": "32.92446999999991",
+   "uplRatio": "0.1412622421068495",
    "lever": "8",
-   "margin": "235.44311625",
+   "margin": "237.18895124999997",
    "mgnMode": "cross",
    "ctVal": 0.1,
    "ours": true
@@ -26,11 +40,11 @@
    "side": "short",
    "contracts": "81678",
    "avgPx": "0.1118515206053038",
-   "markPx": "0.1118",
-   "upl": "4.2081000000043005",
-   "uplRatio": "0.0059880086146787",
+   "markPx": "0.1142",
+   "upl": "-191.81909999999564",
+   "uplRatio": "-0.2729532148139859",
    "lever": "13",
-   "margin": "702.4308",
+   "margin": "717.5098153846154",
    "mgnMode": "cross",
    "ctVal": 1.0,
    "ours": true
@@ -127,7 +141,7 @@
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
-   "dist": 0.012932969155432806,
+   "dist": 0.012932969155469416,
    "best": 0.1058,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
@@ -138,8 +152,8 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 4.2081000000043005,
-   "trail_unit": 0.012932969155432806,
+   "last_upl": -191.81909999999564,
+   "trail_unit": 0.012932969155469416,
    "trailing": true,
    "key": "KAITO-USDT-SWAP|1796774400000"
   },
@@ -168,6 +182,30 @@
    "trail_unit": 52.880547218342166,
    "trailing": true,
    "key": "ETH-USDT-SWAP|1797004800000"
+  },
+  {
+   "inst": "ETC-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "95.469",
+   "stop": 4.661426109669639,
+   "target": 5.568826718726794,
+   "leverage": 7,
+   "entry": 4.88,
+   "init_stop": 4.661426109669639,
+   "dist": 0.28356269033036113,
+   "best": 4.88,
+   "clOrdId": "evetc1797206400",
+   "opened_at": 1797229691363,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s49005",
+   "live_dist": 0.21857389033036068,
+   "risk_factor": 1.0,
+   "ordId": "4185153515428495360",
+   "key": "ETC-USDT-SWAP|1797206400000"
   }
  ],
  "start_equity": 5000.0,
@@ -1159,6 +1197,10 @@
   [
    1797168624027,
    7804.17
+  ],
+  [
+   1797229691363,
+   7613.32
   ]
  ],
  "closed_trades": 53,
@@ -1567,6 +1609,29 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-14T06:28:11Z",
+   "action": "skip",
+   "inst": "H-USDT-SWAP",
+   "dry_run": false,
+   "reason": "demo_price_off",
+   "price": 0.00488,
+   "real_price": 0.004829
+  },
+  {
+   "ts": "2026-12-14T06:28:11Z",
+   "action": "open",
+   "inst": "ETC-USDT-SWAP",
+   "dry_run": false,
+   "side": 1,
+   "strategy": "evolved",
+   "contracts": "95.469",
+   "price": 4.88,
+   "stop": "4.661",
+   "target": "5.569",
+   "leverage": 7,
+   "risk_usdt": 208.67
+  },
+  {
    "ts": "2026-12-13T13:30:24Z",
    "action": "amend_stop",
    "inst": "ETH-USDT-SWAP",
@@ -1839,28 +1904,6 @@
    "target": "0.013565",
    "leverage": 20,
    "risk_usdt": 575.24
-  },
-  {
-   "ts": "2026-12-07T08:15:07Z",
-   "action": "open",
-   "inst": "HBAR-USDT-SWAP",
-   "dry_run": false,
-   "side": -1,
-   "strategy": "evolved",
-   "contracts": "471.7",
-   "price": 0.0503,
-   "stop": "0.0539",
-   "target": "0.0414",
-   "leverage": 7,
-   "risk_usdt": 167.71,
-   "risk_factor": 0.5
-  },
-  {
-   "ts": "2026-12-06T01:42:53Z",
-   "action": "skip",
-   "inst": "CFX-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
   }
  ],
  "largest_close": {

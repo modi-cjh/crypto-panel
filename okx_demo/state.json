@@ -1,6 +1,6 @@
 {
- "day": "2026-12-13",
- "day_start": 8275.526488611607,
+ "day": "2026-12-14",
+ "day_start": 7618.598190688002,
  "halted": false,
  "history": [
   [
@@ -990,6 +990,10 @@
   [
    1797168624027,
    7804.17
+  ],
+  [
+   1797229691363,
+   7613.32
   ]
  ],
  "mirrored": {
@@ -2193,7 +2197,7 @@
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
-   "dist": 0.012932969155432806,
+   "dist": 0.012932969155469416,
    "best": 0.1058,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
@@ -2204,8 +2208,8 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 4.2081000000043005,
-   "trail_unit": 0.012932969155432806,
+   "last_upl": -191.81909999999564,
+   "trail_unit": 0.012932969155469416,
    "trailing": true
   },
   "ENA-USDT-SWAP|1796860800000": {
@@ -2280,6 +2284,29 @@
    "trailing": true,
    "closed_reason": "trailing_stop",
    "realized_pnl": -394.24411685286793
+  },
+  "ETC-USDT-SWAP|1797206400000": {
+   "inst": "ETC-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "95.469",
+   "stop": 4.661426109669639,
+   "target": 5.568826718726794,
+   "leverage": 7,
+   "entry": 4.88,
+   "init_stop": 4.661426109669639,
+   "dist": 0.28356269033036113,
+   "best": 4.88,
+   "clOrdId": "evetc1797206400",
+   "opened_at": 1797229691363,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s49005",
+   "live_dist": 0.21857389033036068,
+   "risk_factor": 1.0,
+   "ordId": "4185153515428495360"
   }
  },
  "paused": false,
@@ -2460,5 +2487,5 @@
   "pnl": 2878.799155673374
  },
  "leader_realized": 0.0,
- "leader_upl_start": 36.8793000000041
+ "leader_upl_start": -191.81909999999564
 }
