@@ -182,7 +182,16 @@ def build_snapshot(summary, state):
         'dry_run': bool(summary.get('dry_run')),
         'closed_trades': int(summary['closed_trades']) if isinstance(summary.get('closed_trades'), int) else None,
         'positions': positions, 'history': history,
+        'ai_status': ai_status_view(summary.get('ai_status')),
     })
+
+
+def ai_status_view(value):
+    """AI 节点状态 (summary['ai_status'], written by the trader from tools/ai_status.py), whitelisted; None when absent."""
+    if not isinstance(value, dict):
+        return None
+    from ai_status import public_view      # lazy: ai_status imports this module
+    return public_view(value)
 
 
 def fill_row(a, extra=None):

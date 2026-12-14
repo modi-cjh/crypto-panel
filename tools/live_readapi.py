@@ -6,7 +6,8 @@ Runs only on the live server (the API key is bound to its IP), as the unprivileg
 
   * Every REFRESH seconds it reads the account with GET requests only (`OKX` client from okx_demo_trader, forced
     dry-run, so every non-GET request is refused below this code), plus the trader's own files read-only
-    (okx_live/summary.json, state.json, actions.jsonl tail) for stops / targets / seeds / fills / closed trades.
+    (okx_live/summary.json, state.json, actions.jsonl tail) for stops / targets / seeds / fills / closed trades,
+    and okx_live/ai_status.json + grok_status.json for the AI 节点状态 panel (tools/ai_status.py whitelist, no network).
   * It builds the same public documents as tools/live_sync.py (same whitelist functions: build_snapshot,
     build_fills, build_trades) and runs the same secret check (live_sync.checked) before anything is served.
   * The result is cached in memory. HTTP requests only ever return the cached bytes (OKX is never called per
@@ -49,6 +50,7 @@ from urllib.parse import parse_qs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live_sync as ls  # noqa: E402  (whitelist + secret check, shared with the hourly live-data sync)
+import ai_status  # noqa: E402  (AI 节点状态 whitelist; files only, no network here)
 
 DEFAULT_DATA = '/var/lib/modi-okx-live/okx_live'
 DEFAULT_LISTEN, DEFAULT_PORT = '127.0.0.1', 8787
@@ -292,6 +294,13 @@ class Feed:
             merged = summary                      # the trader's hourly summary as it is (same as live-data)
         try:
             snapshot = ls.build_snapshot(merged, state)
+            # AI 节点状态: re-read ai_status.json / grok_status.json every refresh (files only) so a Grok heartbeat shows
+            # within a minute; falls back to the trader's summary['ai_status'] when the files are missing.
+            ai = ai_status.fresh_view(self.data, summary.get('ai_status'))
+            if ai:
+                snapshot['ai_status'] = ai
+            else:
+                snapshot.pop('ai_status', None)
             actions = ls.parse_actions(read_tail(self.data / 'actions.jsonl'))
             doc = {
                 'schema_version': 1, 'source': 'okx-live-api', 'updated_at': snapshot['updated_at'],

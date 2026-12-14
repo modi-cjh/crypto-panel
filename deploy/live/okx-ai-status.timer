@@ -1,0 +1,11 @@
+# 每小时 :55（UTC）刷新一次 AI 节点状态（避开 :50 跟单、H:01:30 信号与 :03/10 监督员）。
+[Unit]
+Description=MODI AI node status, hourly at :55
+
+[Timer]
+OnCalendar=*-*-* *:55:00 UTC
+Persistent=true
+Unit=okx-ai-status.service
+
+[Install]
+WantedBy=timers.target

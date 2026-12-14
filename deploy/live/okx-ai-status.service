@@ -1,0 +1,27 @@
+# AI 节点状态（tools/ai_status.py refresh）：看板“AI 节点状态”面板的数据，写 okx_live/ai_status.json。
+# 只读文件（ai_supervisor/journal.jsonl、grok_status.json）+ 一次 GET OpenRouter /key（检查 DeepSeek 密钥是否有效）；
+# 不读写交易状态、不下单、不推送 GitHub。跟单在信号过期时提前退出、不写 summary.json，所以单独每小时跑一次。
+[Unit]
+Description=MODI AI node status (DeepSeek key / calls + Grok heartbeat)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/modi-okx-live/ai-supervisor.env
+
+[Service]
+Type=oneshot
+User=modi-live
+Group=modi-live
+WorkingDirectory=/opt/modi-okx-live
+# 只读入 DeepSeek / OpenRouter 密钥文件（root:root 0600，见 ai-supervisor.env.example）；不读 OKX 密钥（本程序用不到）。
+EnvironmentFile=/etc/modi-okx-live/ai-supervisor.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+StateDirectory=modi-okx-live
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 tools/ai_status.py --data /var/lib/modi-okx-live refresh
+TimeoutStartSec=60
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/modi-okx-live

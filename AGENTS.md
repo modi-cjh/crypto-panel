@@ -57,8 +57,10 @@ manifest.webmanifest, assets/icons/   手机“添加到主屏幕”App 配置
 ```
 tools/live_sync.py         本地机器：ssh 只读服务器 okx_live/{summary,state}.json + actions.jsonl → 白名单 → live-data 分支 {snapshot,fills,trades}.json（trades = 已平仓明细 + 胜率 / 盈亏比 / 回撤 / 按种子统计）
 tools/live_readapi.py      实盘服务器（modi-okx-readapi.service，modi-live 身份，代码在 /opt/modi-okx-readapi）：每 60 秒只读 OKX 账户（强制 dry-run 客户端）+ okx_live 文件 → 与 live_sync 同一白名单 + 密钥检查 → 内存缓存；127.0.0.1:8787 只回 GET /live.json /tickers.json /healthz /candles（K 线备用源，参数白名单）/stream（SSE 推送持仓公共标记价，约每秒，看板断开时退回 60 秒轮询）；Caddy 在 443 提供 https://139-180-146-42.sslip.io（只开 443 与 22）
+tools/ai_status.py         实盘服务器：AI 节点状态（DeepSeek 经 OpenRouter：GET /key 检查密钥 + ai_supervisor/journal.jsonl 末尾的最近调用；Grok：grok_status.json 心跳）→ okx_live/ai_status.json；`public_view()` 白名单供 live_sync / live_readapi（readapi 每分钟重读文件、不联网）；跟单写 summary 时调用，另有 `deploy/live/okx-ai-status.timer` 每小时 :55
+tools/grok_status.py       Grok 智能体心跳：`set --summary ... --web-ok 1` / `show` → okx_live/grok_status.json（0600，root 运行时 chown 给 modi-live）；24 小时内交付且 web_ok = 绿
 tools/live_alert.py        本地机器：live_sync 之后只读检查实盘异常（停跑 / 熔断 / 暂停 / 日亏 >10% / 连续 3 止损 / 报错）→ stdout JSON + 退出码（0 正常 / 1 需通知 / 2 已报过），不发消息
-assets/live.mjs            实盘看板纯逻辑：校验、实时浮盈、新鲜度 / 状态、持仓 / 成交渲染、机器人状态
+assets/live.mjs            实盘看板纯逻辑：校验、实时浮盈、新鲜度 / 状态、持仓 / 成交渲染、机器人状态、AI 节点状态面板（`aiNodes` / `aiStatusMarkup`，读 snapshot.ai_status）
 ```
 
 ## 4. 代码约定
