@@ -270,6 +270,34 @@ class MirrorIntegrationTests(unittest.TestCase):
 
 
 
+class GateMaxTokensTests(unittest.TestCase):
+    """The gate's longer JSON answer was cut off at 1200 tokens: its default caller asks for GATE_MAX_TOKENS (3000)."""
+    def sent_max_tokens(self, caller):
+        seen = []
+
+        def fake_urlopen(req, timeout=None):
+            seen.append(json.loads(req.data.decode()))
+            resp = mock.MagicMock()
+            resp.read.return_value = json.dumps({'choices': [{'message': {'content': '{}'}, 'finish_reason': 'stop'}]}).encode()
+            resp.__enter__.return_value = resp
+            return resp
+        with mock.patch.object(ai.urllib.request, 'urlopen', fake_urlopen):
+            self.assertEqual(caller([{'role': 'user', 'content': 'x'}], 'k'), ('{}', {}))
+        return seen[0]['max_tokens']
+
+    def test_gate_default_caller_requests_3000(self):
+        self.assertEqual(ai.GATE_MAX_TOKENS, 3000)
+        gate = ai.EntryGate('k', settings=ai.gate_settings({}))
+        self.assertEqual(self.sent_max_tokens(gate.caller), 3000)
+
+    def test_supervisor_default_stays_1200(self):
+        self.assertEqual(self.sent_max_tokens(ai.call_deepseek), 1200)
+
+    def test_injected_caller_is_kept(self):
+        call = lambda m, k: ('{}', {})  # noqa: E731
+        self.assertIs(ai.EntryGate('k', settings=ai.gate_settings({}), caller=call).caller, call)
+
+
 class EntryGateTests(unittest.TestCase):
     """AI ENTRY GATE inside okx_demo_trader.open(): approve / reject / unavailable, the 2 % cap and the count limits."""
     def setUp(self):
