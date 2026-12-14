@@ -114,6 +114,41 @@ OKX_ADOPT='[{"inst":"BTC-USDT-SWAP","posId":"4121814466832101378","posSide":"lon
 - 验证：`sudo systemctl start okx-live@dry-run` 后看 `okx_live/dry_run_preview.json` 里有 `adopt` 一行；正式运行后 `state.json` 的 `mirrored` 中有 `adopt|BTC-USDT-SWAP|4121814466832101378`（`adopted: true`），`summary.json` 的该持仓 `ours: true, adopted: true`。
 - 回退：删掉 `OKX_ADOPT` 一行即可。下一轮该条记录改为 `released`（日志 `adopt_release`），不向交易所发任何请求，仓位和当时的止损原样交还人工；之后不再移动止损、不按信号平仓。重新加回变量会重新接管（以当时的均价、底线和止损为准）。`okx-live-stop` 不读这个变量，按 state 里仍为 open 的接管记录处理。
 
+## AI 监督员（DeepSeek，可选，默认不启用）
+
+`tools/ai_supervisor.py` 让 DeepSeek 盯着实盘账户和行情，**只能让系统更保守**：提醒、暂停开新仓（30–360 分钟，到期自动解除）、把新开仓风险降到 ×0.5 / ×0.25（60–720 分钟）。它不会开仓、平仓、改止损或杠杆，也不能解除你手动设的暂停；已有仓位的止损 / 移动止损照常。完整设计：[`docs/llm-supervisor-plan.md`](../../docs/llm-supervisor-plan.md)。
+
+- 每 10 分钟先做代码预筛（`live_alert` 的告警、BTC 15 分钟 ±3% / 1 小时 ±5%、持仓 15 分钟逆向 ≥ 1R、资金费率 ≥ 0.1%、同向 ≥ 15 仓、日亏 ≥ 15%、7 日回撤 ≥ 20%）；每小时例行调用一次模型，有新的 2 / 3 级触发时立即调用（同一触发 1 小时内只调用一次，每天最多 80 次）。
+- 模型输出必须是 JSON，再经代码校验：动作白名单按模式、信心 < 60 或理由没有引用具体数字 → 只提醒、24 小时内 AI 暂停累计 ≥ 12 小时 → 只提醒；解析失败 / 调用失败 / 没有密钥 → 不干预。
+- 跟单程序只在 `okx-live.env` 设置了 `OKX_AI_LATCH` 时才读开关文件；文件缺失或损坏 = 无影响。被 AI 暂停时日志为 `skip … reason=ai_paused`，降风险时开仓记录带 `ai_risk_scale`。
+- 会把账户权益、持仓、最近成交和报错摘要发给 DeepSeek；不会发送任何密钥。监督员服务不加载 `okx-live.env`，OKX 密钥对它不可见。
+- 文件：`/var/lib/modi-okx-live/okx_live/ai_supervisor/`（`latch.json` 开关、`status.json` 状态、`journal.jsonl` 每次调用的输入 / 输出 / 校验结果、`memory.json` 复盘教训、`review.json` 最近一次复盘）。`summary.json` 里多一个 `ai_supervisor` 字段（模式、最近决策、暂停到期时间）。
+
+启用（建议先 `shadow` 跑 1–2 周看 `journal.jsonl`，再改 `notify` → `pause` → `risk`）：
+
+```bash
+sudo install -m 600 -o root -g root /opt/modi-okx-live/deploy/live/ai-supervisor.env.example /etc/modi-okx-live/ai-supervisor.env
+sudoedit /etc/modi-okx-live/ai-supervisor.env       # 填 DEEPSEEK_API_KEY；OKX_AI_SUPERVISOR=shadow
+sudoedit /etc/modi-okx-live/okx-live.env            # 去掉 OKX_AI_LATCH 那一行的注释（pause / risk 模式才需要，shadow 可不设）
+sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-ai-supervisor@.service /opt/modi-okx-live/deploy/live/okx-ai-supervisor.timer \
+  /opt/modi-okx-live/deploy/live/okx-ai-review.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo -u modi-live env OKX_AI_SUPERVISOR=shadow python3 /opt/modi-okx-live/tools/ai_supervisor.py --data /var/lib/modi-okx-live --print-prompt   # 先看看会发什么
+sudo systemctl enable --now okx-ai-supervisor.timer okx-ai-review.timer
+```
+
+服务器需要能访问 `api.deepseek.com`（HTTPS 出站）。
+
+日常：
+
+```bash
+sudo tail -n 5 /var/lib/modi-okx-live/okx_live/ai_supervisor/journal.jsonl     # 最近的判断与理由
+sudo systemctl start okx-ai-supervisor@check                                     # 立即检查一次
+sudo -u modi-live python3 /opt/modi-okx-live/tools/ai_supervisor.py --data /var/lib/modi-okx-live --clear   # 立即解除 AI 暂停 / 降风险，6 小时内不再生效
+```
+
+关闭：`OKX_AI_SUPERVISOR=off`（下一轮清空开关文件）或删掉 `okx-live.env` 里的 `OKX_AI_LATCH`（跟单程序立即完全忽略 AI），再 `sudo systemctl disable --now okx-ai-supervisor.timer okx-ai-review.timer`。
+
 ## 日志与排查
 
 ```bash

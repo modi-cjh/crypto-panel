@@ -1,0 +1,12 @@
+# 每 10 分钟（:03 :13 …，避开 :50 跟单与 H:01:30 信号）跑一次 AI 监督员检查。
+# 大部分轮次只做代码预筛、不调用模型；每小时例行调用一次，或有新的 2 / 3 级触发时立即调用。
+[Unit]
+Description=MODI OKX live AI supervisor, every 10 minutes
+
+[Timer]
+OnCalendar=*-*-* *:03/10:00 UTC
+Persistent=false
+Unit=okx-ai-supervisor@check.service
+
+[Install]
+WantedBy=timers.target

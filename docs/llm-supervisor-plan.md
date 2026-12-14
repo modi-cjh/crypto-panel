@@ -1,6 +1,7 @@
 # 大模型监督员（AI Supervisor）设计方案
 
-> 状态：**方案，未实现**（2026-12-14）。本文只描述设计，不改动任何交易代码。实现时按第 9 节分阶段走，每一阶段单独 PR。
+> 状态：**已实现（2026-12-14），默认关闭**。用户决定：①直接写进跟单程序（`tools/ai_supervisor.py` + `runtime_guard` / `okx_demo_trader` 读开关文件），②模型用 **DeepSeek**（`deepseek-chat`，JSON 模式，标准库 `urllib` 调用）。
+> 与下文原方案的差别：不新建 `supervisor/` 目录和独立用户（与跟单同用 `modi-live`，但不加载 `okx-live.env`）；没有新闻搜索（DeepSeek API 没有服务端联网工具）；四个阶段做成一个开关 `OKX_AI_SUPERVISOR=off/shadow/notify/pause/risk`；看板卡片暂未做（`summary.json` 已带 `ai_supervisor` 字段）。部署与日常操作见 `deploy/live/README.md`“AI 监督员”。下文其余设计（触发条件、输出格式、校验规则、只降不升）按原样实现。
 
 ## 1. 目标与边界
 
@@ -98,6 +99,8 @@
 ```
 
 ### 5.3 模型与参数
+
+> 实际实现：DeepSeek `deepseek-chat`，`response_format: json_object`，`temperature: 0`，`max_tokens: 1200`，超时 60 秒；每天最多 80 次调用。下面是原方案（Claude）的参数，保留作对照。
 
 - 默认 `claude-opus-5-5`，`thinking: {type: "adaptive"}`，例行检查 `effort: "low"`，trigger 检查 `effort: "medium"`，多角色评审与每日复盘 `effort: "high"`。
 - 开启服务端拒答回退（`fallbacks: "default"`），并在代码里检查 `stop_reason`；`refusal` / `max_tokens` / 超时 / 解析失败 → 一律按 `none` 处理并记录。

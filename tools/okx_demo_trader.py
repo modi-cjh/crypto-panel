@@ -56,7 +56,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP
 from pathlib import Path
 from volume_test import profile as volume_profile, describe as describe_volume
-from runtime_guard import entries_allowed, atomic_json
+from runtime_guard import entries_allowed, atomic_json, ai_entries_allowed, ai_risk_scale
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'evolve'))
 from execution import LEVERAGE as GENE_MAX_LEVERAGE, clamp_leverage, cross_open_allowed, DEFAULT_LEVERAGE, maintenance_rate, MAJORS, FEE, MAX_SAME_SIDE_POSITIONS, same_side_full  # noqa: E402
@@ -715,6 +715,8 @@ class Mirror:
 
     # ---- actions ---------------------------------------------------------------
     def open(self, key, inst, p):
+        if not ai_entries_allowed():                # AI SUPERVISOR pause (OKX_AI_LATCH, live server only; unset = no effect)
+            return self.log('skip', inst, reason='ai_paused')
         if not entries_allowed():
             return self.log('skip', inst, reason='runtime_paused')
         px = self.price(inst)
@@ -770,6 +772,8 @@ class Mirror:
                 factor = min(1.0, max(0.0, float(rf)))
             except (TypeError, ValueError):
                 factor = 1.0
+        ai_scale = ai_risk_scale()                  # AI SUPERVISOR risk scale-down (0.5 / 0.25, time-limited; unset = 1)
+        factor *= ai_scale
         r *= factor
         if r <= 0:
             return self.log('skip', inst, reason='zero_risk_factor')
@@ -892,7 +896,8 @@ class Mirror:
                  target=algo.get('tpTriggerPx'), leverage=lever, risk_usdt=round(risk, 2), **({'leader': True} if leader else {}),
                  **({'no_target': True} if tp is None else {}),
                  **({'price_off_live': True, 'sim_stop': p.get('sim_stop'), 'sim_tp': p.get('sim_tp')} if p.get('price_off_live') else {}),
-                 **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}))
+                 **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}),
+                 **({'ai_risk_scale': ai_scale} if ai_scale != 1.0 else {}))
 
     def real_levels(self, inst, p, px):
         """PRICE_OFF LIVE: the signal's stop / take-profit recomputed from the REAL market (never the paper's or the demo's
@@ -1596,6 +1601,11 @@ def main():
                     state['largest_close'] = dict(ts=a['ts'], inst=a['inst'], pnl=a['pnl'])
             summary['largest_close'] = state.get('largest_close')
             atomic_json(state_path, state)  # keep looked-up close results so each is fetched once
+            if live:                                  # AI SUPERVISOR status (whitelisted; none when the supervisor never ran)
+                from ai_supervisor import public_status
+                ai = public_status(out / 'ai_supervisor')
+                if ai:
+                    summary['ai_supervisor'] = ai
             summary['execution_test_trades'] = tests_closed
             summary['closed_trades'] += tests_closed
             atomic_json(out / 'summary.json', summary)

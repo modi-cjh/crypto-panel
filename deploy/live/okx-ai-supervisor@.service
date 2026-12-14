@@ -1,0 +1,28 @@
+# OKX 实盘 AI 监督员（DeepSeek）：%i = check（每 10 分钟预筛，每小时 / 有新触发时调用模型）或 review（每日复盘）。
+# 只能让系统更保守：暂停开新仓 / 降低新开仓风险（有时限、自动解除），不开仓、不平仓、不改止损。设计见 docs/llm-supervisor-plan.md。
+# 不读 okx-live.env：OKX 密钥对这个服务不可见；只读 ai-supervisor.env（DEEPSEEK_API_KEY、OKX_AI_SUPERVISOR）。
+[Unit]
+Description=MODI OKX live AI supervisor (%i)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/modi-okx-live/ai-supervisor.env
+
+[Service]
+Type=oneshot
+User=modi-live
+Group=modi-live
+WorkingDirectory=/opt/modi-okx-live
+EnvironmentFile=/etc/modi-okx-live/ai-supervisor.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+StateDirectory=modi-okx-live
+StateDirectoryMode=0700
+ExecStart=/bin/sh -c 'if [ "%i" = review ]; then exec /usr/bin/python3 tools/ai_supervisor.py --data /var/lib/modi-okx-live --review; else exec /usr/bin/python3 tools/ai_supervisor.py --data /var/lib/modi-okx-live; fi'
+# 退出码 1 = 有需要提醒的决策（不是故障）
+SuccessExitStatus=1
+TimeoutStartSec=150
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/modi-okx-live

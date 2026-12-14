@@ -763,6 +763,12 @@
 - 做了什么：新增 `docs/llm-supervisor-plan.md`，设计一个由 Claude 实时盯盘、只能让系统“更保守”的监督员：代码预筛触发 → 大模型结构化决策 → 代码校验器（白名单、只降不升、有时限）→ 写 latch 让 `entries_allowed()` 暂停开新仓；每日复盘、完整存档、分 4 个阶段上线（影子 → 提醒 → 暂停 → 降风险），附成本估算和需要用户确认的问题。
 - 为什么：用户希望接入大模型做实时监测，而不是只靠代码运行。方案参考了 TradingAgents-CN（多角色辩论、复盘记忆）与 nof0（输出硬校验、存档回放；以及止损失败被忽略、模型自编止损价等反面教训）。本次不改任何交易代码。
 
+### AI 监督员接入实盘跟单（DeepSeek，默认关闭，2026-12-14）
+
+- 做了什么：新增 `tools/ai_supervisor.py`：每 10 分钟代码预筛（`live_alert` 告警、BTC / 持仓急动、资金费率、同向拥挤、日亏 15%、7 日回撤 20%），每小时或有新触发时调用 DeepSeek（JSON 模式），`validate()` 只允许 不干预 / 提醒 / 暂停开新仓（30–360 分钟）/ 新开仓风险 ×0.5 或 ×0.25（60–720 分钟），低信心或无数字证据降为提醒、24 小时 AI 暂停上限 12 小时、`--clear` 后 6 小时不再生效，结果写 `okx_live/ai_supervisor/latch.json` 并逐次存档 `journal.jsonl`；每日复盘写 `memory.json`（最多 20 条）。`runtime_guard` 新增 `ai_latch()` / `ai_entries_allowed()` / `ai_risk_scale()`（只在设置 `OKX_AI_LATCH` 时读取，缺失 / 损坏 / 超范围 = 无影响），`entries_allowed()` 先检查它；`okx_demo_trader.open()` 被 AI 暂停时 `skip reason=ai_paused`，风险系数乘 `ai_risk_scale`（开仓记录带 `ai_risk_scale`），live `summary.json` 增加 `ai_supervisor` 状态。`deploy/live/` 新增 `okx-ai-supervisor@.service`、`okx-ai-supervisor.timer`、`okx-ai-review.timer`、`ai-supervisor.env.example`，`okx-live.env.example` 加 `OKX_AI_LATCH` 说明，README 加“AI 监督员”一节。
+- 为什么：用户要求把大模型实时监测直接写进交易程序，并决定使用 DeepSeek。只能让系统更保守，开平仓 / 止损 / 尺寸仍完全由代码决定；纸面、进化、模拟盘与 GitHub 任务不受影响（不设环境变量 = 现状）。
+- 测试：`tests/test_ai_supervisor.py`（26 项：预筛、校验白名单与夹值、开关文件读写与过期、shadow 不生效、调用失败 = 不干预、触发冷却、手动解除、提示词不可信区块、复盘记忆、跟单暂停与风险减半）。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |

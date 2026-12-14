@@ -1,0 +1,11 @@
+# 每天 01:07 UTC（= UTC+7 08:07）复盘过去 24 小时，教训写入 memory.json 供之后的检查参考。
+[Unit]
+Description=MODI OKX live AI supervisor daily review
+
+[Timer]
+OnCalendar=*-*-* 01:07:00 UTC
+Persistent=false
+Unit=okx-ai-supervisor@review.service
+
+[Install]
+WantedBy=timers.target
