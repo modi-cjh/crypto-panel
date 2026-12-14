@@ -56,7 +56,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP
 from pathlib import Path
 from volume_test import profile as volume_profile, describe as describe_volume
-from runtime_guard import entries_allowed, atomic_json
+from runtime_guard import entries_allowed, atomic_json, ai_entries_allowed, ai_risk_scale
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'evolve'))
 from execution import LEVERAGE as GENE_MAX_LEVERAGE, clamp_leverage, cross_open_allowed, DEFAULT_LEVERAGE, maintenance_rate, MAJORS, FEE, MAX_SAME_SIDE_POSITIONS, same_side_full  # noqa: E402
@@ -715,6 +715,8 @@ class Mirror:
 
     # ---- actions ---------------------------------------------------------------
     def open(self, key, inst, p):
+        if not ai_entries_allowed():                # AI SUPERVISOR pause (OKX_AI_LATCH, live server only; unset = no effect)
+            return self.log('skip', inst, reason='ai_paused')
         if not entries_allowed():
             return self.log('skip', inst, reason='runtime_paused')
         px = self.price(inst)
@@ -743,6 +745,9 @@ class Mirror:
         inst_cap = self.inst_max_lever(inst)
         if not inst_cap:                       # fail closed: without OKX's own leverage cap for this coin, no new entry
             return self.log('skip', inst, reason='no_leverage_spec')
+        gate = getattr(self, 'ai_gate', None)  # AI ENTRY GATE (OKX_AI_GATE=1): DeepSeek approves each new entry; unset = none
+        if gate is not None and not gate.review(self, key, inst, p, px, tp):
+            return
         r = RISK
         evolved = bool(ACTIVE_PROFILE and ACTIVE_PROFILE.get('mode') == 'evolved')
         leader = evolved and bool(p.get('leader'))
@@ -770,6 +775,8 @@ class Mirror:
                 factor = min(1.0, max(0.0, float(rf)))
             except (TypeError, ValueError):
                 factor = 1.0
+        ai_scale = ai_risk_scale()                  # AI SUPERVISOR risk scale-down (0.5 / 0.25, time-limited; unset = 1)
+        factor *= ai_scale
         r *= factor
         if r <= 0:
             return self.log('skip', inst, reason='zero_risk_factor')
@@ -797,6 +804,9 @@ class Mirror:
         if SAME_SIDE_CAP is not None and same_risk + risk > SAME_SIDE_CAP * self.equity * (1 + 1e-9):   # None = evolved mode: no same-side risk cap
             return self.log('skip', inst, reason='same_side_risk')
         contracts = quantize(risk / (px * dist) / sp['ctVal'], sp['lotSz']) if sized is None else sized[0]
+        if gate is not None:                   # AI ENTRY GATE: loss at the stop ≤ gate risk × factor × equity (only ever smaller)
+            contracts = gate.cap_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize)
+            risk = float(contracts) * sp['ctVal'] * px * dist
         if float(contracts) < sp['minSz'] or contracts <= 0:
             return self.log('skip', inst, reason='size_below_minimum', contracts=fmt(contracts), min=sp['minSz'])
         if evolved:
@@ -892,7 +902,9 @@ class Mirror:
                  target=algo.get('tpTriggerPx'), leverage=lever, risk_usdt=round(risk, 2), **({'leader': True} if leader else {}),
                  **({'no_target': True} if tp is None else {}),
                  **({'price_off_live': True, 'sim_stop': p.get('sim_stop'), 'sim_tp': p.get('sim_tp')} if p.get('price_off_live') else {}),
-                 **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}))
+                 **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}),
+                 **({'ai_risk_scale': ai_scale} if ai_scale != 1.0 else {}),
+                 **(gate.last if gate is not None else {}))
 
     def real_levels(self, inst, p, px):
         """PRICE_OFF LIVE: the signal's stop / take-profit recomputed from the REAL market (never the paper's or the demo's
@@ -1554,6 +1566,10 @@ def main():
         print(f'dry-run：{args.action} 只做预演，不保存状态、不发送订单。')
     mirror = Mirror(OKX(*creds, mode=mode, dry_run=forced_dry or dry), json.loads(json.dumps(state)) if dry else state, paper,
                     datetime.now(timezone.utc), dry, adopt=adopt_config())
+    if os.environ.get('OKX_AI_GATE', '').strip() == '1':
+        from ai_supervisor import EntryGate        # AI ENTRY GATE: every new entry needs DeepSeek's approval
+        mirror.ai_gate = EntryGate.from_env(out / 'ai_supervisor')
+        print(mirror.ai_gate.describe())
     if applied.get('mode') == 'evolved' and not live:
         mirror.live = real_price      # live trades the real market already: nothing to compare against
     if applied.get('mode') == 'evolved' and live:
@@ -1596,6 +1612,11 @@ def main():
                     state['largest_close'] = dict(ts=a['ts'], inst=a['inst'], pnl=a['pnl'])
             summary['largest_close'] = state.get('largest_close')
             atomic_json(state_path, state)  # keep looked-up close results so each is fetched once
+            if live:                                  # AI SUPERVISOR status (whitelisted; none when the supervisor never ran)
+                from ai_supervisor import public_status
+                ai = public_status(out / 'ai_supervisor')
+                if ai:
+                    summary['ai_supervisor'] = ai
             summary['execution_test_trades'] = tests_closed
             summary['closed_trades'] += tests_closed
             atomic_json(out / 'summary.json', summary)
