@@ -261,6 +261,66 @@ class Whitelist(Base):
         self.assertTrue(ai.fresh_view(self.live, fallback, NOW)['grok']['ok'])
 
 
+class GrokDeliveries(Base):
+    """Delivery log: --kind / --delivered-at / --mood, bounded history, evolution review, public whitelist."""
+
+    def set(self, summary, at, kind=None, mood=None, now=NOW):
+        return gs.set_status(self.data, summary, True, now=now, kind=kind, mood=mood,
+                             delivered_at=ai.parse_ts(at) if at else None)
+
+    def test_history_newest_first_dedup_and_bounded(self):
+        self.set('最新新闻情绪：偏空（ETH 24h -6.7%）', '2026-12-14T09:32:00+07:00', 'news', 'bearish')
+        self.set('日亏硬停 20% → 25%', '2026-12-14T09:41:00Z', 'evolution', 'info')
+        self.set('日亏硬停 20% → 25%', '2026-12-14T09:41:00Z', 'evolution', 'info')       # same delivery again: once
+        doc = json.loads((self.live / 'grok_status.json').read_text())
+        self.assertEqual([r['kind'] for r in doc['history']], ['evolution', 'news'])
+        self.assertEqual(doc['history'][1]['delivered_at'], '2026-12-14T02:32:00Z')        # +07:00 stored as UTC
+        self.assertEqual((doc['kind'], doc['last_delivery_at']), ('evolution', '2026-12-14T09:41:00Z'))
+        for i in range(30):
+            self.set(f'复核 {i}', f'2026-12-14T08:{i:02d}:00Z', 'signal_review')
+        doc = json.loads((self.live / 'grok_status.json').read_text())
+        self.assertEqual(len(doc['history']), ai.GROK_HISTORY_MAX)
+        self.assertEqual(doc['history'][0]['kind'], 'evolution')                           # an older backfill does not jump ahead
+
+    def test_future_and_bad_kind_rejected(self):
+        with self.assertRaises(SystemExit):
+            self.set('x', '2026-12-14T11:00:00Z')
+        with self.assertRaises(SystemExit):
+            self.set('x', None, kind='gossip')
+        with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()), mock.patch('sys.stderr', io.StringIO()):
+            gs.main(['--data', str(self.data), 'set', '--summary', 'x', '--web-ok', '1', '--delivered-at', 'yesterday'])
+
+    def test_old_file_without_history_still_works(self):
+        self.grok()
+        v = ai.grok_view(json.loads((self.live / 'grok_status.json').read_text()), NOW)
+        self.assertTrue(v['ok'])
+        self.assertEqual(v['summary'], '最新新闻情绪：中性')
+        self.assertNotIn('history', v)
+
+    def test_public_view_whitelists_history_and_evolution(self):
+        self.set('最新新闻情绪：偏空 ' + DS_KEY, '2026-12-14T09:32:00Z', 'news', 'bearish')
+        self.set('开仓延迟实测：中位 3.7 秒', '2026-12-14T09:41:00Z', 'latency', 'info')
+        raw = json.loads((self.live / 'grok_status.json').read_text())
+        raw['history'].append(dict(id='zz', kind='news', delivered_at='2026-12-14T01:00:00Z', summary='bad id'))
+        raw['history'].append(dict(id='abcdef123456', kind='hack', delivered_at='2026-12-14T01:00:00Z', summary='ok', mood='evil', x=1))
+        (self.live / 'grok_status.json').write_text(json.dumps(raw, ensure_ascii=False))
+        (self.live / 'strategy_evolution.json').write_text(json.dumps(dict(
+            last_reviewed=dict(at='2026-12-14T09:33:38Z', by='grok', summary='初始化：日亏 20% 硬停'),
+            proposals=[dict(id=1, status='pending'), dict(id=2, status='rejected')], current_params={'secret': 'x'})))
+        v = ai.fresh_view(self.live, now=NOW)['grok']
+        self.assertTrue(v['ok'])
+        self.assertEqual((v['kind'], v['mood']), ('latency', 'info'))
+        self.assertEqual(len(v['history']), 3)
+        self.assertEqual(v['history'][-1], dict(id='abcdef123456', kind='other', delivered_at='2026-12-14T01:00:00Z', summary='ok'))
+        self.assertEqual(v['evolution'], dict(last_reviewed_at='2026-12-14T09:33:38Z', last_reviewed_by='grok',
+                                              last_reviewed_summary='初始化：日亏 20% 硬停', pending_proposals=1))
+        text = json.dumps(v, ensure_ascii=False)
+        self.assertNotIn(DS_KEY, text)
+        self.assertEqual(ls.secret_problems(text), [])
+        doc = ai.refresh(self.data, self.env, NOW, fake_http(), ticking())
+        self.assertEqual(ai.public_view(doc)['grok']['evolution']['pending_proposals'], 1)
+
+
 class GrokCli(Base):
     def run_cli(self, *argv):
         out = io.StringIO()
@@ -273,7 +333,8 @@ class GrokCli(Base):
         self.assertEqual(code, 0)
         path = self.live / 'grok_status.json'
         doc = json.loads(path.read_text())
-        self.assertEqual(set(doc), {'last_delivery_at', 'summary', 'web_ok', 'checked_at'})
+        self.assertEqual(set(doc), {'last_delivery_at', 'summary', 'web_ok', 'checked_at', 'kind', 'mood', 'history'})
+        self.assertEqual((doc['kind'], doc['mood'], len(doc['history'])), ('other', None, 1))
         self.assertTrue(doc['web_ok'])
         self.assertTrue(ls.STAMP_RE.match(doc['last_delivery_at']))
         self.assertNotIn('\x07', doc['summary']); self.assertNotIn('\n', doc['summary'])

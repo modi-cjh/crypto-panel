@@ -391,3 +391,20 @@ html,body{font-variant-numeric:tabular-nums}
 .ai-node-meta{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .ai-wait{margin:0;font-size:13px}
 @media(max-width:760px){.ai-status{padding:0 15px 14px}.ai-nodes{grid-template-columns:1fr;gap:10px}.ai-node{padding:11px 12px}}
+
+/* Grok agent on the MODI mascot: status chip under the robot + "Grok" drawer tab (2026-12-15) */
+.companion-grok{position:absolute;left:50%;top:-9px;transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1;padding:3px 7px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--muted);box-shadow:var(--shadow);pointer-events:none}
+.companion-grok[data-state=ok]{color:#0a8f4e;border-color:#0a8f4e55}.companion-grok[data-state=bad]{color:#d23c3c;border-color:#d23c3c55}
+#mascot.docked .companion-grok{display:none}
+.companion-grok-head{margin:0 0 8px;font-size:13px;line-height:1.5}.companion-grok-head b{display:block;font-size:14px}
+.companion-grok-state{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12px}
+.companion-grok-state i{width:9px;height:9px;border-radius:50%;background:#d23c3c;flex:none}.companion-grok-state[data-state=ok] i{background:#0a8f4e}
+.companion-grok-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.companion-grok-list li{padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.companion-grok-list li div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.companion-grok-list time{color:var(--muted);font-variant-numeric:tabular-nums}
+.companion-grok-list span{padding:1px 6px;border-radius:99px;background:#8881;font-size:11px}
+.companion-grok-list li[data-mood=bearish] span,.companion-grok-list li[data-mood=warning] span{color:#d23c3c}
+.companion-grok-list li[data-mood=bullish] span{color:#0a8f4e}
+.companion-grok-list p{margin:4px 0 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#mascot.docked.grok-peek .companion-bot{transform:none}#mascot.docked.grok-peek .companion-bubble,#mascot.docked.grok-peek .companion-grok{display:block}

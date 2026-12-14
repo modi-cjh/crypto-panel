@@ -3,10 +3,10 @@
 // OKX public endpoints (www.okx.com, then aws.okx.com), with the server's cached tickers / candles as the last fallback. While the server's push
 // (/stream, SSE) is up, position marks arrive about once a second and PnL / equity tick live; when it drops, the 60-second polling carries on.
 import { coinIcon } from './coins.mjs';
-import { Mascot } from './mascot.mjs';
+import { Mascot } from './mascot.mjs?v=20261215-grok';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills, liveFeed, liveMascotState,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiStatusMarkup, px as livePx } from './live.mjs?v=20261214-ai';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiStatusMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-grok';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { workState, pnlMood, tradeBurst, positionReport, pnlComment } from './robot-work.mjs';
@@ -20,7 +20,7 @@ import { GeneFx } from './evolve-fx.mjs';
 
 const $ = id => document.getElementById(id);
 configureMotion();
-const mascot = new Mascot($('mascot'), $('mascot-drawer'), { tabs: ['status', 'feed'] });
+const mascot = new Mascot($('mascot'), $('mascot-drawer'), { tabs: ['grok', 'status', 'feed'] });
 const BUILD = '2026-11-16 · OKX 实盘看板 · 服务器推送', diagLog = [];
 const diagNote = text => { if (diagLog.length && diagLog.at(-1).endsWith(' ' + text)) return; diagLog.push(`${new Date().toISOString().slice(11, 19)}Z ${text}`); diagLog.splice(0, diagLog.length - 12); };
 addEventListener('error', e => diagNote(`脚本错误：${e.message || e.type}${e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''}`));
@@ -350,11 +350,24 @@ function renderStatusPill() {
 
 // ---- companion ----
 const pnlMemo = { upl: null, at: 0 };
+// Grok agent on the mascot: status chip + "Grok" drawer tab from the same ai_status as the AI 节点状态 panel; each new
+// delivery is spoken once (seen id in localStorage). Fill bursts / PnL lines keep their own path and still show.
+const GROK_SEEN = 'modi-grok-seen';
+function updateGrok() {
+  const info = grokMascot(live);
+  mascot.setGrok(info);
+  let seen = null; try { seen = localStorage.getItem(GROK_SEEN); } catch {}
+  const next = grokToAnnounce(info, seen);
+  if (!next) return;
+  try { localStorage.setItem(GROK_SEEN, next.id); } catch {}
+  mascot.announceGrok(next, 8000);
+}
 function updateCompanion(v = liveView(live, marks)) {
   const positions = v ? v.positions.map(p => ({ inst: p.inst, side: p.side, upl: p.upl, ours: p.ours })) : [];
   mascot.update(null, null, { route, coin, paused: Boolean(live?.paused), simState: liveMascotState(live, fills), simFeed: liveFeed(fills),
     live: v ? { equity: v.equity, day: v.day, dayPct: v.dayPct, positions: positions.length, available: v.available } : null,
     report: positionReport(positions) });
+  updateGrok();
   if (!v) return;
   const work = workState({ positions, equity: v.equity, paused: Boolean(live.paused), halted: Boolean(live.halted), offline: liveFreshness(live).stale });
   mascot.setWork(work, pnlMood(work.upl, v.equity));

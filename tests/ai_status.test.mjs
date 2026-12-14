@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiNodes, aiStatusMarkup } from '../assets/live.mjs';
+import { grokDeliveries, grokMascot, grokToAnnounce } from '../assets/live.mjs';
+import { grokTabMarkup } from '../assets/mascot.mjs';
 
 const NOW = Date.parse('2026-12-14T10:00:00Z');
 const snap = (ai) => ({ trading_mode: 'live', updated_at: '2026-12-14T09:59:00Z', equity: 100, positions: [], ai_status: ai });
@@ -70,4 +72,62 @@ test('text from the data files is escaped', () => {
   assert.ok(!html.includes('<img'));
   assert.match(html, /&lt;img/);
   assert.match(html, /&quot;&amp;&#39;/);
+});
+
+
+const withHistory = () => { const a = good(); a.grok = { ...a.grok, last_delivery_at: '2026-12-14T09:41:00Z', kind: 'latency', mood: 'info', id: 'c3c3c3c3c3c3',
+  summary: '开仓延迟实测：中位 3.7 秒', evolution: { last_reviewed_at: '2026-12-14T09:33:38Z', last_reviewed_by: 'grok', pending_proposals: 0 },
+  history: [
+    { id: 'a1a1a1a1a1a1', kind: 'news', delivered_at: '2026-12-14T09:32:00Z', summary: '最新新闻情绪：偏空（ETH 24h -6.7%）', mood: 'bearish' },
+    { id: 'c3c3c3c3c3c3', kind: 'latency', delivered_at: '2026-12-14T09:41:00Z', summary: '开仓延迟实测：中位 3.7 秒', mood: 'info' },
+    { id: 'bad', kind: 'news', delivered_at: 'nope', summary: 'x' },
+  ] }; return a; };
+
+test('Grok node reads as the connected agent with its latest delivery, type and UTC+7 time', () => {
+  const [ds, g] = aiNodes(snap(withHistory()), NOW);
+  assert.equal(ds.role, '快速开仓审批节点 · OpenRouter');
+  assert.equal(g.name, 'Grok 智能体 · 已接入');
+  assert.match(g.role, /新闻情绪分析 · 信号复核 · 策略进化复盘 \/ 提案/);
+  assert.equal(g.line, '开仓延迟实测 · 16:41：开仓延迟实测：中位 3.7 秒');
+  assert.ok(g.ok);
+  assert.ok(g.meta.includes('心跳 = 实际分析交付'));
+  assert.ok(g.meta.some(m => /策略进化复盘 .*16:33 · 待定提案 0/.test(m)));
+  const html = aiStatusMarkup(snap(withHistory()), NOW);
+  assert.match(html, /Grok 智能体 · 已接入/);
+  assert.equal((html.match(/data-state="ok"/g) || []).length, 2);
+});
+
+test('deliveries newest first, invalid rows dropped; old snapshots fall back to the single summary', () => {
+  assert.deepEqual(grokDeliveries(snap(withHistory())).map(d => d.id), ['c3c3c3c3c3c3', 'a1a1a1a1a1a1']);
+  const old = grokDeliveries(snap(good()));
+  assert.equal(old.length, 1);
+  assert.equal(old[0].summary, '最新新闻情绪：中性');
+});
+
+test('mascot: chip shows Grok status + last delivery time, bubble shows each delivery once with a mood face', () => {
+  const info = grokMascot(snap(withHistory()), NOW);
+  assert.equal(info.chip.text, 'Grok ● 16:41');
+  assert.ok(info.chip.ok);
+  assert.match(info.chip.title, /最近交付 16:41（UTC\+7）/);
+  assert.equal(info.latest.text, 'Grok · 开仓延迟实测 · 16:41：开仓延迟实测：中位 3.7 秒');
+  assert.equal(info.latest.mood, 'report');
+  assert.equal(grokToAnnounce(info, null).id, 'c3c3c3c3c3c3');
+  assert.equal(grokToAnnounce(info, 'c3c3c3c3c3c3'), null);               // already seen: not repeated on refresh
+  const bear = withHistory(); bear.grok.history = bear.grok.history.slice(0, 1);
+  assert.equal(grokMascot(snap(bear), NOW).latest.mood, 'worried');      // bearish news → worried face
+  const stale = grokMascot(snap(withHistory()), NOW + 25 * 3600000);
+  assert.equal(stale.chip.text, 'Grok ○ 16:41');
+  assert.equal(stale.ok, false);
+  assert.equal(grokMascot(snap(undefined), NOW), null);
+});
+
+test('mascot Grok tab lists recent outputs readable, newest first, escaped', () => {
+  const a = withHistory(); a.grok.history.push({ id: 'd4d4d4d4d4d4', kind: 'evolution', delivered_at: '2026-12-14T09:00:00Z', summary: '<b>日亏硬停 20% → 25%</b>' });
+  const html = grokTabMarkup(grokMascot(snap(a), NOW));
+  assert.match(html, /Grok 智能体 · 已接入/);
+  const order = [...html.matchAll(/data-kind="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(order, ['latency', 'news', 'evolution']);
+  assert.match(html, /开仓延迟实测/); assert.match(html, /偏空/); assert.match(html, /12\/14 16:41|12-14 16:41|16:41/);
+  assert.match(html, /&lt;b&gt;日亏硬停/);
+  assert.match(grokTabMarkup(null), /等待 Grok 交付数据/);
 });
