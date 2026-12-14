@@ -805,6 +805,12 @@
 - 为什么：用户 2026-12-15 要求日亏 20% 硬停、开几单 / 杠杆 / 每单占比交给 DeepSeek V4 Flash（20% 硬停不可被覆盖），并要求每天的策略进化记录供复盘与提建议。代码由助手直接编写（用户要求不用 Claude Code）。
 - 测试：新增 `tests/test_daily_stop_sizing.py` 15 项（20% 线 略低 / 正好 / 略高、`run()` 19.99% 不停 20% 停、全批准的假 AI 也在 `open()` 被挡、越界数字夹紧并写入下单、小占比下单更小、坏 JSON / 缺尺寸 / 非数字 不开、order_count 1 / 0、距硬停剩余限制风险、提示词含格式；进化日志 记录 / 跨日 / 建议不自动应用 / CLI / 不写密钥 / 0600 / 损坏不覆盖）；`test_okx_demo_trader` / `test_okx_live_mode` 的 25% 断言改为 20%，`test_ai_supervisor` 的批准答案带 sizing。
 
+### 实盘日亏硬停由 20% 改回 25%（2026-12-15，仅向后生效）
+
+- 做了什么：`okx_demo_trader.HARD_DAILY_STOP` / `EVOLVED_DAILY_HALT` 与 `ai_supervisor.HARD_DAILY_STOP` 由 .20 改为 .25（权益 ≤ 当日开盘 × 0.75）；`open()` 下单前复查与 AI 审批里的日志代码由 `daily_stop_20` 改为中性的 `daily_hard_stop`（带 `limit`）；AI 提示词与 `limits.daily_stop_pct`（25）、距硬停剩余 `room_to_daily_stop_usdt` 随常量走；看板停手说明、live_alert、监督员 15% 预警文字、README / AGENTS / deploy / 监督员方案文档改为 25%。监督员 `day_loss_15` 预警保持 15%（离 25% 硬停 10 个百分点，仍是合理的提前量）。`tools/strategy_evolution.py`：`daily_stop_rule` 从常量生成，日亏硬停记录带 `limit`，新增只追加的 `changes[]` 与 CLI `note`（记录参数变更）、`refresh-params`（只更新 `current_params`），`days[]` 历史不改写。
+- 为什么：用户 2026-12-15 06:35（UTC+7）语音要求实盘日亏硬停改回 25%，只对以后生效。代码由助手直接编写（用户要求不用 Claude Code）。
+- 测试：`tests/test_daily_stop_sizing.py` 边界改为 24.999% 不停 / 25% 停 / 20% 不再停，新增 变更记录 + 只刷新参数不动 `days[]`、硬停记录 `limit` 两项（共 17 项）；`test_okx_demo_trader` / `test_okx_live_mode` / `okx.test.mjs` 断言改回 25%。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |

@@ -66,12 +66,13 @@ from execution import Series, target_rr, take_profit  # noqa: E402
 BASE = 'https://www.okx.com'
 INSTRUMENTS = ['BTC-USDT-SWAP', 'ETH-USDT-SWAP', 'SOL-USDT-SWAP', 'XRP-USDT-SWAP', 'DOGE-USDT-SWAP']
 RISK, MAX_LEVERAGE, DAILY_HALT = .01, 10, .10   # legacy volume-test profiles: 1 % risk, 10× cap; daily halt 10 %
-# HARD DAILY STOP (2026-12-15, user: 日亏 20% 硬停): when today's (UTC+7) equity is at or below day_start × 0.80 no new
+# HARD DAILY STOP (2026-12-15, user: 日亏硬停; 20 % in PR #126, back to 25 % the same day at the user's request): when
+# today's (UTC+7) equity is at or below day_start × (1 − HARD_DAILY_STOP) = × 0.75 no new
 # order is sent for the rest of the day. Checked in run() (closes the program's own positions, as the 25 % halt did; manual
 # / adopted ones are left alone) and again in open() right before any order, after the AI gate / DeepSeek sizing, so
-# nothing the model returns can get past it. Paper / evolution (execution.ACCOUNT_RULES['daily_halt']) stays 25 %.
-HARD_DAILY_STOP = .20
-EVOLVED_DAILY_HALT = HARD_DAILY_STOP             # following the evolution champions: 20 % (2026-12-15; 25 % since 2026-11-15, 10 % before)
+# nothing the model returns can get past it. Paper / evolution (execution.ACCOUNT_RULES['daily_halt']) is 25 % as well.
+HARD_DAILY_STOP = .25
+EVOLVED_DAILY_HALT = HARD_DAILY_STOP             # following the evolution champions: 25 % (since 2026-11-15; 20 % for a few hours on 2026-12-15; 10 % before)
 RISK_RANGE = (.05, .10)   # evolved mode: each order risks its strategy's own risk gene, kept inside this range; missing p['risk'] defaults to 5 %
 MAX_TRADE_RISK = .10      # 2026-11-20: lowered from .20 (PR #106 had raised it from .10); paper/evolution execution.MAX_TRADE_RISK is .10 as well (synced)
 EVOLVED_MAX_LEVERAGE = GENE_MAX_LEVERAGE   # 20×, same cap as the evolve leverage gene
@@ -820,7 +821,7 @@ class Mirror:
             return self.log('skip', inst, reason='same_side_risk')
         contracts = quantize(risk / (px * dist) / sp['ctVal'], sp['lotSz']) if sized is None else sized[0]
         if gate is not None:                   # AI ENTRY GATE: loss at the stop ≤ min(DeepSeek ratio, gate risk) × factor × equity,
-            # and the round's new stop-losses together ≤ the room left to the 20 % daily stop (only ever smaller)
+            # and the round's new stop-losses together ≤ the room left to the hard daily stop (25 %) (only ever smaller)
             day_start = self.s.get('day_start')
             room = None
             if day_start:
@@ -904,9 +905,9 @@ class Mirror:
         allowed, why = cross_open_allowed(self.equity - upnl, book, inst, new_p, prices, fixed=unmanaged)
         if not allowed:
             return self.log('skip', inst, reason=why or 'stop_before_liquidation', leverage=lever, stop_frac=round(dist, 6))
-        # HARD DAILY STOP, last check before anything is sent (after the AI gate / sizing): today's loss ≥ 20 % = no new order.
+        # HARD DAILY STOP, last check before anything is sent (after the AI gate / sizing): today's loss ≥ HARD_DAILY_STOP (25 %) = no new order.
         if self.s.get('halted') or daily_stop_hit(self.equity, self.s.get('day_start')):
-            return self.log('skip', inst, reason='daily_stop_20', equity=self.equity, day_start=self.s.get('day_start'))
+            return self.log('skip', inst, reason='daily_hard_stop', limit=HARD_DAILY_STOP, equity=self.equity, day_start=self.s.get('day_start'))
         pos_side = ('long' if side == 1 else 'short') if self.hedged else None
         lev_body = dict(instId=inst, lever=str(lever), mgnMode=MARGIN_MODE, **({'posSide': pos_side} if pos_side and MARGIN_MODE == 'isolated' else {}))
         r = self.post('/api/v5/account/set-leverage', lev_body)
