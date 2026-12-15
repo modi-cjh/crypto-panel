@@ -1,5 +1,12 @@
 ## 未发布
 
+### 高收益改造 / High-yield rules（2026-12-15，UG-115，用户语音批准）
+
+- `tools/okx_demo_trader.py`：BTC 168h 趋势改为 `BTC_TREND_MODE='halve'`（逆势 / 未知不再拦截，单笔目标风险减半；`'block'` 保留作回滚）；交易程序单笔亏损上限 `TRADER_MAX_LOSS_FRAC` 0.02 → 0.04（用户要求）；单笔目标风险明确为权益 2%（`TARGET_RISK_FRAC`，按止损距离计算，取代风险基因 / 主流币加倍 / 按保证金计算）；新增本币已收盘 4H 入场条件（多 RSI(14) < 30 且收盘 > 前 3 根最高价，空镜像 RSI > 70 且收盘 < 前 3 根最低价）；止损改为最近 12 根 4H 波段低 / 高点 ∓ 0.2%，取代 ATR 止损；UG-115 开的仓后续不被纸面 ATR 止损 / 纸面 tp 拉回，跟踪止损 R 用波段距离。
+- `tools/ai_supervisor.py`：AI 审批单笔上限默认 0.02 → 0.04（服务器 ai-supervisor.env 同步）。
+- 25% 日亏硬停、AI 审批、实时盯盘、15 分钟扫描、手动仓位不变。详见 `docs/ug115-high-yield.md`（参数、风险、回滚）。
+- 测试：新增 `tests/test_ug115_high_yield.py`；`tests/test_ug111_entry_filter.py` 改为验证 UG-111 回滚模式；旧套件经 `tests/ug111_legacy.py` 关闭 UG-115 规则后照旧验证原公式。
+
 ### 只顺 BTC 趋势开新仓 + 交易程序 2% 单笔亏损上限 / BTC trend entry filter + 2 % trader loss cap（2026-12-15，UG-111）
 
 - 实盘 30 天程序自己的 23 笔：合计 -10.90U、每笔 -0.47U。亏损原因：仓位过大 3 笔 -27.21U、信号差 5 笔 -5.54U、入场晚 1 笔 -0.09U、新闻冲击 0、尘埃单 2 笔；逆 BTC 趋势的 4 笔多单全亏（-16.23U）。详见 `docs/ug111-entry-filter.md`。
