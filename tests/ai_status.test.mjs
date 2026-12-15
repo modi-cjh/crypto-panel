@@ -2,6 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiNodes, aiStatusMarkup } from '../assets/live.mjs';
+import { grokDeliveries, grokMascot, grokToAnnounce } from '../assets/live.mjs';
+import { grokDrawerMarkup, DRAWER_SECTIONS, addPin, removePin, movePin, pinTextFor } from '../assets/mascot.mjs';
+import { readFileSync } from 'node:fs';
 
 const NOW = Date.parse('2026-12-14T10:00:00Z');
 const snap = (ai) => ({ trading_mode: 'live', updated_at: '2026-12-14T09:59:00Z', equity: 100, positions: [], ai_status: ai });
@@ -70,4 +73,133 @@ test('text from the data files is escaped', () => {
   assert.ok(!html.includes('<img'));
   assert.match(html, /&lt;img/);
   assert.match(html, /&quot;&amp;&#39;/);
+});
+
+
+const withHistory = () => { const a = good(); a.grok = { ...a.grok, last_delivery_at: '2026-12-14T09:41:00Z', kind: 'latency', mood: 'info', id: 'c3c3c3c3c3c3',
+  summary: '开仓延迟实测：中位 3.7 秒', evolution: { last_reviewed_at: '2026-12-14T09:33:38Z', last_reviewed_by: 'grok', pending_proposals: 0 },
+  history: [
+    { id: 'a1a1a1a1a1a1', kind: 'news', delivered_at: '2026-12-14T09:32:00Z', summary: '最新新闻情绪：偏空（ETH 24h -6.7%）', mood: 'bearish' },
+    { id: 'c3c3c3c3c3c3', kind: 'latency', delivered_at: '2026-12-14T09:41:00Z', summary: '开仓延迟实测：中位 3.7 秒', mood: 'info' },
+    { id: 'bad', kind: 'news', delivered_at: 'nope', summary: 'x' },
+  ] }; return a; };
+
+test('Grok node reads as the connected agent with its latest delivery, type and UTC+7 time', () => {
+  const [ds, g] = aiNodes(snap(withHistory()), NOW);
+  assert.equal(ds.role, '快速开仓审批节点 · OpenRouter');
+  assert.equal(g.name, 'Grok 智能体 · 已接入');
+  assert.match(g.role, /新闻情绪分析 · 信号复核 · 策略进化复盘 \/ 提案/);
+  assert.equal(g.line, '开仓延迟实测 · 16:41：开仓延迟实测：中位 3.7 秒');
+  assert.ok(g.ok);
+  assert.ok(g.meta.includes('心跳 = 实际分析交付'));
+  assert.ok(g.meta.some(m => /策略进化复盘 .*16:33 · 待定提案 0/.test(m)));
+  const html = aiStatusMarkup(snap(withHistory()), NOW);
+  assert.match(html, /Grok 智能体 · 已接入/);
+  assert.equal((html.match(/data-state="ok"/g) || []).length, 2);
+});
+
+test('deliveries newest first, invalid rows dropped; old snapshots fall back to the single summary', () => {
+  assert.deepEqual(grokDeliveries(snap(withHistory())).map(d => d.id), ['c3c3c3c3c3c3', 'a1a1a1a1a1a1']);
+  const old = grokDeliveries(snap(good()));
+  assert.equal(old.length, 1);
+  assert.equal(old[0].summary, '最新新闻情绪：中性');
+});
+
+test('mascot: chip shows Grok status + last delivery time, bubble shows each delivery once with a mood face', () => {
+  const info = grokMascot(snap(withHistory()), NOW);
+  assert.equal(info.chip.text, 'Grok ● 16:41');
+  assert.ok(info.chip.ok);
+  assert.match(info.chip.title, /最近交付 16:41（UTC\+7）/);
+  assert.equal(info.latest.text, 'Grok · 开仓延迟实测 · 16:41：开仓延迟实测：中位 3.7 秒');
+  assert.equal(info.latest.mood, 'report');
+  assert.equal(grokToAnnounce(info, null).id, 'c3c3c3c3c3c3');
+  assert.equal(grokToAnnounce(info, 'c3c3c3c3c3c3'), null);               // already seen: not repeated on refresh
+  const bear = withHistory(); bear.grok.history = bear.grok.history.slice(0, 1);
+  assert.equal(grokMascot(snap(bear), NOW).latest.mood, 'worried');      // bearish news → worried face
+  const stale = grokMascot(snap(withHistory()), NOW + 25 * 3600000);
+  assert.equal(stale.chip.text, 'Grok ○ 16:41');
+  assert.equal(stale.ok, false);
+  assert.equal(grokMascot(snap(undefined), NOW), null);
+});
+
+test('mascot drawer has exactly four Grok sections and no trade / P&L content', () => {
+  const a = withHistory();
+  a.grok.history[0].points = ['ETH 24h -6.7%', '多单爆仓为主'];
+  a.grok.pins = [{ id: 'e5e5e5e5e5e5', at: '2026-12-14T09:45:00Z', note: '盯 ETH 支撑' }, { id: 'f6f6f6f6f6f6', at: '2026-12-14T09:46:00Z', ref: 'a1a1a1a1a1a1' }];
+  const info = grokMascot(snap(a), NOW);
+  const html = grokDrawerMarkup(info, [], NOW);
+  assert.deepEqual([...html.matchAll(/<section class="grok-card" data-section="(\w+)"/g)].map(m => m[1]), DRAWER_SECTIONS);
+  assert.deepEqual(DRAWER_SECTIONS, ['news', 'web', 'heartbeat', 'pins']);
+  for (const h of ['今日新闻摘要', '联网分析', '心跳检查', '我的置顶']) assert.match(html, new RegExp('<h3[^>]*>' + h + '</h3>'));
+  assert.doesNotMatch(html, /权益|盈亏|持仓|USDT|成交|浮盈|浮亏|companion-tab|role="tab"/);
+  // 1 news: today's latest news delivery with sentiment, time and key points
+  const news = html.split('data-section="news"')[1].split('</section>')[0];
+  assert.match(news, /最新新闻情绪：偏空/); assert.match(news, /偏空/); assert.match(news, /16:32/); assert.match(news, /<li>多单爆仓为主<\/li>/);
+  // 2 web analysis: recent deliveries newest first, each pinnable
+  const web = html.split('data-section="web"')[1].split('</section>')[0];
+  assert.deepEqual([...web.matchAll(/data-kind="(\w+)"/g)].map(m => m[1]), ['latency', 'news']);
+  assert.match(web, /data-pin="d:c3c3c3c3c3c3"/);
+  // 3 heartbeat: Grok status, delivery / heartbeat time, web_ok, staleness, one DeepSeek line
+  const beat = html.split('data-section="heartbeat"')[1].split('</section>')[0];
+  assert.match(beat, /data-state="ok"/); assert.match(beat, /最近交付 12\/14 16:41|最近交付 12-14 16:41/); assert.match(beat, /联网 正常/);
+  assert.match(beat, /24 小时内有交付/); assert.match(beat, /DeepSeek 快速开仓审批：正常/);
+  assert.equal((beat.match(/DeepSeek/g) || []).length, 1);
+  // 4 pins: Grok's server pins (note + resolved delivery) and a note form
+  const pins = html.split('data-section="pins"')[1].split('</section>')[0];
+  assert.equal((pins.match(/Grok 置顶/g) || []).length, 2);
+  assert.match(pins, /盯 ETH 支撑/); assert.match(pins, /新闻情绪 · 16:32：最新新闻情绪：偏空/);
+  assert.match(pins, /<form class="grok-note"/);
+});
+
+test('drawer empty states use only real data', () => {
+  const html = grokDrawerMarkup(null, [], NOW);
+  for (const t of ['暂无今日新闻摘要', '暂无联网分析交付', '暂无 Grok 心跳数据', '还没有置顶']) assert.match(html, new RegExp(t));
+  const old = withHistory();                                         // news exists but is from yesterday (UTC+7)
+  old.grok.history[0].delivered_at = '2026-12-13T09:32:00Z';
+  const h2 = grokDrawerMarkup(grokMascot(snap(old), NOW), [], NOW);
+  assert.match(h2, /暂无今日新闻摘要（上一次：12\/13 16:32|暂无今日新闻摘要（上一次：12-13 16:32/);
+  const red = grokMascot(snap(withHistory()), NOW + 25 * 3600000);
+  const h3 = grokDrawerMarkup(red, [], NOW + 25 * 3600000);
+  assert.match(h3, /grok-beat" data-state="bad"/); assert.match(h3, /超过 24 小时未交付（变红）/);
+});
+
+test('我的置顶: add (no duplicates), remove, reorder up / down, pin text kept from the item', () => {
+  const info = grokMascot(snap(withHistory()), NOW);
+  let pins = [];
+  pins = addPin(pins, { id: 'd:c3c3c3c3c3c3', text: pinTextFor(info, 'd:c3c3c3c3c3c3') }, 1);
+  pins = addPin(pins, { id: 'card:heartbeat', text: pinTextFor(info, 'card:heartbeat') }, 2);
+  pins = addPin(pins, { id: 'note:1', text: '看 BTC 资金费率', note: true }, 3);
+  pins = addPin(pins, { id: 'note:1', text: 'dup', note: true }, 4);
+  assert.deepEqual(pins.map(p => p.id), ['note:1', 'card:heartbeat', 'd:c3c3c3c3c3c3']);
+  assert.match(pins[2].text, /开仓延迟实测 · 12\/14 16:41|开仓延迟实测 · 12-14 16:41/);
+  assert.match(pins[1].text, /Grok 心跳 正常/);
+  assert.equal(pinTextFor(info, 'd:nope'), null);
+  pins = movePin(pins, 'd:c3c3c3c3c3c3', -1);
+  assert.deepEqual(pins.map(p => p.id), ['note:1', 'd:c3c3c3c3c3c3', 'card:heartbeat']);
+  assert.equal(movePin(pins, 'note:1', -1), pins);                    // already first
+  const html = grokDrawerMarkup(info, pins, NOW);
+  assert.match(html, /data-up="note:1" aria-label="上移" disabled/);
+  assert.match(html, /data-down="card:heartbeat" aria-label="下移" disabled/);
+  assert.match(html, /📝 看 BTC 资金费率/);
+  pins = removePin(pins, 'note:1');
+  assert.deepEqual(pins.map(p => p.id), ['d:c3c3c3c3c3c3', 'card:heartbeat']);
+});
+
+test('mascot mood comes only from Grok: delivery sentiment, offline when the heartbeat is red', () => {
+  const bear = withHistory(); bear.grok.history = bear.grok.history.slice(0, 1);
+  assert.equal(grokMascot(snap(bear), NOW).face.state, 'worried');
+  assert.equal(grokMascot(snap(withHistory()), NOW).face.state, 'report');
+  const red = grokMascot(snap(withHistory()), NOW + 25 * 3600000);
+  assert.equal(red.face.state, 'offline'); assert.match(red.face.message, /Grok 心跳异常/);
+});
+
+test('app wiring: no trade or P&L calls into the mascot; drawer is labelled as Grok', () => {
+  const app = readFileSync(new URL('../assets/app.mjs', import.meta.url), 'utf8');
+  for (const bad of ['mascot.burst', 'mascot.setWork', 'mascot.update(', 'mascot.setPipInfo', 'pnlComment', 'pnlMood', 'workState('])
+    assert.ok(!app.includes(bad), bad);
+  assert.match(app, /const notify = line => \{ toast\(line\.text\); \}/);
+  assert.match(app, /mascot\.setGrok\(/); assert.match(app, /mascot\.announceGrok\(/);
+  const m = readFileSync(new URL('../assets/mascot.mjs', import.meta.url), 'utf8');
+  assert.match(m, /MODI 团队伙伴 · Grok/);
+  assert.doesNotMatch(m, /companion-tab|renderStatus|renderFeed|burst\(/);
 });

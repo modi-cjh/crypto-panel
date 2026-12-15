@@ -228,19 +228,86 @@ def deepseek_status(data_dir, env=None, http=http_get, clock=time.monotonic):
 
 
 # ---- node 2: Grok heartbeat -------------------------------------------------------------------------------------------
-def grok_view(doc, now):
+# The Grok agent is the live intelligence (news sentiment, signal review, strategy-evolution review / proposals). It has
+# no API, so every real analysis delivery is recorded with tools/grok_status.py: the heartbeat IS the delivery log.
+GROK_KINDS = {'news': '新闻情绪', 'web': '联网分析', 'signal_review': '信号复核', 'evolution': '策略进化', 'latency': '开仓延迟实测', 'other': '其他'}
+GROK_MOODS = ('bearish', 'bullish', 'neutral', 'warning', 'info')
+POINTS_MAX, POINT_MAX = 5, 80     # key points per delivery (daily news summary)
+PINS_MAX = 10                    # server-side pins (grok_status.py pin)
+GROK_HISTORY_MAX = 20            # kept in grok_status.json
+GROK_HISTORY_PUBLIC = 10         # shown on the dashboard (Grok drawer tab)
+EVOLUTION_FILE = 'strategy_evolution.json'
+ID_RE = re.compile(r'^[a-f0-9]{6,16}$')
+
+
+def delivery_row(r):
+    """One whitelisted history entry {id, kind, delivered_at, summary, mood}, or None."""
+    if not isinstance(r, dict):
+        return None
+    at, summary = ls.stamp(r.get('delivered_at')), clean_text(r.get('summary'))
+    rid = r.get('id') if isinstance(r.get('id'), str) and ID_RE.match(r['id']) else None
+    if not at or not summary or not rid:
+        return None
+    pts = [x for x in (clean_text(p, POINT_MAX) for p in (r.get('points') or [])[:POINTS_MAX] if isinstance(r.get('points'), list)) if x]
+    return ls.clean(dict(id=rid, kind=r.get('kind') if r.get('kind') in GROK_KINDS else 'other', delivered_at=at, summary=summary,
+                         mood=r.get('mood') if r.get('mood') in GROK_MOODS else None, points=pts or None))
+
+
+def pin_row(r):
+    """Server-side pin (Grok pins an item for the user): {id, at, ref (a delivery id) | note}, or None."""
+    if not isinstance(r, dict):
+        return None
+    pid = r.get('id') if isinstance(r.get('id'), str) and ID_RE.match(r['id']) else None
+    ref = r.get('ref') if isinstance(r.get('ref'), str) and ID_RE.match(r['ref']) else None
+    note = clean_text(r.get('note'))
+    if not pid or not ls.stamp(r.get('at')) or not (ref or note):
+        return None
+    return ls.clean(dict(id=pid, at=ls.stamp(r.get('at')), ref=ref, note=note))
+
+
+def pin_rows(doc):
+    return [x for x in (pin_row(r) for r in (doc.get('pins') or [] if isinstance(doc, dict) else [])[:PINS_MAX]) if x]
+
+
+def history_rows(doc, limit=GROK_HISTORY_MAX):
+    rows = [x for x in (delivery_row(r) for r in (doc.get('history') or [] if isinstance(doc, dict) else [])) if x]
+    rows.sort(key=lambda r: r['delivered_at'], reverse=True)
+    return rows[:limit]
+
+
+def evolution_view(doc):
+    """strategy_evolution.json (tools/strategy_evolution.py) → {last_reviewed_at, by, summary, pending_proposals}, or None."""
     if not isinstance(doc, dict):
-        return dict(ok=False, reason='暂无心跳（grok_status.json 不存在）', summary=None, web_ok=None,
-                    last_delivery_at=None, checked_at=None)
+        return None
+    lr = doc.get('last_reviewed') if isinstance(doc.get('last_reviewed'), dict) else {}
+    props = doc.get('proposals') if isinstance(doc.get('proposals'), list) else []
+    out = ls.clean(dict(last_reviewed_at=ls.stamp(lr.get('at')), last_reviewed_by=clean_text(lr.get('by'), 20),
+                        last_reviewed_summary=clean_text(lr.get('summary')),
+                        pending_proposals=sum(1 for x in props if isinstance(x, dict) and x.get('status') == 'pending')))
+    return out or None
+
+
+def grok_view(doc, now, evolution=None):
+    evo = evolution_view(evolution)
+    if not isinstance(doc, dict):
+        return ls.clean(dict(ok=False, reason='暂无心跳（grok_status.json 不存在）', summary=None, web_ok=None,
+                             last_delivery_at=None, checked_at=None, evolution=evo))
+    hist = history_rows(doc)
     delivered = ls.stamp(doc.get('last_delivery_at'))
+    if hist and (not delivered or hist[0]['delivered_at'] > delivered):
+        delivered = hist[0]['delivered_at']
     web_ok = doc.get('web_ok') if isinstance(doc.get('web_ok'), bool) else None
     t = parse_ts(delivered)
     age_h = (now - t).total_seconds() / 3600 if t else None
     fresh = age_h is not None and -0.1 <= age_h <= GROK_FRESH_H
     ok = fresh and web_ok is True
     reason = None if ok else '没有交付记录' if t is None else f'超过 {GROK_FRESH_H} 小时未交付' if not fresh else '联网检查未通过'
-    return dict(ok=ok, reason=reason, summary=clean_text(doc.get('summary')), web_ok=web_ok,
-                last_delivery_at=delivered, checked_at=ls.stamp(doc.get('checked_at')))
+    latest = hist[0] if hist and hist[0]['delivered_at'] == delivered else None
+    return ls.clean(dict(ok=ok, reason=reason, summary=latest['summary'] if latest else clean_text(doc.get('summary')), web_ok=web_ok,
+                         last_delivery_at=delivered, checked_at=ls.stamp(doc.get('checked_at')),
+                         kind=latest['kind'] if latest else (doc.get('kind') if doc.get('kind') in GROK_KINDS else None),
+                         mood=latest.get('mood') if latest else (doc.get('mood') if doc.get('mood') in GROK_MOODS else None),
+                         id=latest['id'] if latest else None, history=hist or None, evolution=evo, pins=pin_rows(doc) or None))
 
 
 # ---- refresh / public view --------------------------------------------------------------------------------------------
@@ -253,7 +320,7 @@ def refresh(data_dir, env=None, now=None, http=http_get, clock=time.monotonic):
     except Exception as e:                     # noqa: BLE001
         ds = dict(ok=False, reason=f'检查失败：{type(e).__name__}', line='暂无调用')
     try:
-        gk = grok_view(read_json(live / GROK_FILE), now)
+        gk = grok_view(read_json(live / GROK_FILE), now, read_json(live / EVOLUTION_FILE))
     except Exception as e:                     # noqa: BLE001
         gk = dict(ok=False, reason=f'检查失败：{type(e).__name__}')
     doc = dict(schema_version=1, checked_at=iso(now), deepseek=ds, grok=gk)
@@ -284,7 +351,7 @@ def _money(v):
     return round(x, 6) if x is not None and abs(x) < 1e9 else None
 
 
-def public_view(doc, grok=None, now=None):
+def public_view(doc, grok=None, now=None, evolution=None):
     """Whitelisted copy for snapshot.json / live.json, or None. `grok` = a fresher grok_status.json (live_readapi reads it
     every minute); its colour is then recomputed against `now`."""
     if not isinstance(doc, dict) and not isinstance(grok, dict):
@@ -293,7 +360,7 @@ def public_view(doc, grok=None, now=None):
     ds = doc.get('deepseek') if isinstance(doc.get('deepseek'), dict) else None
     gk = doc.get('grok') if isinstance(doc.get('grok'), dict) else None
     if isinstance(grok, dict):
-        gk = grok_view(grok, now or now_utc())
+        gk = grok_view(grok, now or now_utc(), evolution)
     out = {'checked_at': ls.stamp(doc.get('checked_at'))}
     if ds is not None:
         http = ls.number(ds.get('key_http'))
@@ -311,9 +378,24 @@ def public_view(doc, grok=None, now=None):
             'ok': bool(gk.get('ok')), 'reason': clean_text(gk.get('reason'), ERROR_MAX), 'summary': clean_text(gk.get('summary')),
             'web_ok': _bool(gk.get('web_ok')), 'last_delivery_at': ls.stamp(gk.get('last_delivery_at')),
             'checked_at': ls.stamp(gk.get('checked_at')),
+            'kind': gk.get('kind') if gk.get('kind') in GROK_KINDS else None,
+            'mood': gk.get('mood') if gk.get('mood') in GROK_MOODS else None,
+            'id': gk.get('id') if isinstance(gk.get('id'), str) and ID_RE.match(gk['id']) else None,
+            'history': [x for x in (delivery_row(r) for r in (gk.get('history') or [])[:GROK_HISTORY_PUBLIC]) if x] or None,
+            'evolution': evolution_view_public(gk.get('evolution')),
+            'pins': pin_rows(gk) or None,
         })
     out = ls.clean(out)
     return out if 'deepseek' in out or 'grok' in out else None
+
+
+def evolution_view_public(e):
+    if not isinstance(e, dict):
+        return None
+    n = _count(e.get('pending_proposals'))
+    out = ls.clean(dict(last_reviewed_at=ls.stamp(e.get('last_reviewed_at')), last_reviewed_by=clean_text(e.get('last_reviewed_by'), 20),
+                        last_reviewed_summary=clean_text(e.get('last_reviewed_summary')), pending_proposals=n))
+    return out or None
 
 
 def fresh_view(live_dir, fallback=None, now=None):
@@ -326,7 +408,7 @@ def fresh_view(live_dir, fallback=None, now=None):
             return public_view(fallback, now=now) if isinstance(fallback, dict) else None
         if doc is None and isinstance(fallback, dict):
             doc = fallback
-        return public_view(doc, grok=grok, now=now)
+        return public_view(doc, grok=grok, now=now, evolution=read_json(live_dir / EVOLUTION_FILE) if grok is not None else None)
     except Exception:                          # noqa: BLE001 — the account view must not depend on this panel
         return None
 

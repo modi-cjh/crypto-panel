@@ -391,3 +391,49 @@ html,body{font-variant-numeric:tabular-nums}
 .ai-node-meta{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .ai-wait{margin:0;font-size:13px}
 @media(max-width:760px){.ai-status{padding:0 15px 14px}.ai-nodes{grid-template-columns:1fr;gap:10px}.ai-node{padding:11px 12px}}
+
+/* Grok agent on the MODI mascot: status chip under the robot + "Grok" drawer tab (2026-12-15) */
+.companion-grok{position:absolute;left:50%;top:-9px;transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1;padding:3px 7px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--muted);box-shadow:var(--shadow);pointer-events:none}
+.companion-grok[data-state=ok]{color:#0a8f4e;border-color:#0a8f4e55}.companion-grok[data-state=bad]{color:#d23c3c;border-color:#d23c3c55}
+#mascot.docked .companion-grok{display:none}
+.companion-grok-head{margin:0 0 8px;font-size:13px;line-height:1.5}.companion-grok-head b{display:block;font-size:14px}
+.companion-grok-state{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12px}
+.companion-grok-state i{width:9px;height:9px;border-radius:50%;background:#d23c3c;flex:none}.companion-grok-state[data-state=ok] i{background:#0a8f4e}
+.companion-grok-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.companion-grok-list li{padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.companion-grok-list li div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.companion-grok-list time{color:var(--muted);font-variant-numeric:tabular-nums}
+.companion-grok-list span{padding:1px 6px;border-radius:99px;background:#8881;font-size:11px}
+.companion-grok-list li[data-mood=bearish] span,.companion-grok-list li[data-mood=warning] span{color:#d23c3c}
+.companion-grok-list li[data-mood=bullish] span{color:#0a8f4e}
+.companion-grok-list p{margin:4px 0 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#mascot.docked.grok-peek .companion-bot{transform:none}#mascot.docked.grok-peek .companion-bubble,#mascot.docked.grok-peek .companion-grok{display:block}
+
+/* MODI companion = Grok: chip state + four-section drawer (今日新闻摘要 / 联网分析 / 心跳检查 / 我的置顶) */
+.companion-chip[data-state=ok]{color:#0a8f4e;border-color:#0a8f4e55}.companion-chip[data-state=bad]{color:#d23c3c;border-color:#d23c3c55}
+.grok-drawer{display:grid;gap:10px;margin:8px 0}
+.grok-card{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--panel)}
+.grok-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.grok-card-head h3{margin:0;font-size:14px}
+.grok-pin{border:0;background:transparent;font-size:14px;line-height:1;padding:4px;cursor:pointer;margin-left:auto}
+.grok-meta{display:flex;gap:6px;align-items:center;margin:0 0 4px;font-size:12px;color:var(--muted)}
+.grok-sum{margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.grok-points{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.5}
+.grok-mood{padding:1px 6px;border-radius:99px;background:#8881;font-size:11px}
+.grok-mood[data-mood=bearish],.grok-mood[data-mood=warning]{color:#d23c3c}.grok-mood[data-mood=bullish]{color:#0a8f4e}
+.grok-list,.grok-pins{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.grok-list li,.grok-pins li{padding:6px 8px;border:1px solid var(--line);border-radius:10px}
+.grok-list li div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.grok-list time{color:var(--muted);font-variant-numeric:tabular-nums}
+.grok-list p,.grok-pins p{margin:3px 0 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.grok-beat{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:13px}
+.grok-beat i{width:9px;height:9px;border-radius:50%;background:#d23c3c;flex:none}.grok-beat[data-state=ok] i{background:#0a8f4e}
+.grok-facts{margin:0;padding-left:18px;font-size:12px;line-height:1.6}
+.grok-ds{margin:6px 0 0;font-size:12px}.grok-ds[data-state=bad]{color:#d23c3c}
+.grok-tag{font-size:11px;color:var(--accent,#3b6cf6)}
+.grok-pin-tools{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}
+.grok-pin-tools button{min-width:32px;min-height:28px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer}
+.grok-pin-tools button:disabled{opacity:.35;cursor:default}
+.grok-note{display:flex;gap:6px;margin-top:8px}.grok-note input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px}
+.grok-note button{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer}
+

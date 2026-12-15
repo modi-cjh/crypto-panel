@@ -812,6 +812,12 @@
 - 为什么：用户 2026-12-15 06:35（UTC+7）语音要求实盘日亏硬停改回 25%，只对以后生效。代码由助手直接编写（用户要求不用 Claude Code）。
 - 测试：`tests/test_daily_stop_sizing.py` 边界改为 24.999% 不停 / 25% 停 / 20% 不再停，新增 变更记录 + 只刷新参数不动 `days[]`、硬停记录 `limit` 两项（共 17 项）；`test_okx_demo_trader` / `test_okx_live_mode` / `okx.test.mjs` 断言改回 25%。
 
+### Grok 节点改为“已接入的 Grok 智能体”+ MODI 伙伴成为 Grok 的实时界面（2026-12-15）
+
+- 做了什么：① AI 节点状态面板：Grok 节点名改为“Grok 智能体 · 已接入”，副标题列出职责“新闻情绪分析 · 信号复核 · 策略进化复盘 / 提案”；结果行显示最近一次交付的类型与时间（UTC+7），附注“心跳 = 实际分析交付”，并显示 strategy_evolution.json 的最近复盘时间与待定提案数；DeepSeek 节点副标题改为“快速开仓审批节点 · OpenRouter”（逻辑不变）。② tools/grok_status.py set 新增可选 --kind（news / signal_review / evolution / latency / other）、--delivered-at（ISO，Z 或 +07:00，存 UTC，不能晚于现在 5 分钟）、--mood（bearish / bullish / neutral / warning / info），grok_status.json 保留最近 20 条交付 history [{id, kind, delivered_at, summary, mood}]（同一交付只记一次），旧文件 / 旧调用照常；ai_status 白名单公开最近 10 条与 evolution 摘要。③ MODI 团队伙伴（机器人）完全由 Grok 驱动（用户 06:55 最终要求）：面板标题“MODI 团队伙伴 · Grok”，点开只有四个卡片——今日新闻摘要（当天最近一次 news 交付 + 情绪 + 时间 + 要点，没有则“暂无今日新闻摘要”）、联网分析（最近约 10 条交付，倒序）、心跳检查（Grok 绿 / 红、最近交付 / 心跳时间、联网、是否超过 24 小时，外加一行 DeepSeek 状态）、我的置顶（任一交付 / 卡片可 📌 置顶，可写备注，↑ ↓ 排序、✕ 删除，存在本机 localStorage modi-grok-pins；Grok 也可用 grok_status.py pin / unpin 在服务器上替用户置顶）；去掉状态 / 动态标签页与一切权益 / 盈亏 / 成交内容。气泡与表情只来自 Grok：新交付只播一次（localStorage modi-grok-seen），情绪选表情（偏空 → 担心），心跳红或过期 → 离线表情；成交弹票、盈亏点评、盯盘状态不再进机器人（页面成交 toast 保留）。头顶小标签显示 Grok 绿 / 红与最近交付时间；桌面悬浮窗显示 Grok 状态与最新一句。拖动、吸边、位置记忆、长按、悬浮窗保留。grok_status.py set 另加 --point（要点，最多 5 条）与 kind web（联网分析）。
+- 为什么：用户 2026-12-15 06:46 / 06:47（UTC+7）语音要求：Grok 节点应体现为已接入、正在做新闻分析 / 信号复核 / 策略进化管理的实时智能体，而不是被动状态；机器人伙伴要成为 Grok 的实时界面。代码由 Grok bot 直接编写（Claude Code 当时达到 5 小时用量上限）。
+- 测试：tests/test_ai_status.py 新增 GrokDeliveries 5 项（含要点 / web 类型 / 服务器置顶）；tests/ai_status.test.mjs 新增 8 项（Grok 节点文案、交付列表、伙伴标签与只播一次、抽屉恰好四个区块且无交易 / 盈亏内容、空状态、置顶增删排序、表情只来自 Grok、app.mjs 不再向机器人传交易 / 盈亏）。pytest 673 通过，npm test 167 通过；headless Chrome 渲染抽屉（4 个卡片、标题“MODI 团队伙伴 · Grok”）。浏览器测试 tests/*_browser.* 里旧的机器人标签页断言未更新（本机无 Playwright）。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
