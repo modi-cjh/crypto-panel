@@ -263,3 +263,9 @@ sudo ufw allow 443/tcp
 升级：`sudo git -C /opt/modi-okx-readapi pull --ff-only && sudo systemctl restart modi-okx-readapi`（Caddyfile 有变化时再 `sudo install -m 644 /opt/modi-okx-readapi/deploy/live/Caddyfile.readapi /etc/caddy/Caddyfile && sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy`）。
 停用：`sudo systemctl disable --now modi-okx-readapi caddy && sudo ufw delete allow 443/tcp`（看板自动退回 GitHub live-data）。
 排查：`journalctl -u modi-okx-readapi -n 20 --no-pager`（只有“状态：正常 / OKX 读取失败”这类短句，没有数据和密钥）。
+
+## 总开关即时生效（okx-master-apply）
+
+安装：`sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-master-apply.service /opt/modi-okx-live/deploy/live/okx-master-apply.path /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now okx-master-apply.path`。
+`master_switch.json` 变化后几秒内，`tools/master_apply.py apply` 拿跟单锁并把开关写进 `okx_live/state.json`（不交易、不连 OKX、不读密钥）。
+查看：`journalctl -u okx-master-apply.service -n 20 --no-pager`。回退：`sudo systemctl disable --now okx-master-apply.path`。

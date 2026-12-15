@@ -1,0 +1,11 @@
+# 监视总开关文件所在目录：read API 用临时文件 + rename 原子替换 master_switch.json，目录监视能看到替换（MOVED_TO）。
+# 目录里的审计日志 master_switch.jsonl 变化也会触发，但应用是幂等的，没有变化就不写。
+[Unit]
+Description=MODI OKX live: apply the master switch as soon as master_switch.json changes
+
+[Path]
+PathChanged=/var/lib/modi-okx-control
+Unit=okx-master-apply.service
+
+[Install]
+WantedBy=paths.target

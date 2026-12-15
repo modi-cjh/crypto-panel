@@ -3,10 +3,10 @@
 // OKX public endpoints (www.okx.com, then aws.okx.com), with the server's cached tickers / candles as the last fallback. While the server's push
 // (/stream, SSE) is up, position marks arrive about once a second and PnL / equity tick live; when it drops, the 60-second polling carries on.
 import { coinIcon } from './coins.mjs';
-import { Mascot } from './mascot.mjs?v=20261215-no-token';
+import { Mascot } from './mascot.mjs?v=20261215-instant-switch';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-no-token';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-instant-switch';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
@@ -353,6 +353,21 @@ function masterConfirm(next) {
   });
 }
 
+function masterApplied(next, rev) {
+  const sw = live?.master_switch;
+  if (!sw || sw.master !== next || sw.applied_state !== 'applied') return false;
+  return rev == null || sw.rev === rev;
+}
+async function waitMasterApplied(next, rev, tries = 15, delayMs = 1000) {
+  for (let i = 0; i < tries; i++) {
+    if (masterApplied(next, rev)) return true;
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+    while (liveBusy) await new Promise(resolve => setTimeout(resolve, 100));
+    await refreshLive();
+  }
+  return masterApplied(next, rev);
+}
+
 async function requestMaster(next, button) {
   if (!['on', 'off'].includes(next) || hmBusy) return;
   showMasterPop(false);
@@ -364,8 +379,14 @@ async function requestMaster(next, button) {
       body: JSON.stringify({ master: next }) });
     if (response.status === 429) { toast('操作过于频繁，请稍后再试'); return; }
     if (!response.ok) { toast(response.status === 503 ? '总开关控制接口未配置或暂不可用' : '总开关操作失败，请稍后重试'); return; }
-    toast(next === 'on' ? '总开关已开启；等待交易程序应用' : '总开关已关闭；等待交易程序应用');
+    let rev = null;
+    try { rev = (await response.clone().json())?.rev ?? null; } catch { rev = null; }
+    toast(next === 'on' ? '总开关已开启，正在生效…' : '总开关已关闭，正在生效…');
     await refreshLive();
+    // The server applies the switch within seconds (okx-master-apply.path); re-read for up to ~15 s until it shows applied.
+    const applied = await waitMasterApplied(next, rev);
+    toast(applied ? (next === 'on' ? '总开关已开启，已生效' : '总开关已关闭，已生效')
+      : (next === 'on' ? '总开关已开启；尚未确认生效，请稍后刷新查看' : '总开关已关闭；尚未确认生效，请稍后刷新查看'));
   } catch { toast('无法连接总开关控制接口'); }
   finally { hmBusy = false; if (button) button.disabled = false; }
 }
