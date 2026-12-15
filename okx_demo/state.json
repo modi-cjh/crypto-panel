@@ -1,6 +1,6 @@
 {
- "day": "2026-12-14",
- "day_start": 7618.598190688002,
+ "day": "2026-12-15",
+ "day_start": 8043.30020874978,
  "halted": false,
  "history": [
   [
@@ -994,6 +994,10 @@
   [
    1797229691363,
    7613.32
+  ],
+  [
+   1797311423449,
+   8032.4
   ]
  ],
  "mirrored": {
@@ -2192,13 +2196,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "81678",
-   "stop": 0.12253296915542645,
+   "stop": 0.11753296915536218,
    "target": 0.0973836293513442,
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
-   "dist": 0.012932969155469416,
-   "best": 0.1058,
+   "dist": 0.012932969155362191,
+   "best": 0.1046,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
    "status": "open",
@@ -2208,8 +2212,8 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": -191.81909999999564,
-   "trail_unit": 0.012932969155469416,
+   "last_upl": 502.44390000000385,
+   "trail_unit": 0.012932969155362191,
    "trailing": true
   },
   "ENA-USDT-SWAP|1796860800000": {
@@ -2241,7 +2245,7 @@
    "best": 1500.42,
    "clOrdId": "eveth1797004800",
    "opened_at": 1797054855457,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51001",
@@ -2249,7 +2253,9 @@
    "risk_factor": 0.333333,
    "ordId": "4179287004600070145",
    "trail_unit": 52.880547218342166,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "trailing_stop",
+   "realized_pnl": -16.11610435311545
   },
   "SUI-USDT-SWAP|1797004800000": {
    "inst": "SUI-USDT-SWAP",
@@ -2300,13 +2306,99 @@
    "best": 4.88,
    "clOrdId": "evetc1797206400",
    "opened_at": 1797229691363,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s49005",
    "live_dist": 0.21857389033036068,
    "risk_factor": 1.0,
-   "ordId": "4185153515428495360"
+   "ordId": "4185153515428495360",
+   "closed_reason": "stop_loss",
+   "realized_pnl": -217.78273524650015
+  },
+  "BTC-USDT-SWAP|1797289200000": {
+   "inst": "BTC-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "LTC-USDT-SWAP|1797274800000": {
+   "inst": "LTC-USDT-SWAP",
+   "status": "skipped",
+   "side": 1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "CFX-USDT-SWAP|1797310800000": {
+   "inst": "CFX-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "9933.5",
+   "stop": 0.029941194386063085,
+   "target": 0.022113987101490304,
+   "leverage": 8,
+   "entry": 0.02788,
+   "init_stop": 0.029941194386063085,
+   "dist": 0.002121194386063084,
+   "best": 0.02788,
+   "clOrdId": "evcfx1797310800",
+   "opened_at": 1797311423449,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s51001",
+   "live_dist": 0.0020611943860630866,
+   "risk_factor": 1.0,
+   "ordId": "4187896030791450624"
+  },
+  "ACT-USDT-SWAP|1797292800000": {
+   "inst": "ACT-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "31232",
+   "stop": 0.009921506635298779,
+   "target": null,
+   "leverage": 7,
+   "entry": 0.00698,
+   "init_stop": 0.009921506635298779,
+   "dist": 0.0026229666352987797,
+   "best": 0.00698,
+   "clOrdId": "evact1797292800",
+   "opened_at": 1797311423449,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s23387",
+   "live_dist": 0.002941506635298779,
+   "risk_factor": 1.0,
+   "ordId": "4187896080955326464",
+   "no_target": true
+  },
+  "MAGIC-USDT-SWAP|1797278400000": {
+   "inst": "MAGIC-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "41572",
+   "stop": 0.0725946319333874,
+   "target": 0.08252214696859478,
+   "leverage": 20,
+   "entry": 0.07739,
+   "init_stop": 0.0725946319333874,
+   "dist": 0.004260736066612611,
+   "best": 0.07739,
+   "clOrdId": "evmagic1797278400",
+   "opened_at": 1797311423449,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s48320",
+   "live_dist": 0.004795368066612599,
+   "risk_factor": 1.0,
+   "ordId": "4187896137628762112"
   }
  },
  "paused": false,
@@ -2487,5 +2579,5 @@
   "pnl": 2878.799155673374
  },
  "leader_realized": 0.0,
- "leader_upl_start": -191.81909999999564
+ "leader_upl_start": 502.44390000000385
 }
