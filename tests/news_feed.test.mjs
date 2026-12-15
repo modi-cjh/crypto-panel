@@ -53,8 +53,9 @@ test('UG-116: 重大冲击 first and highlighted, stats + probabilities, shock i
     shocks: [{ id: 'shock001', event: 'AI 破解比特币加密算法，BTC 与 ETH 暴跌', coins: ['BTC', 'ETH'], direction: 'down', est_move_pct: 20, actual_24h: { BTC: -3.1 } }] };
   const news = grokDrawerMarkup(grokMascot(snap(f), NOW), [], NOW).split('data-section="news"')[1].split('</section>')[0];
   assert.match(news, /class="news-shock"/);
-  assert.ok(news.indexOf('重大冲击') < news.indexOf('news-stats'));
-  assert.ok(news.indexOf('news-stats') < news.indexOf('整体偏空，安全事件主导。'));
+  assert.ok(news.indexOf('重大冲击') < news.indexOf('news-combined'));
+  assert.ok(news.indexOf('news-combined') < news.indexOf('整体偏空，安全事件主导。'));
+  assert.doesNotMatch(news, /news-stats/);
   assert.match(news, /AI 预估 -20%/);
   assert.match(news, /BTC -3\.1%、ETH 暂无/);
   assert.equal((news.match(/AI 破解比特币加密算法/g) || []).length, 1);
@@ -89,4 +90,51 @@ test('UG-116b: stacked bar 利空 red / 中性 yellow / 利多 green, largest-re
   const news = grokDrawerMarkup(grokMascot(snap(feed), NOW), [], NOW).split('data-section="news"')[1].split('</section>')[0];
   assert.ok(news.indexOf('news-prob-bar') < news.indexOf('news-counts'));
   assert.match(news, /做空的概率/);
+});
+
+// UG-116c: combined block + earlier hourly judgments from the former 联网分析 list; 联网分析 section removed
+test('UG-116c: 重大冲击 → combined block (bar → counts → probabilities → judgment → earlier judgments) → news list; no 联网分析 section', async () => {
+  const hist = [
+    { id: 'h0000000000a', kind: 'news', delivered_at: '2026-12-15T01:20:00Z', summary: '新闻摘要：BTC 跌破 4.7 万，整体偏空', mood: 'bearish' },
+    { id: 'h0000000000b', kind: 'news', delivered_at: '2026-12-15T00:20:00Z', summary: '新闻摘要：判断 B', mood: 'bearish' },
+    { id: 'h0000000000c', kind: 'evolution', delivered_at: '2026-12-15T00:10:00Z', summary: '策略进化复盘 C', mood: 'info' },
+    { id: 'h0000000000d', kind: 'news', delivered_at: '2026-12-14T23:20:00Z', summary: '新闻摘要：判断 D', mood: 'neutral' },
+    { id: 'h0000000000e', kind: 'news', delivered_at: '2026-12-14T22:20:00Z', summary: '新闻摘要：判断 E', mood: 'warning' },
+    { id: 'h0000000000f', kind: 'news', delivered_at: '2026-12-14T21:20:00Z', summary: '新闻摘要：判断 F', mood: 'bullish' },
+    { id: 'h00000000010', kind: 'news', delivered_at: '2026-12-14T20:20:00Z', summary: '新闻摘要：判断 G', mood: 'bearish' },
+  ];
+  const sn = snap(feed); sn.ai_status.grok.history = hist;
+  const html = grokDrawerMarkup(grokMascot(sn, NOW), [], NOW);
+  assert.doesNotMatch(html, /data-section="web"|<h3[^>]*>联网分析<\/h3>/);
+  assert.deepEqual([...html.matchAll(/data-section="(\w+)"/g)].map(m => m[1]), ['news', 'heartbeat', 'pins']);
+  const news = html.split('data-section="news"')[1].split('</section>')[0];
+  const at = t => { const i = news.indexOf(t); assert.ok(i >= 0, 'missing ' + t); return i; };
+  const order = ['news-combined', 'news-prob-bar', 'news-counts', 'news-probs', 'news-method', 'news-judgment', 'BTC 跌破 4.7 万，整体偏空', 'news-earlier"', '判断 B', 'class="news-list"', 'news-foot', 'news-other'];
+  for (let i = 1; i < order.length; i++) assert.ok(at(order[i - 1]) < at(order[i]), order[i - 1] + ' before ' + order[i]);
+  // current judgment (identical delivery, ignoring the 新闻摘要： prefix) is not repeated
+  assert.equal((news.match(/BTC 跌破 4.7 万，整体偏空/g) || []).length, 1);
+  // latest 3 earlier judgments visible, the rest folded under 更早的判断
+  const visible = news.split('news-earlier-more')[0];
+  for (const t of ['判断 B', '判断 D', '判断 E']) assert.ok(visible.includes(t), t);
+  assert.ok(!visible.includes('判断 F'));
+  assert.match(news, /<details class="news-earlier-more"><summary>更早的判断（2）<\/summary>/);
+  assert.ok(at('判断 F') < at('判断 G'));                                  // newest first
+  assert.match(news, /data-pin="d:h0000000000b"/);                          // earlier judgments stay pinnable
+  // non-news delivery kept in collapsed 其他 AI 交付
+  assert.match(news, /<details class="news-other"><summary>其他 AI 交付（1）<\/summary>/);
+  assert.match(news, /策略进化复盘 C/);
+  // open state survives refreshes
+  const open = grokDrawerMarkup(grokMascot(sn, NOW), [], NOW, [], { earlier: true, other: true }).split('data-section="news"')[1];
+  assert.match(open, /<details class="news-earlier-more" open>/);
+  assert.match(open, /<details class="news-other" open>/);
+});
+
+test('UG-116c: legend lists only the segments whose label did not fit', async () => {
+  const { newsProbBarMarkup } = await import('../assets/mascot.mjs');
+  const mk = (bear, neu, bull) => [...Array(bear).fill({ title: 'a', sentiment: 'bearish' }), ...Array(neu).fill({ title: 'n', sentiment: 'neutral' }), ...Array(bull).fill({ title: 'b', sentiment: 'bullish' })];
+  const html = newsProbBarMarkup(mk(28, 25, 7));
+  const legend = html.split('news-prob-legend')[1];
+  assert.match(legend, /news-prob-key bull/);
+  assert.doesNotMatch(legend, /news-prob-key bear|news-prob-key neutral/);
+  assert.doesNotMatch(newsProbBarMarkup(mk(20, 20, 20)), /news-prob-legend/);
 });

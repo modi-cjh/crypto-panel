@@ -563,3 +563,20 @@ html,body{font-variant-numeric:tabular-nums}
 .news-prob-key.bear i{background:#d93025}.news-prob-key.neutral i{background:#f6c343;border:1px solid #8a6d1a}.news-prob-key.bull i{background:#1e8e3e}
 .news-prob-none{margin:auto;font-size:12px;color:var(--muted,#888)}
 @media (max-width:420px){.news-prob-track{height:26px}.news-prob-seg{font-size:12px}.news-prob-legend{font-size:11px}}
+
+/* UG-116c: 今日新闻摘要 — one combined block: bar → counts → probabilities → current judgment → earlier hourly judgments */
+.news-combined{font-size:12px}
+.news-combined .news-counts,.news-combined .news-probs,.news-combined .news-method{margin:2px 0}
+.news-combined .news-prob-bar{margin:0 0 6px}
+.news-judgment{margin-top:8px;padding-top:8px;border-top:.5px solid var(--line,#8883)}
+.news-earlier{margin-top:8px;padding-top:6px;border-top:.5px dashed var(--line,#8883)}
+.news-earlier-head{margin:0 0 4px;font-size:11px}
+.news-earlier-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.news-earlier-item{padding:4px 0}
+.news-earlier-item+.news-earlier-item{border-top:.5px solid var(--line,#8882)}
+.news-earlier-item .grok-meta{margin:0 0 2px;font-size:11px}
+.news-earlier-kind{font-weight:600;color:var(--fg,inherit)}
+.news-earlier-text{margin:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere;opacity:.9}
+.news-earlier-more,.news-other{margin-top:4px}
+.news-earlier-more>summary,.news-other>summary{cursor:pointer;font-size:12px;padding:4px;color:var(--accent,#3b6cf6)}
+.news-other{margin-top:8px}
