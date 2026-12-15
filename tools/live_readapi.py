@@ -22,7 +22,7 @@ Runs only on the live server (the API key is bound to its IP), as the unprivileg
 
 Routes (every other method answers 405, every other path 404):
   /live.json     GET/HEAD {"snapshot": ..., "fills": ..., "trades": ..., "api": {...}}   same fields as live-data/*.json
-  /control/master POST {"master":"on"|"off","confirm":true} only; Bearer credential required; OPTIONS for the panel origin
+  /control/master POST {"master":"on"|"off"} (older {"master", "confirm":true} accepted); no token since 2026-12-15, 5/min per IP; OPTIONS for the panel origin
   /tickers.json  GET/HEAD USDT perpetual tickers (instId, last, open24h, volCcy24h, ts) from the OKX public endpoint
   /healthz       GET/HEAD {"ok": true/false, "age_s": ...}
   /candles       GET/HEAD ?instId=BTC-USDT-SWAP&bar=1H&limit=300[&after=ms]  -> {"code":"0","msg":"","data":[[ts,o,h,l,c,vol,...]]}
@@ -79,6 +79,7 @@ PING_EVERY = 15              # an unchanged event is repeated this often (keep-a
 STREAM_MAX_AGE = 1800        # a stream is closed after 30 minutes; EventSource reconnects by itself
 MAX_STREAMS, MAX_STREAMS_PER_IP = 50, 4
 CONTROL_MAX_BODY = 1024
+CONTROL_PER_MIN = 5            # POST /control/master requests per client IP per minute
 CONTROL_LOG = 'master_switch.jsonl'
 
 
@@ -533,42 +534,29 @@ class MasterControl:
                 f.write(json.dumps(row, ensure_ascii=False) + '\n')
                 f.flush(); os.fsync(f.fileno())
 
-    def allowed(self, handler, token):
+    def allowed(self, handler):
+        """No token since 2026-12-15 (user request): only a per-IP limit of CONTROL_PER_MIN requests per minute."""
         ip = self.client_ip(handler)
         now = self.monotonic()
-        if now < self.global_until:
-            return False, ip, 'limited'
         with self.lock:
             if len(self.attempts) > 4096:
-                self.attempts = {k: [at for at in v if now - at < 60] for k, v in self.attempts.items()}
-                self.attempts = {k: v for k, v in self.attempts.items() if v}
+                self.attempts = {k: v for k, v in ((k, [at for at in v if now - at < 60]) for k, v in self.attempts.items()) if v}
             recent = [at for at in self.attempts.get(ip, []) if now - at < 60]
-            if len(recent) >= 5:
+            if len(recent) >= CONTROL_PER_MIN:
                 self.attempts[ip] = recent
-                return False, ip, 'limited'
+                return False, ip
             recent.append(now)
             self.attempts[ip] = recent
-        expected = self.token()
-        supplied = token if isinstance(token, str) else ''
-        valid = bool(expected and hmac.compare_digest(supplied.encode('utf-8'), expected.encode('utf-8')))
-        if not valid:
-            with self.lock:
-                while self.global_failures and now - self.global_failures[0] >= 60:
-                    self.global_failures.popleft()
-                self.global_failures.append(now)
-                total = len(self.global_failures)
-                if total >= 10:
-                    self.global_until = now + min(300, 15 * (total - 9))
-            self.log(handler, ip, 'auth_failure')
-            return False, ip, 'unauthorized'
-        return True, ip, None
+        return True, ip
 
-    def set(self, master, source='dashboard'):
+    def set(self, master, source='dashboard', source_ip=None):
         with self.lock:
             current, error = master_switch.read(self.path)
             old = current.get('master') if current else ('invalid' if error != 'missing' else None)
             rev = current['rev'] + 1 if current else 1
             row = dict(master=master, rev=rev, changed_at=iso(self.clock()), source=source)
+            if source_ip:
+                row['source_ip'] = str(source_ip)[:64]
             self.path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(prefix='.' + self.path.name, dir=self.path.parent)
             try:
@@ -699,31 +687,29 @@ def make_handler(feed, limiter, hub=None, push_every=PUSH_EVERY, max_age=STREAM_
             if self.headers.get('Content-Type', '').split(';', 1)[0].strip().lower() != 'application/json':
                 self.close_connection = True
                 return self.send(400, b'{"error":"invalid body"}')
-            token = self.headers.get('Authorization', '')
-            token = token[7:] if token.startswith('Bearer ') else ''
-            if control.token() is None:
-                self.close_connection = True
-                return self.send(503, b'{"error":"control disabled"}')
-            allowed, ip, reason = control.allowed(self, token)
-            if reason == 'limited':
-                self.close_connection = True
-                return self.send(429, b'{"error":"too many attempts"}', extra=(('Retry-After', '60'),))
+            allowed, ip = control.allowed(self)
             if not allowed:
                 self.close_connection = True
-                return self.send(401, b'{"error":"unauthorized"}', extra=(('WWW-Authenticate', 'Bearer'),))
+                control.log(self, ip, 'limited')
+                return self.send(429, b'{"error":"too many attempts"}', extra=(('Retry-After', '60'),))
             try:
                 length = int(self.headers.get('Content-Length', ''))
                 if length < 1 or length > CONTROL_MAX_BODY:
                     raise ValueError('size')
                 body = json.loads(self.rfile.read(length))
-                if not isinstance(body, dict) or set(body) != {'master', 'confirm'} or body.get('master') not in ('on', 'off') or body.get('confirm') is not True:
+                # {"master":"on"|"off"}; the older cached page also sends "confirm": true, which is accepted.
+                if (not isinstance(body, dict) or set(body) not in ({'master'}, {'master', 'confirm'})
+                        or body.get('master') not in ('on', 'off')
+                        or ('confirm' in body and body.get('confirm') is not True)):
                     raise ValueError('shape')
             except (ValueError, TypeError, UnicodeDecodeError, json.JSONDecodeError):
                 self.close_connection = True
+                control.log(self, ip, 'invalid_body')
                 return self.send(400, b'{"error":"invalid body"}')
             try:
-                row, old = control.set(body['master'])
+                row, old = control.set(body['master'], source_ip=ip)
                 control.log(self, ip, 'change', old, row['master'])
+                print(f"master switch: {old} -> {row['master']} rev {row['rev']} from {ip}", flush=True)
             except OSError:
                 self.close_connection = True
                 return self.send(500, b'{"error":"write failed"}')

@@ -501,8 +501,7 @@ export function masterSwitchMarkup(snapshot, now = Date.now()) {
     const initialize = !master && ['unconfigured', 'invalid'].includes(sw.applied_state) ? '<div class="hm-init"><button type="button" data-master="off">设为关</button><button type="button" data-master="on">设为开</button></div>' : '';
     pop = `<p class="hm-pop-title"><b>实盘总开关：${master ? (on ? '开' : '关') : '未知'}</b></p><ul class="hm-modules">${modules}</ul>` +
       `<p class="hm-pop-meta">最近切换 ${esc(changed)}（UTC+7）${sw.rev ? ` · 版本 ${esc(sw.rev)}` : ''}${applied ? ` · ${esc(applied)}` : ''}</p>` +
-      '<p class="hm-pop-meta">关闭仅暂停开仓；持仓与止损管理继续运行。</p>' + initialize +
-      '<div class="hm-pop-actions"><button type="button" class="hm-clear-token" data-master-clear>清除口令</button></div>';
+      '<p class="hm-pop-meta">关闭仅暂停开仓；持仓与止损管理继续运行。</p>' + initialize;
   }
   return `<span class="hm-label" aria-hidden="true">实盘</span>${toggle}<span class="hm-state" data-master-state="${master || 'unknown'}" aria-hidden="true">${word}</span>` +
     `<button class="hm-info" type="button" data-master-info aria-expanded="false" aria-controls="hm-pop" aria-label="查看总开关模块状态">i</button>` +

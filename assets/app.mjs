@@ -3,10 +3,10 @@
 // OKX public endpoints (www.okx.com, then aws.okx.com), with the server's cached tickers / candles as the last fallback. While the server's push
 // (/stream, SSE) is up, position marks arrive about once a second and PnL / equity tick live; when it drops, the 60-second polling carries on.
 import { coinIcon } from './coins.mjs';
-import { Mascot } from './mascot.mjs?v=20261215-header-toggle';
+import { Mascot } from './mascot.mjs?v=20261215-no-token';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-header-toggle';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-no-token';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
@@ -303,7 +303,7 @@ async function openTradeChart(subject) {
 function closeTradeChart() { tradeChartToken++; tradeChart?.destroy(); tradeChart = null; const dlg = $('trade-chart'); if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); } }
 $('trade-chart-close').addEventListener('click', closeTradeChart);
 // ---- header 实盘 toggle (top-right): same authenticated POST /control/master as before; OFF = light confirm,
-// ON = real-money warning + typed 「开启」 in a minimal modal. Token asked once and kept in localStorage as before.
+// ON = real-money warning + typed 「开启」 in a minimal modal. No control token (removed 2026-12-15 at the user's request).
 const hmHost = $('header-master');
 let hmPopPinned = false, hmLongPress = false, hmPressTimer = 0, hmBusy = false;
 function renderHeaderMaster() {
@@ -355,24 +355,11 @@ async function requestMaster(next, button) {
   if (!['on', 'off'].includes(next) || hmBusy) return;
   showMasterPop(false);
   if (!await masterConfirm(next)) { if (next === 'on') toast('未开启总开关'); return; }
-  let token;
-  try { token = localStorage.getItem('modi-live-control-token'); }
-  catch { toast('浏览器无法读取本地口令存储'); return; }
-  if (!token) {
-    token = prompt('请输入总开关控制口令（仅保存在本机浏览器）');
-    if (!token) return;
-    try { localStorage.setItem('modi-live-control-token', token); }
-    catch { toast('无法保存口令，请检查浏览器存储设置'); return; }
-  }
   hmBusy = true; if (button) button.disabled = true;
   try {
     const response = await fetch(LIVE_API_BASE + 'control/master', { method: 'POST', headers: {
-      'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ master: next, confirm: true }) });
-    if (response.status === 401) {
-      try { localStorage.removeItem('modi-live-control-token'); } catch {}
-      toast('口令错误，请重新输入'); return;
-    }
+      'Content-Type': 'application/json' },
+      body: JSON.stringify({ master: next }) });
     if (response.status === 429) { toast('操作过于频繁，请稍后再试'); return; }
     if (!response.ok) { toast(response.status === 503 ? '总开关控制接口未配置或暂不可用' : '总开关操作失败，请稍后重试'); return; }
     toast(next === 'on' ? '总开关已开启；等待交易程序应用' : '总开关已关闭；等待交易程序应用');
@@ -382,11 +369,6 @@ async function requestMaster(next, button) {
 }
 hmHost.addEventListener('click', event => {
   if (hmLongPress) { hmLongPress = false; return; }   // a long press only opens the status popover
-  if (event.target.closest('[data-master-clear]')) {
-    try { localStorage.removeItem('modi-live-control-token'); toast('已清除控制口令'); }
-    catch { toast('无法访问本地口令存储'); }
-    return;
-  }
   if (event.target.closest('[data-master-info]')) { const pop = $('hm-pop'); const open = pop?.hidden !== false; hmPopPinned = open; showMasterPop(open); return; }
   const button = event.target.closest('[data-master]');
   if (button && !button.disabled) requestMaster(button.dataset.master, button);

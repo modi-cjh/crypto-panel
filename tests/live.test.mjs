@@ -226,3 +226,12 @@ test('position rows: chart button and the dense entry / stop / target line', () 
   assert.ok(html.includes('data-chart-inst="SOL-USDT-SWAP"'));
   assert.match(html, /入 72\.43.*损 80\.18.*盈 48\.087/);
 });
+
+test('master toggle needs no control token and has no clear-token item', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../assets/app.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /modi-live-control-token|prompt\(|Authorization|data-master-clear/);
+  assert.match(app, /body: JSON\.stringify\(\{ master: next \}\)/);
+  const off = masterSwitchMarkup({ master_switch: { master: 'off', applied_state: 'applied', modules: {} } });
+  assert.doesNotMatch(off, /清除口令|data-master-clear/);
+});
