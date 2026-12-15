@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_status as ai  # noqa: E402
 import grok_status as gs  # noqa: E402
 import live_sync as ls  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 NOW = dt.datetime(2026, 12, 14, 10, 0, tzinfo=dt.timezone.utc)
 DS_KEY = 'sk-or-v1-' + 'ab12' * 16        # shaped like an OpenRouter key; fake

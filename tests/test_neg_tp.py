@@ -35,6 +35,7 @@ from test_okx_demo_trader import FakeOKX, NOW, NOW_MS  # noqa: E402
 from test_okx_live_mode import LiveModeBase  # noqa: E402
 import test_price_off_live as POL  # noqa: E402
 from test_price_off_live import H, T0, walk, series_from, LiveFakeOKX, candles, real_atr, pol_signal, doc  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 SL_ONLY = {'slTriggerPx', 'slOrdPx', 'slTriggerPxType'}
 ORDER = '/api/v5/trade/order'

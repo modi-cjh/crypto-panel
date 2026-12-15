@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_supervisor as ai  # noqa: E402
 import runtime_guard as rg  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 NOW = dt.datetime(2026, 12, 14, 8, 0, tzinfo=dt.timezone.utc)
 

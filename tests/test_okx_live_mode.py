@@ -20,6 +20,7 @@ import okx_demo_check as chk  # noqa: E402
 import okx_demo_smoke as smoke  # noqa: E402
 import stop_demo  # noqa: E402
 import fetch_signals  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 KEY, SECRET, PASS = 'TESTKEY-0001', 'TESTSECRET-0002', 'TESTPASS-0003'
 

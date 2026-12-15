@@ -73,6 +73,18 @@ RISK, MAX_LEVERAGE, DAILY_HALT = .01, 10, .10   # legacy volume-test profiles: 1
 # / adopted ones are left alone) and again in open() right before any order, after the AI gate / DeepSeek sizing, so
 # nothing the model returns can get past it. Paper / evolution (execution.ACCOUNT_RULES['daily_halt']) is 25 % as well.
 HARD_DAILY_STOP = .25
+# TRADER LOSS CAP (UG-111, 2026-12-15, user: 连续 3 笔亏损合计不超过权益 8 %): every new entry's loss at its stop is at most
+# TRADER_MAX_LOSS_FRAC × account equity, enforced here in the trader after ALL sizing (strategy risk gene, margin sizing,
+# AI gate / DeepSeek sizing), so it holds even when the AI gate is off. 2 % per trade → 3 losses in a row ≤ ~6 % (< 8 %).
+# It only ever makes an order smaller. Do not raise it.
+TRADER_MAX_LOSS_FRAC = .02
+# BTC TREND FILTER (UG-111): a new entry is only taken in the direction of BTC against its BTC_TREND_BARS-hour simple
+# moving average of closed 1H closes (long only when the last closed BTC close > SMA, short only when < SMA). Applied in
+# open() before the AI gate, so against-trend signals cost no DeepSeek call. Fails closed: no usable BTC candles = no new
+# entry this scan (exits, stops and the daily halt are unaffected). Backtest + live evidence: docs/ug111-entry-filter.md.
+BTC_TREND_FILTER = True
+BTC_TREND_INST, BTC_TREND_BARS = 'BTC-USDT-SWAP', 168
+BTC_TREND_MAX_AGE_MS = 3 * 3600_000     # the newest closed 1H bar must be at most this old (open time) or the trend is unknown
 EVOLVED_DAILY_HALT = HARD_DAILY_STOP             # following the evolution champions: 25 % (since 2026-11-15; 20 % for a few hours on 2026-12-15; 10 % before)
 RISK_RANGE = (.05, .10)   # evolved mode: each order risks its strategy's own risk gene, kept inside this range; missing p['risk'] defaults to 5 %
 MAX_TRADE_RISK = .10      # 2026-11-20: lowered from .20 (PR #106 had raised it from .10); paper/evolution execution.MAX_TRADE_RISK is .10 as well (synced)
@@ -346,6 +358,39 @@ def quantize(value, step, rounding=ROUND_DOWN):
 def fmt(d):
     s = format(d, 'f')
     return s.rstrip('0').rstrip('.') if '.' in s else s
+
+
+def btc_trend_from_candles(rows, now_ms, bars=BTC_TREND_BARS, max_age_ms=BTC_TREND_MAX_AGE_MS):
+    """BTC TREND FILTER: +1 (last closed 1H close above the SMA of the last `bars` closed closes), -1 (below), 0 (equal),
+    None when unknown (fewer than `bars` closed bars, a gap in them, or the newest closed bar older than max_age_ms).
+    rows: OKX /market/candles data rows ([ts, o, h, l, c, ..., confirm]); unconfirmed rows (confirm != '1') are ignored."""
+    closes = {}
+    for row in rows or []:
+        try:
+            if len(row) > 8 and str(row[8]) != '1':
+                continue
+            closes[int(row[0])] = float(row[4])
+        except (TypeError, ValueError, IndexError):
+            continue
+    ts = sorted(closes)[-bars:] if bars > 0 else []
+    if len(ts) < bars or not ts or ts[-1] - ts[0] != (bars - 1) * 3600_000 or now_ms - ts[-1] > max_age_ms:
+        return None
+    sma = sum(closes[t] for t in ts) / bars
+    last = closes[ts[-1]]
+    return 1 if last > sma else (-1 if last < sma else 0)
+
+
+def trader_loss_cap_contracts(contracts, equity, px, dist, ct_val, lot_sz, frac=TRADER_MAX_LOSS_FRAC):
+    """TRADER LOSS CAP: contracts reduced (never increased) so the loss at the stop, contracts × ctVal × px × dist, is at
+    most frac × equity; rounded down to the lot. Returns (contracts, capped?)."""
+    if frac is None:
+        return contracts, False
+    if not equity or equity <= 0 or not px or not dist or dist <= 0 or not ct_val:
+        return Decimal('0'), True
+    cap = quantize(frac * float(equity) / (float(px) * float(dist)) / float(ct_val), lot_sz)
+    if contracts > cap:
+        return cap, True
+    return contracts, False
 
 
 def daily_stop_hit(equity, day_start, limit=HARD_DAILY_STOP):
@@ -761,6 +806,12 @@ class Mirror:
         inst_cap = self.inst_max_lever(inst)
         if not inst_cap:                       # fail closed: without OKX's own leverage cap for this coin, no new entry
             return self.log('skip', inst, reason='no_leverage_spec')
+        if BTC_TREND_FILTER:                   # BTC TREND FILTER (UG-111): only with BTC's 168 h trend; unknown = no entry
+            trend = self.btc_trend()
+            if trend is None:
+                return self.log('skip', inst, reason='btc_trend_unavailable', bars=BTC_TREND_BARS)
+            if trend != side:
+                return self.log('skip', inst, reason='against_btc_trend', btc_trend=trend, bars=BTC_TREND_BARS)
         gate = getattr(self, 'ai_gate', None)  # AI ENTRY GATE (OKX_AI_GATE=1): DeepSeek approves each new entry; unset = none
         if gate is not None and not gate.review(self, key, inst, p, px, tp, inst_cap=inst_cap):
             return
@@ -831,6 +882,10 @@ class Mirror:
                 contracts = gate.size_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize, room=room)
             else:
                 contracts = gate.cap_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize)
+            risk = float(contracts) * sp['ctVal'] * px * dist
+        # TRADER LOSS CAP (UG-111): after every sizing step, loss at the stop ≤ TRADER_MAX_LOSS_FRAC (2 %) × equity
+        contracts, loss_capped = trader_loss_cap_contracts(contracts, self.equity, px, dist, sp['ctVal'], sp['lotSz'], frac=TRADER_MAX_LOSS_FRAC)
+        if loss_capped:
             risk = float(contracts) * sp['ctVal'] * px * dist
         if float(contracts) < sp['minSz'] or contracts <= 0:
             return self.log('skip', inst, reason='size_below_minimum', contracts=fmt(contracts), min=sp['minSz'])
@@ -937,9 +992,20 @@ class Mirror:
                  **({'price_off_live': True, 'sim_stop': p.get('sim_stop'), 'sim_tp': p.get('sim_tp')} if p.get('price_off_live') else {}),
                  **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}),
                  **({'ai_risk_scale': ai_scale} if ai_scale != 1.0 else {}),
+                 **({'loss_capped': TRADER_MAX_LOSS_FRAC} if loss_capped else {}),
                  **({'ai_used': dict(leverage=lever, contribution_ratio=round(risk / self.equity, 6) if self.equity else None,
                                      contracts=fmt(contracts))} if ai_sizing is not None else {}),
                  **(gate.last if gate is not None else {}))
+
+    def btc_trend(self):
+        """BTC TREND FILTER: btc_trend_from_candles() on OKX public 1H candles, fetched once per run (cached on the mirror)."""
+        if not hasattr(self, '_btc_trend'):
+            try:
+                r = self.c.request('GET', f'/api/v5/market/candles?instId={BTC_TREND_INST}&bar=1H&limit={min(300, BTC_TREND_BARS + 12)}')
+            except OKXError:
+                r = {}
+            self._btc_trend = btc_trend_from_candles((r.get('data') or []) if ok(r) else [], self.now_ms)
+        return self._btc_trend
 
     def real_levels(self, inst, p, px):
         """PRICE_OFF LIVE: the signal's stop / take-profit recomputed from the REAL market (never the paper's or the demo's
@@ -1637,7 +1703,7 @@ def _main(args):
         if live:                                   # PRICE_OFF LIVE: the live follower only; demo never reads it
             paper.update(price_off_live_fields(sig))
         applied = configure_evolved(sig.get('instruments'))
-        print(f"跟随进化冠军 · 每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%} · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 硬停（停开新仓、平程序仓）· {len(INSTRUMENTS)} 币")
+        print(f"跟随进化冠军 · 每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%} · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 硬停（停开新仓、平程序仓）· {len(INSTRUMENTS)} 币 · " + (f"单笔止损亏损 ≤ 权益 {TRADER_MAX_LOSS_FRAC:.0%}（交易程序硬上限）" if TRADER_MAX_LOSS_FRAC is not None else "交易程序亏损上限关闭") + " · " + (f"只顺 BTC {BTC_TREND_BARS}h 均线方向开新仓" if BTC_TREND_FILTER else "BTC 趋势过滤关闭"))
     else:
         if not paper_path.exists():
             print('没有策略信号，跳过跟单。'); return

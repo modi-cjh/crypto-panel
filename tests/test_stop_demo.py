@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import stop_demo
 from okx_demo_trader import OKXError, new_state
 from test_okx_demo_trader import FakeOKX
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 
 class ClosingExchange(FakeOKX):

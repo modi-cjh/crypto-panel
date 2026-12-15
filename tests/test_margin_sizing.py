@@ -21,6 +21,7 @@ import okx_demo_trader as odt  # noqa: E402
 from test_okx_demo_trader import FakeOKX, NOW_MS, run, paper  # noqa: E402
 from test_evolve import base_genes, fix_genes, T0, H  # noqa: E402
 from test_price_off_live import LiveFakeOKX, pol_signal, doc, candles  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 ALT = 'ALT-USDT-SWAP'
 ALT_SPEC = dict(ctVal='1', lotSz='0.01', minSz='0.01', tickSz='0.0001', lever='50')
