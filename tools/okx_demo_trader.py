@@ -76,43 +76,16 @@ HARD_DAILY_STOP = .25
 # TRADER LOSS CAP (UG-111, 2026-12-15, user: 连续 3 笔亏损合计不超过权益 8 %): every new entry's loss at its stop is at most
 # TRADER_MAX_LOSS_FRAC × account equity, enforced here in the trader after ALL sizing (strategy risk gene, margin sizing,
 # AI gate / DeepSeek sizing), so it holds even when the AI gate is off. It only ever makes an order smaller.
-# UG-115 (2026-12-15): raised from 2 % to 4 % AT THE USER'S EXPLICIT REQUEST (voice approval 18:04 UTC+7, 「高收益改造方案」,
-# the user accepts the risk; 3 losses in a row can now reach ~12 %). Do not raise it further without the user's own approval.
-# Rollback to 2 %: docs/ug115-high-yield.md.
+# 2026-12-15 (UG-115 revert): the user raised it from 2 % to 4 % (voice, 18:44 UTC+7) and keeps 4 % after rolling back the
+# rest of UG-115; 3 losses in a row can reach ~12 %. Do not raise it further without the user's own approval.
 TRADER_MAX_LOSS_FRAC = .04
 # BTC TREND FILTER (UG-111): a new entry is only taken in the direction of BTC against its BTC_TREND_BARS-hour simple
 # moving average of closed 1H closes (long only when the last closed BTC close > SMA, short only when < SMA). Applied in
 # open() before the AI gate, so against-trend signals cost no DeepSeek call. Fails closed: no usable BTC candles = no new
 # entry this scan (exits, stops and the daily halt are unaffected). Backtest + live evidence: docs/ug111-entry-filter.md.
-# UG-115 (2026-12-15, user request): BTC_TREND_MODE 'halve' no longer blocks a counter-trend entry; it halves that
-# entry's target risk instead (COUNTER_TREND_RISK_FACTOR); unknown BTC trend (no usable candles) = halved as well.
-# 'block' = the UG-111 behaviour (against-trend / unknown = no entry). BTC_TREND_FILTER False = trend ignored entirely.
 BTC_TREND_FILTER = True
-BTC_TREND_MODE = 'halve'                 # 'halve' (UG-115) | 'block' (UG-111)
-COUNTER_TREND_RISK_FACTOR = .5
 BTC_TREND_INST, BTC_TREND_BARS = 'BTC-USDT-SWAP', 168
 BTC_TREND_MAX_AGE_MS = 3 * 3600_000     # the newest closed 1H bar must be at most this old (open time) or the trend is unknown
-# UG-115 HIGH-YIELD RULES (2026-12-15, user-approved 「高收益改造方案」, docs/ug115-high-yield.md). UG115_RULES True:
-#   1. ENTRY CONDITION on the coin's own CLOSED 4H candles (OKX public API), both must hold, else no entry:
-#      long:  RSI(RSI_PERIOD, Wilder) < RSI_LONG_MAX  AND last closed close > highest high of the RESIST_LOOKBACK closed bars before it
-#      short: RSI > RSI_SHORT_MIN                      AND last closed close < lowest low   of the RESIST_LOOKBACK closed bars before it
-#      Missing / stale / gapped candles = no entry (fail closed).
-#   2. SWING STOP replaces the ATR stop for new entries: long stop = lowest low of the last SWING_LOOKBACK closed 4H bars
-#      × (1 − SWING_BUFFER); short = highest high × (1 + SWING_BUFFER). Wrong side of the entry price / missing = no entry.
-#      Take-profit = entry ± the signal's target_rr × that distance (execution.take_profit). The position is marked
-#      stop_rule='swing': later runs keep its own stop / distance / target (the paper ATR stop is not pulled back in);
-#      the trailing stop (breakeven / trail in R) still runs, with R = the swing distance.
-#   3. EXPLICIT TARGET RISK: every entry is sized by stop distance to TARGET_RISK_FRAC (2 %) of equity (× 0.5 against
-#      the BTC trend, × crowding / paper risk_factor / AI supervisor scale, which only shrink it), replacing the strategy
-#      risk gene (5–10 %), the majors doubling and margin sizing; then the AI gate cap and TRADER_MAX_LOSS_FRAC (4 %).
-UG115_RULES = True
-TARGET_RISK_FRAC = .02
-ENTRY_BAR, ENTRY_BAR_MS = '4H', 4 * 3600_000
-RSI_PERIOD, RSI_LONG_MAX, RSI_SHORT_MIN = 14, 30, 70
-RESIST_LOOKBACK = 3
-SWING_LOOKBACK, SWING_BUFFER = 12, .002
-ENTRY_MIN_BARS = 60                      # contiguous closed 4H bars needed (Wilder RSI warm-up); fetched: ENTRY_FETCH_BARS
-ENTRY_FETCH_BARS = 100
 EVOLVED_DAILY_HALT = HARD_DAILY_STOP             # following the evolution champions: 25 % (since 2026-11-15; 20 % for a few hours on 2026-12-15; 10 % before)
 RISK_RANGE = (.05, .10)   # evolved mode: each order risks its strategy's own risk gene, kept inside this range; missing p['risk'] defaults to 5 %
 MAX_TRADE_RISK = .10      # 2026-11-20: lowered from .20 (PR #106 had raised it from .10); paper/evolution execution.MAX_TRADE_RISK is .10 as well (synced)
@@ -406,74 +379,6 @@ def btc_trend_from_candles(rows, now_ms, bars=BTC_TREND_BARS, max_age_ms=BTC_TRE
     sma = sum(closes[t] for t in ts) / bars
     last = closes[ts[-1]]
     return 1 if last > sma else (-1 if last < sma else 0)
-
-
-def rsi_wilder(closes, period=RSI_PERIOD):
-    """RSI(period) with Wilder smoothing (seed = simple mean of the first 'period' changes) at the last close; None when
-    there are not enough closes. All gains = 100, all losses = 0, flat = 50."""
-    if period <= 0 or len(closes) < period + 1:
-        return None
-    ch = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
-    gain = sum(max(c, 0.0) for c in ch[:period]) / period
-    loss = sum(max(-c, 0.0) for c in ch[:period]) / period
-    for c in ch[period:]:
-        gain = (gain * (period - 1) + max(c, 0.0)) / period
-        loss = (loss * (period - 1) + max(-c, 0.0)) / period
-    if loss == 0:
-        return 100.0 if gain > 0 else 50.0
-    return 100.0 - 100.0 / (1.0 + gain / loss)
-
-
-def closed_bars(rows, now_ms, bar_ms=ENTRY_BAR_MS, need=ENTRY_MIN_BARS):
-    """Contiguous closed bars [(ts, o, h, l, c)] oldest → newest from OKX /market/candles rows (confirm != '1' ignored),
-    the newest closed one ending at most one bar before now; None when fewer than 'need', gapped or stale."""
-    bars = {}
-    for row in rows or []:
-        try:
-            if len(row) > 8 and str(row[8]) != '1':
-                continue
-            ts = int(row[0])
-            if ts + bar_ms > now_ms:
-                continue                                   # not closed yet at now
-            bars[ts] = (ts, float(row[1]), float(row[2]), float(row[3]), float(row[4]))
-        except (TypeError, ValueError, IndexError):
-            continue
-    ts = sorted(bars)[-need:] if need > 0 else []
-    if len(ts) < need or not ts or ts[-1] - ts[0] != (need - 1) * bar_ms or now_ms - (ts[-1] + bar_ms) > bar_ms:
-        return None
-    return [bars[t] for t in ts]
-
-
-def ug115_entry(rows, side, now_ms, px):
-    """UG-115 entry condition + swing stop for a new entry at price px on side (+1 / -1), from the coin's 4H candle rows.
-    Returns (ok, info): info always has 'reason' when not ok, and rsi / last_close / level / swing / stop when known."""
-    bars = closed_bars(rows, now_ms)
-    if bars is None:
-        return False, dict(reason='entry_4h_unavailable')
-    closes = [b[4] for b in bars]
-    rsi = rsi_wilder(closes)
-    last = closes[-1]
-    prev = bars[-1 - RESIST_LOOKBACK:-1]
-    swing_bars = bars[-SWING_LOOKBACK:]
-    if side == 1:
-        level = max(b[2] for b in prev)
-        swing = min(b[3] for b in swing_bars)
-        stop = swing * (1 - SWING_BUFFER)
-        rsi_ok, brk_ok = rsi is not None and rsi < RSI_LONG_MAX, last > level
-    else:
-        level = min(b[3] for b in prev)
-        swing = max(b[2] for b in swing_bars)
-        stop = swing * (1 + SWING_BUFFER)
-        rsi_ok, brk_ok = rsi is not None and rsi > RSI_SHORT_MIN, last < level
-    info = dict(rsi=round(rsi, 2) if rsi is not None else None, last_close=last, level=level, swing=swing, stop=stop,
-                bar=bars[-1][0])
-    if not rsi_ok:
-        return False, dict(info, reason='entry_rsi_not_met')
-    if not brk_ok:
-        return False, dict(info, reason='entry_breakout_not_met')
-    if not px or stop <= 0 or (px - stop) * side <= 0:
-        return False, dict(info, reason='swing_stop_wrong_side', price=px)
-    return True, info
 
 
 def trader_loss_cap_contracts(contracts, equity, px, dist, ct_val, lot_sz, frac=TRADER_MAX_LOSS_FRAC):
@@ -884,11 +789,7 @@ class Mirror:
             real = self.live(inst)
             if real and abs(px / real - 1) > PRICE_TOLERANCE:
                 return self.log('skip', inst, reason='demo_price_off', price=px, real_price=real)
-        if UG115_RULES:                        # UG-115: 4H RSI + breakout entry condition, swing stop (replaces the ATR stop)
-            p = self.ug115_levels(inst, p, px)
-            if p is None:
-                return
-        elif p.get('price_off_live'):          # PRICE_OFF LIVE: stop / take-profit from real candles at this live price
+        if p.get('price_off_live'):            # PRICE_OFF LIVE: stop / take-profit from real candles at this live price
             p = self.real_levels(inst, p, px)
             if p is None:
                 return
@@ -906,16 +807,12 @@ class Mirror:
         inst_cap = self.inst_max_lever(inst)
         if not inst_cap:                       # fail closed: without OKX's own leverage cap for this coin, no new entry
             return self.log('skip', inst, reason='no_leverage_spec')
-        trend_mult, trend = 1.0, None
-        if BTC_TREND_FILTER:                   # BTC TREND FILTER: 'block' (UG-111) skips; 'halve' (UG-115) halves the risk
+        if BTC_TREND_FILTER:                   # BTC TREND FILTER (UG-111): only with BTC's 168 h trend; unknown = no entry
             trend = self.btc_trend()
-            if BTC_TREND_MODE == 'block':
-                if trend is None:
-                    return self.log('skip', inst, reason='btc_trend_unavailable', bars=BTC_TREND_BARS)
-                if trend != side:
-                    return self.log('skip', inst, reason='against_btc_trend', btc_trend=trend, bars=BTC_TREND_BARS)
-            elif trend != side:                # against the trend, flat, or unknown: half the target risk
-                trend_mult = COUNTER_TREND_RISK_FACTOR
+            if trend is None:
+                return self.log('skip', inst, reason='btc_trend_unavailable', bars=BTC_TREND_BARS)
+            if trend != side:
+                return self.log('skip', inst, reason='against_btc_trend', btc_trend=trend, bars=BTC_TREND_BARS)
         gate = getattr(self, 'ai_gate', None)  # AI ENTRY GATE (OKX_AI_GATE=1): DeepSeek approves each new entry; unset = none
         if gate is not None and not gate.review(self, key, inst, p, px, tp, inst_cap=inst_cap):
             return
@@ -923,9 +820,7 @@ class Mirror:
         r = RISK
         evolved = bool(ACTIVE_PROFILE and ACTIVE_PROFILE.get('mode') == 'evolved')
         leader = evolved and bool(p.get('leader'))
-        if UG115_RULES:                            # UG-115 EXPLICIT TARGET RISK: 2 % of equity (no risk gene / majors doubling)
-            r = TARGET_RISK_FRAC
-        elif evolved and p.get('risk') is not None:
+        if evolved and p.get('risk') is not None:
             r = min(RISK_RANGE[1], max(RISK_RANGE[0], float(p['risk'])))
         elif evolved:
             r = RISK_RANGE[0]
@@ -934,10 +829,9 @@ class Mirror:
             if same_side_full(crowd, MAX_SAME_SIDE):   # ... and with MAX_SAME_SIDE already open on this side, none is added
                 return self.log('skip', inst, reason='same_side_count', open_same_side=crowd, max_same_side=MAX_SAME_SIDE)
             r *= next((f for n, f in CROWD_STEPS if crowd >= n), 1.0)
-            if inst in MAJORS and not UG115_RULES:
+            if inst in MAJORS:
                 r *= MAJOR_FACTOR
             r = min(r, MAX_TRADE_RISK)             # major doubling and crowding still never exceed 10 %
-        r *= trend_mult                            # UG-115: counter-trend / unknown BTC trend = half (1 % of equity)
         # TRAIL & RISK RULES b, c (execution.entry_risk_factor, decided by the paper account): same-champion same-bar share
         # and new / winding seat half risk. Missing (older signals.json) = 1. May take the risk below 5 % (intended).
         # PRICE_OFF LIVE: a follower that also opens price_off_live (live) uses the paper signal's live_risk_factor when
@@ -957,7 +851,7 @@ class Mirror:
             return self.log('skip', inst, reason='zero_risk_factor')
         risk = r * self.equity
         sized = None                               # MARGIN SIZING: only signals the paper itself sized by margin
-        if evolved and p.get('sizing') == MARGIN_SIZING and not UG115_RULES:   # UG-115 sizes by stop distance instead
+        if evolved and p.get('sizing') == MARGIN_SIZING:
             sized = self.margin_contracts(inst, p, px, sp, crowd, factor, inst_cap)
             if sized is None:
                 return
@@ -990,7 +884,7 @@ class Mirror:
             else:
                 contracts = gate.cap_contracts(contracts, self.equity, factor, px, dist, sp['ctVal'], sp['lotSz'], quantize)
             risk = float(contracts) * sp['ctVal'] * px * dist
-        # TRADER LOSS CAP (UG-111, 4 % since UG-115): after every sizing step, loss at the stop ≤ TRADER_MAX_LOSS_FRAC × equity
+        # TRADER LOSS CAP (UG-111; 4 % since 2026-12-15): after every sizing step, loss at the stop ≤ TRADER_MAX_LOSS_FRAC × equity
         contracts, loss_capped = trader_loss_cap_contracts(contracts, self.equity, px, dist, sp['ctVal'], sp['lotSz'], frac=TRADER_MAX_LOSS_FRAC)
         if loss_capped:
             risk = float(contracts) * sp['ctVal'] * px * dist
@@ -1088,7 +982,6 @@ class Mirror:
         self.s['mirrored'][key] = dict(inst=inst, side=side, posSide=pos_side or 'net', strategy=p.get('strategy'), contracts=fmt(contracts),
                                        stop=p['stop'], target=tp, leverage=lever, entry=px, init_stop=p['stop'], dist=paper_dist(p, px), best=px, clOrdId=cl, opened_at=self.now_ms, status='open', leader=leader, mgnMode=MARGIN_MODE, champion=p.get('champion'),
                                        live_dist=abs(px - float(p['stop'])), risk_factor=factor,
-                                       **({'stop_rule': 'swing', 'entry_4h': p.get('entry_4h')} if p.get('stop_rule') == 'swing' else {}),
                                        ordId=(r.get('data') or [{}])[0].get('ordId'), **({'no_target': True} if tp is None else {}),
                                        **({'price_off_live': True, 'sim_stop': p.get('sim_stop'), 'sim_tp': p.get('sim_tp'),
                                            'real_atr': p.get('real_atr'), 'atr_bar': p.get('atr_bar')} if p.get('price_off_live') else {}))
@@ -1101,8 +994,6 @@ class Mirror:
                  **({'risk_factor': round(factor, 4)} if factor != 1.0 else {}),
                  **({'ai_risk_scale': ai_scale} if ai_scale != 1.0 else {}),
                  **({'loss_capped': TRADER_MAX_LOSS_FRAC} if loss_capped else {}),
-                 **({'stop_rule': 'swing', 'entry_4h': p.get('entry_4h')} if p.get('stop_rule') == 'swing' else {}),
-                 **({'btc_trend': trend, 'trend_risk_factor': trend_mult} if trend_mult != 1.0 else {}),
                  **({'ai_used': dict(leverage=lever, contribution_ratio=round(risk / self.equity, 6) if self.equity else None,
                                      contracts=fmt(contracts))} if ai_sizing is not None else {}),
                  **(gate.last if gate is not None else {}))
@@ -1116,37 +1007,6 @@ class Mirror:
                 r = {}
             self._btc_trend = btc_trend_from_candles((r.get('data') or []) if ok(r) else [], self.now_ms)
         return self._btc_trend
-
-    def entry_candles(self, inst):
-        """UG-115: the coin's OKX public 4H candle rows, fetched once per coin per run (cached on the mirror)."""
-        cache = self.__dict__.setdefault('_entry_candles', {})
-        if inst not in cache:
-            try:
-                r = self.c.request('GET', f'/api/v5/market/candles?instId={inst}&bar={ENTRY_BAR}&limit={ENTRY_FETCH_BARS}')
-            except OKXError:
-                r = {}
-            cache[inst] = (r.get('data') or []) if ok(r) else []
-        return cache[inst]
-
-    def ug115_levels(self, inst, p, px):
-        """UG-115 entry condition and swing stop (ug115_entry) at the live price px: the signal with stop = swing stop,
-        dist = |px − stop|, tp = px ± target_rr × dist (None → no_target), stop_rule='swing'; None after a logged skip."""
-        side = int(p['side'])
-        okay, info = ug115_entry(self.entry_candles(inst), side, self.now_ms, px)
-        if not okay:
-            self.log('skip', inst, **info)
-            return None
-        stop = info['stop']
-        dist = abs(px - stop)
-        tp = take_profit(px, side, target_rr({'target_rr': p.get('target_rr')}), dist)
-        out = {k: v for k, v in p.items() if k not in ('no_target', 'trailing')}
-        out.update(stop=stop, tp=tp, dist=dist, entry=px, stop_rule='swing',
-                   entry_4h={k: info[k] for k in ('rsi', 'last_close', 'level', 'swing', 'bar')})
-        if p.get('price_off_live'):
-            out.update(sim_stop=p.get('stop'), sim_tp=p.get('tp'))
-        if tp is None:
-            out['no_target'] = True
-        return out
 
     def real_levels(self, inst, p, px):
         """PRICE_OFF LIVE: the signal's stop / take-profit recomputed from the REAL market (never the paper's or the demo's
@@ -1252,7 +1112,7 @@ class Mirror:
         if any(a['instId'] == m['inst'] and (a.get('posSide', 'net') == m['posSide'] or m['posSide'] == 'net') and a.get('slTriggerPx')
                for a in self.algos):
             return True
-        stop, px = float((p or {}).get('stop') or m['stop']), self.price(m['inst'])
+        stop, px = float(p['stop'] if p else m['stop']), self.price(m['inst'])
         if px and (px - stop) * m['side'] <= 0:
             self.close(key, m, 'stop_missing_price_beyond_stop')
             return False
@@ -1635,8 +1495,6 @@ class Mirror:
             unknown = off and (book is None or m['inst'] in (self.paper.get('price_off_live_invalid') or ()))
             if off:
                 p = {k: v for k, v in p.items() if k not in ('stop', 'tp', 'dist', 'trailing', 'no_target')} if same else None   # live's own levels only
-            elif same and m.get('stop_rule') == 'swing':   # UG-115 swing stop: its own stop / distance / target, not the paper ATR ones
-                p = {k: v for k, v in p.items() if k not in ('stop', 'tp', 'dist', 'trailing', 'no_target')}
             if not held:
                 m['status'] = 'done'
                 try:
@@ -1846,11 +1704,7 @@ def _main(args):
         if live:                                   # PRICE_OFF LIVE: the live follower only; demo never reads it
             paper.update(price_off_live_fields(sig))
         applied = configure_evolved(sig.get('instruments'))
-        print(f"跟随进化冠军 · " + (f"每笔目标风险 {TARGET_RISK_FRAC:.0%}（UG-115，按止损距离）" if UG115_RULES else f"每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%}") + f" · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 硬停（停开新仓、平程序仓）· {len(INSTRUMENTS)} 币 · " + (f"单笔止损亏损 ≤ 权益 {TRADER_MAX_LOSS_FRAC:.0%}（交易程序硬上限）" if TRADER_MAX_LOSS_FRAC is not None else "交易程序亏损上限关闭") + " · " + ((f"只顺 BTC {BTC_TREND_BARS}h 均线方向开新仓" if BTC_TREND_MODE == 'block' else f"逆 BTC {BTC_TREND_BARS}h 趋势单笔风险减半（不拦截）") if BTC_TREND_FILTER else "BTC 趋势过滤关闭"))
-        if UG115_RULES:
-            print(f"UG-115 高收益规则：单笔目标风险 {TARGET_RISK_FRAC:.0%}（逆势 {TARGET_RISK_FRAC * COUNTER_TREND_RISK_FACTOR:.0%}）· 交易程序上限 {TRADER_MAX_LOSS_FRAC:.0%} · "
-                  f"入场 {ENTRY_BAR} RSI({RSI_PERIOD}) 多 < {RSI_LONG_MAX} / 空 > {RSI_SHORT_MIN} 且收盘突破前 {RESIST_LOOKBACK} 根高/低点 · "
-                  f"止损 = 前 {SWING_LOOKBACK} 根 {ENTRY_BAR} 波段低/高点 ∓ {SWING_BUFFER:.1%}（取代 ATR 止损）")
+        print(f"跟随进化冠军 · 每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%} · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 硬停（停开新仓、平程序仓）· {len(INSTRUMENTS)} 币 · " + (f"单笔止损亏损 ≤ 权益 {TRADER_MAX_LOSS_FRAC:.0%}（交易程序硬上限）" if TRADER_MAX_LOSS_FRAC is not None else "交易程序亏损上限关闭") + " · " + (f"只顺 BTC {BTC_TREND_BARS}h 均线方向开新仓" if BTC_TREND_FILTER else "BTC 趋势过滤关闭"))
     else:
         if not paper_path.exists():
             print('没有策略信号，跳过跟单。'); return

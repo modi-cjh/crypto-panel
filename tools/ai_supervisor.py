@@ -1132,7 +1132,7 @@ def gate_short(extra):
 # risk scale), no majors doubling; the program holds at most GATE_MAX_OPEN positions, GATE_MAX_SIDE per side, and the
 # model approves at most GATE_MAX_NEW per run. Model unavailable (no key, error, timeout, bad JSON) = no entry, asked again
 # next run while the signal is still inside the follow window; a rejection is final for that signal (marked skipped).
-# UG-115 (2026-12-15, user request): gate risk cap 2 % → 4 %, the same as okx_demo_trader.TRADER_MAX_LOSS_FRAC.
+# 2026-12-15 (user, kept after the UG-115 revert): gate risk cap 2 % → 4 %, the same as okx_demo_trader.TRADER_MAX_LOSS_FRAC.
 GATE_DEFAULTS = dict(risk=(.04, .005, .05), max_open=(6, 1, 20), max_side=(4, 1, 20), max_new=(3, 1, 10))
 GATE_ENV = dict(risk='OKX_AI_GATE_RISK', max_open='OKX_AI_GATE_MAX_OPEN', max_side='OKX_AI_GATE_MAX_SIDE', max_new='OKX_AI_GATE_MAX_NEW')
 GATE_MIN_CONFIDENCE = 60

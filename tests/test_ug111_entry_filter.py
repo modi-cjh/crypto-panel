@@ -1,7 +1,5 @@
-"""UG-111 (2026-12-15): BTC trend entry filter + 2 % trader loss cap in okx_demo_trader.open().
-UG-115 (2026-12-15) changed production to BTC_TREND_MODE 'halve', a 4 % cap and the UG-115 entry rules; this suite keeps
-testing the UG-111 behaviour (still selectable for a rollback: BTC_TREND_MODE 'block', cap 2 %, UG115_RULES False), see
-setUpModule. The UG-115 production values are tested in test_ug115_high_yield.py."""
+"""UG-111 (2026-12-15): BTC trend entry filter + trader loss cap in okx_demo_trader.open(). The cap was 2 %; the user
+raised it to 4 % on 2026-12-15 (kept after the UG-115 revert, docs/ug115-revert.md)."""
 import sys
 import unittest
 from decimal import Decimal
@@ -25,20 +23,6 @@ def candles(closes, last=LAST_CLOSED, open_bar=True):
     if open_bar:
         rows.append([str(last + H), '1', '1', '1', '999999', '1', '1', '1', '0'])
     return list(reversed(rows))
-
-
-_patchers = []
-
-
-def setUpModule():
-    for p in (mock.patch.object(odt, 'BTC_TREND_MODE', 'block'), mock.patch.object(odt, 'TRADER_MAX_LOSS_FRAC', .02),
-              mock.patch.object(odt, 'UG115_RULES', False)):
-        p.start(); _patchers.append(p)
-
-
-def tearDownModule():
-    while _patchers:
-        _patchers.pop().stop()
 
 
 UP = [100.0 + i for i in range(168)]          # last close above its 168-bar SMA
@@ -73,18 +57,17 @@ class TrendFromCandlesTests(unittest.TestCase):
 
 
 class LossCapTests(unittest.TestCase):
-    def test_reduces_to_two_percent_never_increases(self):
-        # equity 1000, px 100, 5 % stop: 2 % cap = 20 USDT / 5 USDT per unit = 4 units
-        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('10'), 1000, 100.0, .05, 1.0, '0.01', frac=.02), (Decimal('4.00'), True))
-        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), 1000, 100.0, .05, 1.0, '0.01', frac=.02), (Decimal('3'), False))
+    def test_reduces_to_four_percent_never_increases(self):
+        # equity 1000, px 100, 5 % stop: 4 % cap = 40 USDT / 5 USDT per unit = 8 units
+        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('10'), 1000, 100.0, .05, 1.0, '0.01'), (Decimal('8.00'), True))
+        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), 1000, 100.0, .05, 1.0, '0.01'), (Decimal('3'), False))
 
     def test_no_equity_means_zero(self):
         self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), 0, 100.0, .05, 1.0, '0.01')[0], 0)
         self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), -5, 100.0, .05, 1.0, '0.01')[0], 0)
 
-    def test_ug111_mode_values(self):     # the UG-111 rollback mode (setUpModule); production values: test_ug115_high_yield
-        self.assertEqual(odt.TRADER_MAX_LOSS_FRAC, .02)
-        self.assertEqual(odt.BTC_TREND_MODE, 'block')
+    def test_production_values(self):
+        self.assertEqual(odt.TRADER_MAX_LOSS_FRAC, .04)
         self.assertTrue(odt.BTC_TREND_FILTER)
         self.assertEqual(odt.BTC_TREND_BARS, 168)
         self.assertEqual(odt.HARD_DAILY_STOP, .25)
@@ -149,23 +132,23 @@ class MirrorLossCapTests(unittest.TestCase):
         m.run('run')
         return m, [a for a in m.actions if a['action'] == 'open']
 
-    def test_strategy_risk_gene_of_eight_percent_is_capped_at_two_percent_of_equity(self):
+    def test_strategy_risk_gene_of_eight_percent_is_capped_at_four_percent_of_equity(self):
         m, opened = self.opened(FakeOKX(), {'BTC-USDT-SWAP': dict(long_btc(), strategy='evolved', risk=.08)})
         self.assertEqual(len(opened), 1)
-        self.assertLessEqual(opened[0]['risk_usdt'], .02 * m.equity + 1e-6)
-        self.assertGreater(opened[0]['risk_usdt'], .019 * m.equity)
-        self.assertEqual(opened[0]['loss_capped'], .02)
+        self.assertLessEqual(opened[0]['risk_usdt'], .04 * m.equity + 1e-6)
+        self.assertGreater(opened[0]['risk_usdt'], .039 * m.equity)
+        self.assertEqual(opened[0]['loss_capped'], .04)
 
     def test_cap_holds_even_when_the_ai_gate_would_allow_more(self):
         gate = mock.Mock(); gate.review.return_value = True; gate.sizing = None; gate.last = {}
         gate.cap_contracts.side_effect = lambda contracts, *a, **k: contracts     # a gate that lets 8 % through
         m, opened = self.opened(FakeOKX(), {'BTC-USDT-SWAP': dict(long_btc(), strategy='evolved', risk=.08)}, gate)
         self.assertEqual(len(opened), 1)
-        self.assertLessEqual(opened[0]['risk_usdt'], .02 * m.equity + 1e-6)
+        self.assertLessEqual(opened[0]['risk_usdt'], .04 * m.equity + 1e-6)
 
-    def test_three_capped_losses_stay_under_eight_percent(self):
+    def test_three_capped_losses_stay_within_twelve_percent(self):   # 4 % cap (user, 2026-12-15): 3 losses ≤ ~12 %
         m, opened = self.opened(FakeOKX(), {'BTC-USDT-SWAP': dict(long_btc(), strategy='evolved', risk=.10)})
-        self.assertLess(3 * opened[0]['risk_usdt'], .08 * m.equity)
+        self.assertLessEqual(3 * opened[0]['risk_usdt'], .12 * m.equity + 1e-6)
 
     def test_hard_daily_stop_still_blocks_after_the_filter_and_cap(self):
         fake = FakeOKX(equity=700)
