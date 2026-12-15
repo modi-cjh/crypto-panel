@@ -321,6 +321,36 @@ class GrokDeliveries(Base):
         self.assertEqual(ai.public_view(doc)['grok']['evolution']['pending_proposals'], 1)
 
 
+    def test_points_web_kind_and_server_pins(self):
+        doc = gs.set_status(self.data, '今日新闻：偏空', True, now=NOW, kind='news', mood='bearish',
+                            delivered_at=ai.parse_ts('2026-12-14T09:32:00Z'), points=['ETH 24h -6.7%', '多单爆仓为主', ' ', 'x' * 200, 'a', 'b', 'c'])
+        row = doc['history'][0]
+        self.assertEqual(row['points'][:2], ['ETH 24h -6.7%', '多单爆仓为主'])
+        self.assertLessEqual(len(row['points']), ai.POINTS_MAX)
+        self.assertTrue(all(len(x) <= ai.POINT_MAX for x in row['points']))
+        gs.set_status(self.data, '联网分析：BTC 资金费率转负', True, now=NOW, kind='web', delivered_at=ai.parse_ts('2026-12-14T09:40:00Z'))
+        pins = gs.pin(self.data, ref=row['id'], now=NOW)
+        pins = gs.pin(self.data, note='盯 ETH 1376 支撑', now=NOW + dt.timedelta(minutes=1))
+        self.assertEqual([('ref' in p, 'note' in p) for p in pins], [(False, True), (True, False)])
+        with self.assertRaises(SystemExit):
+            gs.pin(self.data, ref='abcdefabcdef', now=NOW)
+        with self.assertRaises(SystemExit):
+            gs.pin(self.data, now=NOW)
+        v = ai.fresh_view(self.live, now=NOW)['grok']
+        self.assertEqual(v['kind'], 'web')
+        self.assertEqual(len(v['pins']), 2)
+        self.assertEqual(v['history'][1]['points'][0], 'ETH 24h -6.7%')
+        left = gs.pin(self.data, unpin=row['id'])
+        self.assertEqual(len(left), 1)
+        raw = json.loads((self.live / 'grok_status.json').read_text())
+        raw['pins'].append(dict(id='nothex!', at='2026-12-14T09:00:00Z', note='x'))
+        (self.live / 'grok_status.json').write_text(json.dumps(raw, ensure_ascii=False))
+        self.assertEqual(len(ai.fresh_view(self.live, now=NOW)['grok']['pins']), 1)
+        with redirect_stdout(io.StringIO()):
+            code = gs.main(["--data", str(self.data), "unpin", "--id", left[0]["id"]])
+        self.assertEqual(code, 0)
+
+
 class GrokCli(Base):
     def run_cli(self, *argv):
         out = io.StringIO()

@@ -230,8 +230,10 @@ def deepseek_status(data_dir, env=None, http=http_get, clock=time.monotonic):
 # ---- node 2: Grok heartbeat -------------------------------------------------------------------------------------------
 # The Grok agent is the live intelligence (news sentiment, signal review, strategy-evolution review / proposals). It has
 # no API, so every real analysis delivery is recorded with tools/grok_status.py: the heartbeat IS the delivery log.
-GROK_KINDS = {'news': '新闻情绪', 'signal_review': '信号复核', 'evolution': '策略进化', 'latency': '开仓延迟实测', 'other': '其他'}
+GROK_KINDS = {'news': '新闻情绪', 'web': '联网分析', 'signal_review': '信号复核', 'evolution': '策略进化', 'latency': '开仓延迟实测', 'other': '其他'}
 GROK_MOODS = ('bearish', 'bullish', 'neutral', 'warning', 'info')
+POINTS_MAX, POINT_MAX = 5, 80     # key points per delivery (daily news summary)
+PINS_MAX = 10                    # server-side pins (grok_status.py pin)
 GROK_HISTORY_MAX = 20            # kept in grok_status.json
 GROK_HISTORY_PUBLIC = 10         # shown on the dashboard (Grok drawer tab)
 EVOLUTION_FILE = 'strategy_evolution.json'
@@ -246,8 +248,25 @@ def delivery_row(r):
     rid = r.get('id') if isinstance(r.get('id'), str) and ID_RE.match(r['id']) else None
     if not at or not summary or not rid:
         return None
+    pts = [x for x in (clean_text(p, POINT_MAX) for p in (r.get('points') or [])[:POINTS_MAX] if isinstance(r.get('points'), list)) if x]
     return ls.clean(dict(id=rid, kind=r.get('kind') if r.get('kind') in GROK_KINDS else 'other', delivered_at=at, summary=summary,
-                         mood=r.get('mood') if r.get('mood') in GROK_MOODS else None))
+                         mood=r.get('mood') if r.get('mood') in GROK_MOODS else None, points=pts or None))
+
+
+def pin_row(r):
+    """Server-side pin (Grok pins an item for the user): {id, at, ref (a delivery id) | note}, or None."""
+    if not isinstance(r, dict):
+        return None
+    pid = r.get('id') if isinstance(r.get('id'), str) and ID_RE.match(r['id']) else None
+    ref = r.get('ref') if isinstance(r.get('ref'), str) and ID_RE.match(r['ref']) else None
+    note = clean_text(r.get('note'))
+    if not pid or not ls.stamp(r.get('at')) or not (ref or note):
+        return None
+    return ls.clean(dict(id=pid, at=ls.stamp(r.get('at')), ref=ref, note=note))
+
+
+def pin_rows(doc):
+    return [x for x in (pin_row(r) for r in (doc.get('pins') or [] if isinstance(doc, dict) else [])[:PINS_MAX]) if x]
 
 
 def history_rows(doc, limit=GROK_HISTORY_MAX):
@@ -288,7 +307,7 @@ def grok_view(doc, now, evolution=None):
                          last_delivery_at=delivered, checked_at=ls.stamp(doc.get('checked_at')),
                          kind=latest['kind'] if latest else (doc.get('kind') if doc.get('kind') in GROK_KINDS else None),
                          mood=latest.get('mood') if latest else (doc.get('mood') if doc.get('mood') in GROK_MOODS else None),
-                         id=latest['id'] if latest else None, history=hist or None, evolution=evo))
+                         id=latest['id'] if latest else None, history=hist or None, evolution=evo, pins=pin_rows(doc) or None))
 
 
 # ---- refresh / public view --------------------------------------------------------------------------------------------
@@ -364,6 +383,7 @@ def public_view(doc, grok=None, now=None, evolution=None):
             'id': gk.get('id') if isinstance(gk.get('id'), str) and ID_RE.match(gk['id']) else None,
             'history': [x for x in (delivery_row(r) for r in (gk.get('history') or [])[:GROK_HISTORY_PUBLIC]) if x] or None,
             'evolution': evolution_view_public(gk.get('evolution')),
+            'pins': pin_rows(gk) or None,
         })
     out = ls.clean(out)
     return out if 'deepseek' in out or 'grok' in out else None

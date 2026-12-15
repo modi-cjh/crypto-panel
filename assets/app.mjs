@@ -5,11 +5,11 @@
 import { coinIcon } from './coins.mjs';
 import { Mascot } from './mascot.mjs?v=20261215-grok';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
-import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills, liveFeed, liveMascotState,
+import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
   liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiStatusMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-grok';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
-import { workState, pnlMood, tradeBurst, positionReport, pnlComment } from './robot-work.mjs';
+import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
 import { dayNumber } from './account.mjs';
 import config from '../config.js';
 import { PublicAPI, OKX_REST_BASES, normalizeTickers, number, getCandles } from './api.mjs?v=20261116-push';
@@ -20,7 +20,8 @@ import { GeneFx } from './evolve-fx.mjs';
 
 const $ = id => document.getElementById(id);
 configureMotion();
-const mascot = new Mascot($('mascot'), $('mascot-drawer'), { tabs: ['grok', 'status', 'feed'] });
+// The MODI companion is the Grok agent's interface: Grok is its only content source (no trade / P&L narration).
+const mascot = new Mascot($('mascot'), $('mascot-drawer'));
 const BUILD = '2026-11-16 · OKX 实盘看板 · 服务器推送', diagLog = [];
 const diagNote = text => { if (diagLog.length && diagLog.at(-1).endsWith(' ' + text)) return; diagLog.push(`${new Date().toISOString().slice(11, 19)}Z ${text}`); diagLog.splice(0, diagLog.length - 12); };
 addEventListener('error', e => diagNote(`脚本错误：${e.message || e.type}${e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''}`));
@@ -36,7 +37,7 @@ const time = value => { const ms = typeof value === 'number' ? value : Date.pars
 // Write only when content changed: identical rewrites rebuild nodes and read as flicker.
 const setHTML = (el, html) => { if (el && el.__html !== html) { el.innerHTML = html; el.__html = html; } };
 const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
-const notify = line => { toast(line.text); mascot.say(line.text, line.mood); };
+const notify = line => { toast(line.text); };   // page toast only; the mascot speaks for Grok, not for fills
 
 const api = new PublicAPI(), errors = new Map(), funding = new Map(), interests = new Map(), candleCache = new Map();
 let tickers = [], top = [], priceAt = 0, slowAt = 0, priceBusy = false, slowBusy = false;
@@ -228,7 +229,7 @@ async function refreshLive() {
       if (next.fills) {
         const fresh = liveNewFills(fills, next.fills);
         fills = next.fills;
-        fresh.map(a => tradeBurst(a, lastUpl)).filter(Boolean).forEach((b, i) => setTimeout(() => { mascot.burst(b); notify({ text: `实盘 · ${b.title}${b.amount ? ' ' + b.amount : ''}`, mood: b.mood }); }, i * 3400));
+        fresh.map(a => tradeBurst(a, lastUpl)).filter(Boolean).forEach((b, i) => setTimeout(() => { notify({ text: `实盘 · ${b.title}${b.amount ? ' ' + b.amount : ''}`, mood: b.mood }); }, i * 3400));
       }
       if (next.trades) trades = next.trades;
     }
@@ -349,7 +350,6 @@ function renderStatusPill() {
 }
 
 // ---- companion ----
-const pnlMemo = { upl: null, at: 0 };
 // Grok agent on the mascot: status chip + "Grok" drawer tab from the same ai_status as the AI 节点状态 panel; each new
 // delivery is spoken once (seen id in localStorage). Fill bursts / PnL lines keep their own path and still show.
 const GROK_SEEN = 'modi-grok-seen';
@@ -362,17 +362,8 @@ function updateGrok() {
   try { localStorage.setItem(GROK_SEEN, next.id); } catch {}
   mascot.announceGrok(next, 8000);
 }
-function updateCompanion(v = liveView(live, marks)) {
-  const positions = v ? v.positions.map(p => ({ inst: p.inst, side: p.side, upl: p.upl, ours: p.ours })) : [];
-  mascot.update(null, null, { route, coin, paused: Boolean(live?.paused), simState: liveMascotState(live, fills), simFeed: liveFeed(fills),
-    live: v ? { equity: v.equity, day: v.day, dayPct: v.dayPct, positions: positions.length, available: v.available } : null,
-    report: positionReport(positions) });
+function updateCompanion() {
   updateGrok();
-  if (!v) return;
-  const work = workState({ positions, equity: v.equity, paused: Boolean(live.paused), halted: Boolean(live.halted), offline: liveFreshness(live).stale });
-  mascot.setWork(work, pnlMood(work.upl, v.equity));
-  if (mascot.floating) mascot.setPipInfo({ equity: `${num(v.equity)} U`, line: `今日 ${Number.isFinite(v.day) ? signed(v.day) : '—'} · ${work.label}`, tone: tone(v.day) });
-  const c = pnlComment(pnlMemo, { upl: work.upl, equity: v.equity, positions }); if (c) mascot.say(c.text, c.mood);
 }
 
 // ---- streams: OKX public mark prices (live positions + coin page) and candles ----

@@ -216,7 +216,9 @@ sudo python3 /opt/modi-okx-live/tools/grok_status.py --data /var/lib/modi-okx-li
 sudo python3 /opt/modi-okx-live/tools/grok_status.py --data /var/lib/modi-okx-live show
 ```
 
---kind：news 新闻情绪 / signal_review 信号复核 / evolution 策略进化 / latency 开仓延迟实测 / other（默认）；--mood：bearish / bullish / neutral / warning / info（决定机器人表情）；--delivered-at 默认现在。文件保留最近 20 条交付，看板与机器人“Grok”标签页显示最近 10 条，新交付在机器人气泡里只播一次。
+服务器置顶（显示在机器人面板“我的置顶”，带“Grok 置顶”标记）：`grok_status.py --data /var/lib/modi-okx-live pin --ref <交付 id>` 或 `pin --note "文字"`，取消 `unpin --id <置顶 id 或交付 id>`；`--point "要点"` 可重复（今日新闻摘要的要点，最多 5 条）。
+
+--kind：news 新闻情绪 / web 联网分析 / signal_review 信号复核 / evolution 策略进化 / latency 开仓延迟实测 / other（默认）；--mood：bearish / bullish / neutral / warning / info（决定机器人表情）；--delivered-at 默认现在。文件保留最近 20 条交付，看板与机器人“Grok”标签页显示最近 10 条，新交付在机器人气泡里只播一次。
 
 摘要会去掉控制字符、压成一行、最多 120 字，像密钥的片段会被替换成 “…”。停用：`sudo systemctl disable --now okx-ai-status.timer`（面板保留最后一次结果，3 小时后显示红色“超过 3 小时未检查”）。
 

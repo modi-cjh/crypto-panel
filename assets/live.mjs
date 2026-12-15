@@ -419,7 +419,7 @@ export function aiNodes(snapshot, now = Date.now()) {
 
 // ---- Grok agent deliveries (snapshot.ai_status.grok.history, newest first; old snapshots: the single summary) ---------
 // Used by the AI 节点状态 panel and by the MODI mascot (speech bubble, status chip, "Grok" drawer tab).
-export const GROK_KIND_ZH = { news: '新闻情绪', signal_review: '信号复核', evolution: '策略进化', latency: '开仓延迟实测', other: '分析' };
+export const GROK_KIND_ZH = { news: '新闻情绪', web: '联网分析', signal_review: '信号复核', evolution: '策略进化', latency: '开仓延迟实测', other: '分析' };
 export const GROK_MOOD_FACE = { bearish: 'worried', bullish: 'happy', warning: 'alert', neutral: 'report', info: 'report' };
 export const GROK_MOOD_ZH = { bearish: '偏空', bullish: '偏多', warning: '警示', neutral: '中性', info: '信息' };
 export function grokDeliveries(snapshot, limit = 10) {
@@ -428,10 +428,11 @@ export function grokDeliveries(snapshot, limit = 10) {
   const rows = (Array.isArray(g.history) ? g.history : [])
     .filter(r => r && typeof r === 'object' && typeof r.summary === 'string' && r.summary && stamp(r.delivered_at) && typeof r.id === 'string')
     .map(r => ({ id: r.id, kind: GROK_KIND_ZH[r.kind] ? r.kind : 'other', delivered_at: r.delivered_at, summary: r.summary,
-      mood: GROK_MOOD_FACE[r.mood] ? r.mood : null }));
+      mood: GROK_MOOD_FACE[r.mood] ? r.mood : null,
+      points: Array.isArray(r.points) ? r.points.filter(p => typeof p === 'string' && p).slice(0, 5) : [] }));
   if (!rows.length && typeof g.summary === 'string' && g.summary && stamp(g.last_delivery_at))
     rows.push({ id: 'last-' + g.last_delivery_at, kind: GROK_KIND_ZH[g.kind] ? g.kind : 'other', delivered_at: g.last_delivery_at, summary: g.summary,
-      mood: GROK_MOOD_FACE[g.mood] ? g.mood : null });
+      mood: GROK_MOOD_FACE[g.mood] ? g.mood : null, points: [] });
   return rows.sort((a, b) => Date.parse(b.delivered_at) - Date.parse(a.delivered_at)).slice(0, limit);
 }
 export const deliveryText = d => `${GROK_KIND_ZH[d.kind] || '分析'} · ${clockHM(d.delivered_at)}：${d.summary}`;
@@ -439,13 +440,25 @@ const hm = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Bangkok', hour: '2
 export const clockHM = t => { const ms = Date.parse(t); return finite(ms) ? hm.format(ms) : '—'; };
 // What the mascot shows for Grok: chip {ok, text}, the newest delivery as a bubble line with a face, and the list.
 export function grokMascot(snapshot, now = Date.now()) {
-  const node = aiNodes(snapshot, now).find(n => n.id === 'grok');
+  const nodes = aiNodes(snapshot, now), node = nodes.find(n => n.id === 'grok'), ds = nodes.find(n => n.id === 'deepseek');
   if (!node) return null;
-  const list = grokDeliveries(snapshot, 10), latest = list[0] || null;
+  const g = snapshot.ai_status.grok, all = grokDeliveries(snapshot, 20), list = all.slice(0, 10), latest = list[0] || null;
+  const delivered = latest ? latest.delivered_at : stamp(g.last_delivery_at) ? g.last_delivery_at : null;
+  const byId = new Map(all.map(d => [d.id, d]));
+  const pins = (Array.isArray(g.pins) ? g.pins : []).filter(p => p && typeof p.id === 'string' && stamp(p.at) && (typeof p.note === 'string' || byId.has(p.ref)))
+    .map(p => ({ id: 'grok-' + p.id, source: 'grok', at: p.at, text: typeof p.note === 'string' ? p.note : deliveryText(byId.get(p.ref)) }));
+  const face = !node.ok ? { state: 'offline', label: 'Grok 异常', message: `Grok 心跳异常：${node.reason || '状态异常'}` }
+    : latest ? { state: GROK_MOOD_FACE[latest.mood] || 'idle', label: `Grok · ${GROK_MOOD_ZH[latest.mood] || GROK_KIND_ZH[latest.kind] || '分析'}`, message: deliveryText(latest) }
+    : { state: 'idle', label: 'Grok 待命', message: 'Grok 已接入，等待下一次分析交付' };
   return {
-    ok: node.ok, deliveries: list,
-    chip: { ok: node.ok, text: `Grok ${node.ok ? '●' : '○'} ${latest ? clockHM(latest.delivered_at) : '—'}`,
-      title: `Grok 智能体${node.ok ? '正常' : '异常'}${latest ? ' · 最近交付 ' + clockHM(latest.delivered_at) + '（UTC+7）' : ''}` },
+    ok: node.ok, deliveries: list, face, pins,
+    news: all.find(d => d.kind === 'news') || null,
+    web: list,
+    heartbeat: { ok: node.ok, reason: node.reason, delivered, checked: node.checked, web_ok: g.web_ok === true ? true : g.web_ok === false ? false : null,
+      age_h: delivered ? Math.max(0, (now - Date.parse(delivered)) / 3600000) : null, stale: !delivered || ago(delivered, now) > GROK_FRESH },
+    deepseek: ds ? { ok: ds.ok, text: `DeepSeek 快速开仓审批：${ds.ok ? '正常' : '异常'}${ds.meta.length ? ' · ' + ds.meta.slice(0, 2).join(' · ') : ''}` } : null,
+    chip: { ok: node.ok, text: `Grok ${node.ok ? '●' : '○'} ${delivered ? clockHM(delivered) : '—'}`,
+      title: `Grok 智能体${node.ok ? '正常' : '异常'}${delivered ? ' · 最近交付 ' + clockHM(delivered) + '（UTC+7）' : ''}` },
     latest: latest ? { id: latest.id, text: `Grok · ${deliveryText(latest)}`, mood: GROK_MOOD_FACE[latest.mood] || 'report' } : null,
   };
 }
