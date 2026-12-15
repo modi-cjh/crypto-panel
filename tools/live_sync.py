@@ -183,6 +183,29 @@ def build_snapshot(summary, state):
         'closed_trades': int(summary['closed_trades']) if isinstance(summary.get('closed_trades'), int) else None,
         'positions': positions, 'history': history,
         'ai_status': ai_status_view(summary.get('ai_status')),
+        'master_switch': master_switch_view(summary.get('master_switch')),
+    })
+
+
+def master_switch_view(value):
+    """Public whitelist for master-switch state and its effective modules."""
+    if not isinstance(value, dict):
+        return None
+    modules = value.get('modules') if isinstance(value.get('modules'), dict) else {}
+    return clean({
+        'master': value.get('master') if value.get('master') in ('on', 'off') else None,
+        'rev': int(value['rev']) if isinstance(value.get('rev'), int) and not isinstance(value.get('rev'), bool) else None,
+        'changed_at': stamp(value.get('changed_at')),
+        'source': word(value.get('source')),
+        'configured': bool(value.get('configured')), 'valid': bool(value.get('valid')),
+        'error': word(value.get('error')),
+        'fail_closed': bool(value.get('fail_closed')),
+        'applied': value.get('applied') if value.get('applied') in ('on', 'off') else None,
+        'applied_rev': int(value['applied_rev']) if isinstance(value.get('applied_rev'), int) and not isinstance(value.get('applied_rev'), bool) else None,
+        'applied_at': stamp(value.get('applied_at')),
+        'applied_state': word(value.get('applied_state')),
+        'modules': {key: modules.get(key) if isinstance(modules.get(key), bool) else None
+                    for key in ('ai_gate', 'signal_quality', 'anomaly', 'news', 'strategy_evolution', 'entries')},
     })
 
 

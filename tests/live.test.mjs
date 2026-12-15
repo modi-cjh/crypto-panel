@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, validLiveSnapshot, validLiveFills, liveView, liveFreshness, liveStatus, liveCurveSVG,
-  livePositionsMarkup, liveFillsMarkup, liveNewFills, liveFeed, liveMascotState, fillDetail } from '../assets/live.mjs';
+  livePositionsMarkup, liveFillsMarkup, liveNewFills, liveFeed, liveMascotState, fillDetail, masterSwitchMarkup } from '../assets/live.mjs';
 
 const NOW = Date.parse('2026-11-15T15:00:00Z');
 const snap = (over = {}) => ({
@@ -100,6 +100,20 @@ test('companion state', () => {
   assert.equal(liveMascotState(snap(), fillsDoc([OPEN]), NOW).state, 'excited');
   assert.equal(liveMascotState(snap(), fillsDoc([CLOSE]), NOW).state, 'sad');
   assert.equal(liveMascotState(snap(), fillsDoc([]), NOW).state, 'happy');
+});
+
+test('master switch shows current state, module status, UTC+7 timestamp, and escapes untrusted source', () => {
+  const html = masterSwitchMarkup({ master_switch: { master: 'on', rev: 7, source: '<img>',
+    changed_at: '2026-12-15T00:00:00Z', applied: 'on', applied_rev: 7, applied_state: 'applied',
+    modules: { ai_gate: true, signal_quality: true, anomaly: true, news: true, strategy_evolution: true, entries: false } } });
+  assert.match(html, /实盘开仓总开关：开/);
+  assert.match(html, /AI 审批/);
+  assert.match(html, /停用/);
+  assert.match(html, /12\/15 07:00/);
+  assert.doesNotMatch(html, /<img>/);
+  assert.match(masterSwitchMarkup(null), /状态暂不可用/);
+  assert.match(masterSwitchMarkup({ master_switch: { master: null, applied_state: 'unconfigured', modules: {} } }), /设为关/);
+  assert.match(masterSwitchMarkup({ master_switch: { master: 'off', applied_state: 'invalid', modules: {} } }), /开启实盘总开关/);
 });
 
 test('curve', () => {

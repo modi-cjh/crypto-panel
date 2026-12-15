@@ -437,3 +437,26 @@ html,body{font-variant-numeric:tabular-nums}
 .grok-note{display:flex;gap:6px;margin-top:8px}.grok-note input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px}
 .grok-note button{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer}
 
+/* 实盘总开关：大触控目标，状态由只读快照显示，变更由受口令保护的 POST 完成。 */
+.master-switch-body{padding:0 22px 18px}
+.master-switch-top{display:flex;align-items:center;gap:16px;padding:4px 0 16px}
+.master-switch-top>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.master-switch-top strong{font-size:15px}
+.master-switch-top small{font-size:12px;color:var(--muted);line-height:1.5}
+.master-toggle{width:76px;height:76px;border:0;border-radius:22px;background:var(--faint);color:var(--muted);font-size:22px;font-weight:750;cursor:pointer;flex:none;box-shadow:inset 0 0 0 1px var(--line);touch-action:manipulation}
+.master-switch-top[data-master-state=on] .master-toggle{background:var(--tint-green);color:var(--green);box-shadow:inset 0 0 0 2px var(--green-fill)}
+.master-toggle:disabled{cursor:not-allowed;opacity:.65}
+.master-modules{list-style:none;margin:0;padding:12px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:14px}
+.master-modules li{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px}
+.master-modules li i{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.master-modules li[data-state=on] i{background:var(--green-fill);box-shadow:0 0 0 3px var(--tint-green)}
+.master-modules li[data-state=off] i{background:var(--muted)}
+.master-modules li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.master-modules li b{margin-left:auto;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+.master-modules li[data-state=on] b{color:var(--green)}
+.master-switch-actions{display:flex;justify-content:flex-end;padding-top:7px}
+.master-init{display:flex;gap:10px;justify-content:flex-end;padding-top:11px}
+.master-init button{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;padding:8px 12px;min-height:40px;cursor:pointer;touch-action:manipulation}
+.master-init button:last-child{border-color:var(--green-fill);color:var(--green)}
+.master-clear-token{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:2px;padding:5px;cursor:pointer}
+@media(max-width:760px){.master-switch-body{padding:0 15px 14px}.master-switch-top{gap:12px}.master-toggle{width:68px;height:68px;border-radius:20px}.master-modules{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px;padding:11px 10px}}
