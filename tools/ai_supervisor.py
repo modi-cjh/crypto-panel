@@ -957,6 +957,77 @@ def fetch_news(folder, now, fetch=http_get, feeds=NEWS_FEEDS):
         return dict(fetched_at=iso(now), items=[], failed=[type(e).__name__], error=NEWS_FAILED)
 
 
+FEED_FILE = 'news.json'                   # tools/news_feed.py, okx_live/news.json (hourly at :20)
+FEED_MAX_AGE_H = 2                        # older / missing → fall back to the RSS fetch above
+FEED_GATE_HOURS = 6                       # headlines from the last 6 h are handed to the gate
+FEED_GATE_MAX = 8                         # at most this many headlines per candidate (coin-tagged first, then newest)
+
+
+def feed_news(folder, now):
+    """News for the entry gate from the hourly news feed (<folder>/../news.json, folder = okx_live/ai_supervisor).
+    Returns {source: 'news.json', generated_at, summary, mood, items: [{id, title, title_zh, source, published, coins,
+    sentiment}], pool: [...last 6 h...]} or None when the file is missing, unreadable, without items or older than
+    FEED_MAX_AGE_H (the caller then uses fetch_news and records why). Never raises."""
+    try:
+        if not folder:
+            return None
+        path = Path(folder).parent / FEED_FILE
+        doc = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(doc, dict) or not isinstance(doc.get('items'), list):
+            return None
+        gen = parse_ts(doc.get('generated_at'))
+        if gen is None or not (-dt.timedelta(minutes=10) <= now - gen <= dt.timedelta(hours=FEED_MAX_AGE_H)):
+            return None
+        pool = []
+        for it in doc['items']:
+            if not isinstance(it, dict) or not isinstance(it.get('title'), str):
+                continue
+            t = parse_ts(it.get('published'))
+            if t is None or now - t > dt.timedelta(hours=FEED_GATE_HOURS) or t - now > dt.timedelta(minutes=30):
+                continue
+            pool.append(dict(id=it.get('id') if isinstance(it.get('id'), str) else None, title=la.safe_text(it['title'], 160),
+                             title_zh=la.safe_text(it['title_zh'], 80) if isinstance(it.get('title_zh'), str) else None,
+                             source=it.get('source'), published=iso(t),
+                             coins=[c for c in it.get('coins') or [] if isinstance(c, str)][:6],
+                             sentiment=it.get('sentiment') if it.get('sentiment') in ('bullish', 'bearish', 'neutral') else None))
+        pool.sort(key=lambda x: x['published'], reverse=True)
+        mood = doc.get('mood') if doc.get('mood') in ('bearish', 'bullish', 'neutral', 'warning') else None
+        return dict(source='news.json', generated_at=iso(gen), items=pool, pool=pool,
+                    summary=la.safe_text(doc['summary'], 160) if isinstance(doc.get('summary'), str) else None, mood=mood,
+                    summary_stale=bool(doc.get('summary_stale')))
+    except Exception:                          # noqa: BLE001 — news must never stop the gate
+        return None
+
+
+def gate_news(folder, now, fetch=None):
+    """Entry gate news source: the hourly news.json when fresh (≤ 2 h), else the previous RSS fetch (fetch_news),
+    with 'fallback' saying why."""
+    feed = feed_news(folder, now)
+    if feed is not None:
+        return feed
+    why = 'news.json 缺失'
+    try:
+        if folder and (Path(folder).parent / FEED_FILE).exists():
+            why = f'news.json 超过 {FEED_MAX_AGE_H} 小时或无法读取'
+    except Exception:                          # noqa: BLE001
+        pass
+    old = (fetch or fetch_news)(folder, now)
+    if isinstance(old, dict):
+        old = dict(old, source='rss', fallback=why)
+    return old
+
+
+def select_feed_items(news, inst):
+    """Per candidate: headlines of the last 6 h tagged with its coin first, then the newest others (≤ FEED_GATE_MAX)."""
+    coin = (ls.inst(inst) or str(inst)).split('-')[0]
+    pool = news.get('pool') or []
+    mine = [it for it in pool if coin in (it.get('coins') or [])]
+    rest = [it for it in pool if it not in mine]
+    picked = (mine + rest)[:FEED_GATE_MAX]
+    picked.sort(key=lambda x: (coin not in (x.get('coins') or []), ), reverse=False)
+    return coin, picked, len(mine)
+
+
 def _sub(raw, key, fields):
     """A whitelisted sub-object of the model output: enums fall back to their last value, texts are cut, lists are ints."""
     d = raw.get(key) if isinstance(raw, dict) and isinstance(raw.get(key), dict) else {}
@@ -1029,7 +1100,12 @@ def gate_assess(raw, ctx, side=None):
                  anomaly=dict(code=pre_an.get('level'), model=an, items=pre_an.get('items'), metrics=pre_an.get('metrics')),
                  news=dict(impact=nw['impact'], risk=nw['risk'], note_zh=nw['note_zh'], headlines_used=used,
                            headlines_given=len(items), error=news.get('error') if news else NEWS_FAILED,
-                           cached=bool(news.get('cached')), stale=bool(news.get('stale'))),
+                           cached=bool(news.get('cached')), stale=bool(news.get('stale')),
+                           source=news.get('source') or 'rss', fallback=news.get('fallback'),
+                           coin=news.get('coin'), market_mood=news.get('mood') if news.get('source') == 'news.json' else None,
+                           headline_ids=[(it.get('id') or '') for it in items if isinstance(it, dict)] or None,
+                           used_ids=[(items[i].get('id') or items[i].get('title')) for i in dict.fromkeys(nw['headlines_used'])
+                                     if isinstance(i, int) and 0 <= i < len(items) and isinstance(items[i], dict)] or None),
                  min_confidence=need, rules=notes)
     return ok, conf, reason[:300], extra
 
@@ -1042,8 +1118,12 @@ def gate_short(extra):
     return dict(ai_signal=f"{sq.get('code') or 'unknown'}/{model_sq.get('verdict', 'unknown')}/{model_sq.get('regime_match', 'unknown')}",
                 ai_anomaly=(f"{an.get('code') or 'unknown'}/{(an.get('model') or {}).get('level', 'unknown')}"
                             + (f' {first[:60]}' if first else '')),
-                ai_news=NEWS_FAILED if nw.get('error') == NEWS_FAILED else
-                f"{nw.get('impact')}/{nw.get('risk')}" + (f" {nw['note_zh'][:40]}" if nw.get('note_zh') else ''))
+                ai_news=(NEWS_FAILED if nw.get('error') == NEWS_FAILED else
+                         f"{nw.get('impact')}/{nw.get('risk')}" + (f" {nw['note_zh'][:40]}" if nw.get('note_zh') else ''))
+                + (f" [{nw.get('source') or 'rss'}" + (f"，{nw['fallback']}，沿用 RSS" if nw.get('fallback') else '')
+                   + (f"；用到 {','.join(str(x)[:40] for x in nw['used_ids'][:4])}" if nw.get('used_ids')
+                      else f"；给出 {','.join(str(x)[:12] for x in (nw.get('headline_ids') or [])[:6])}" if nw.get('headline_ids') else '')
+                   + ']'))
 
 
 # ---- ENTRY GATE: DeepSeek approves each new entry (OKX_AI_GATE=1) ----------------------------------------------------
@@ -1163,7 +1243,7 @@ def gate_verdict(raw):
 
 class EntryGate:
     def __init__(self, key, settings=None, caller=call_deepseek, folder=None, market=fetch_gate_market, clock=None,
-                 news=fetch_news, stats=load_strategy_stats):
+                 news=gate_news, stats=load_strategy_stats):
         import functools
         import time
         if caller is call_deepseek:
@@ -1266,6 +1346,8 @@ class EntryGate:
             self._journal(dict(ts=iso(now), kind='gate', inst=inst, key=key, error=str(e)))
             mirror.log('skip', inst, reason='ai_unavailable', detail=str(e))
             return False
+        if isinstance(ctx.get('news_for'), dict):
+            ctx = dict(ctx, news=ctx['news_for'])
         verdict = gate_assess(parse_decision(text), ctx, side)
         if verdict is None:
             self._journal(dict(ts=iso(now), kind='gate', inst=inst, key=key, usage=usage, raw=(text or '')[:2000], error='无法解析'))
@@ -1344,9 +1426,24 @@ class EntryGate:
                                          funding=v.get('funding'))
                   for i, v in (ctx.get('market') or {}).items() if isinstance(v, dict)}
         news = ctx.get('news') or {}
-        news_view = dict(items=[dict(i=i, title=it.get('title'), source=it.get('source'), published=it.get('published'))
-                                for i, it in enumerate(news.get('items') or []) if isinstance(it, dict)],
-                         error=news.get('error'), stale=bool(news.get('stale')), fetched_at=news.get('fetched_at'))
+        if news.get('source') == 'news.json':
+            coin, picked, n_coin = select_feed_items(news, inst)
+            news = dict(news, items=picked, coin=coin)
+            ctx['news_for'] = news             # what this candidate was shown (journal / trade log)
+            news_view = dict(source='每小时新闻源 news.json', updated_at=news.get('generated_at'),
+                             market_summary=news.get('summary') or '缺失', market_mood=news.get('mood') or '缺失',
+                             window=f'过去 {FEED_GATE_HOURS} 小时', coin=coin, coin_headlines=n_coin,
+                             items=[dict(i=i, title=it.get('title_zh') or it.get('title'), coins=it.get('coins') or [],
+                                         sentiment=it.get('sentiment'), source=it.get('source'), published=it.get('published'))
+                                    for i, it in enumerate(picked)])
+            if news.get('summary_stale'):
+                news_view['market_summary_note'] = '摘要为上一次 AI 结果'
+        else:
+            news_view = dict(items=[dict(i=i, title=it.get('title'), source=it.get('source'), published=it.get('published'))
+                                    for i, it in enumerate(news.get('items') or []) if isinstance(it, dict)],
+                             error=news.get('error'), stale=bool(news.get('stale')), fetched_at=news.get('fetched_at'))
+            if news.get('fallback'):
+                news_view['fallback'] = news['fallback'] + '，沿用原 RSS 新闻'
         sq, an = ctx.get('signal_quality') or {}, ctx.get('anomaly') or {}
         memory = read_json(Path(self.folder) / 'memory.json', []) if self.folder else []
         room = daily_stop_room(equity, start)
