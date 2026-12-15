@@ -102,18 +102,36 @@ test('companion state', () => {
   assert.equal(liveMascotState(snap(), fillsDoc([]), NOW).state, 'happy');
 });
 
-test('master switch shows current state, module status, UTC+7 timestamp, and escapes untrusted source', () => {
+test('header 实盘 toggle shows ON/OFF, popover has the six module dots and last switch time, escapes untrusted source', () => {
   const html = masterSwitchMarkup({ master_switch: { master: 'on', rev: 7, source: '<img>',
     changed_at: '2026-12-15T00:00:00Z', applied: 'on', applied_rev: 7, applied_state: 'applied',
     modules: { ai_gate: true, signal_quality: true, anomaly: true, news: true, strategy_evolution: true, entries: false } } });
-  assert.match(html, /实盘开仓总开关：开/);
-  assert.match(html, /AI 审批/);
-  assert.match(html, /停用/);
-  assert.match(html, /12\/15 07:00/);
+  assert.match(html, /role="switch" aria-checked="true" data-master="off" data-master-state="on"/);   // click asks to turn OFF
+  assert.match(html, /class="hm-label"[^>]*>实盘</);
+  assert.match(html, /class="hm-state" data-master-state="on"[^>]*>ON</);
+  assert.match(html, /id="hm-pop"[^>]*hidden/);
+  assert.match(html, /实盘总开关：开/);
+  for (const m of ['AI 审批', '信号质量', '盘中异动', '新闻', '策略进化日志', '开仓开关']) assert.match(html, new RegExp(m));
+  assert.equal((html.match(/<li data-state=/g) || []).length, 6);
+  assert.match(html, /<li data-state="off"><i aria-hidden="true"><\/i><span>开仓开关<\/span><b>停用/);
+  assert.match(html, /最近切换 12\/15 07:00/);
   assert.doesNotMatch(html, /<img>/);
+  assert.doesNotMatch(html, /master-switch-body|master-toggle/);                                   // the big card is gone
+  const off = masterSwitchMarkup({ master_switch: { master: 'off', applied_state: 'applied', modules: {} } });
+  assert.match(off, /aria-checked="false" data-master="on" data-master-state="off"/);
+  assert.match(off, /data-master-state="off" aria-hidden="true">OFF</);
   assert.match(masterSwitchMarkup(null), /状态暂不可用/);
+  assert.match(masterSwitchMarkup(null), /disabled/);
   assert.match(masterSwitchMarkup({ master_switch: { master: null, applied_state: 'unconfigured', modules: {} } }), /设为关/);
-  assert.match(masterSwitchMarkup({ master_switch: { master: 'off', applied_state: 'invalid', modules: {} } }), /开启实盘总开关/);
+});
+
+test('the 总开关 card and the AI 节点状态 panel are no longer in 01 / 账户中枢; the toggle lives in the header', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /master-switch-panel|ai-status-panel|id="live-ai"|id="master-switch"/);
+  const header = page.slice(page.indexOf('<header'), page.indexOf('</header>'));
+  assert.match(header, /id="header-master"/);
+  assert.match(page, /id="master-confirm"/);
 });
 
 test('curve', () => {

@@ -18,9 +18,9 @@
   <meta name="apple-mobile-web-app-title" content="MODI">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="./assets/style.css?v=20261116-dash">
-  <link rel="stylesheet" href="./assets/apple.css?v=20261215-master-switch">
+  <link rel="stylesheet" href="./assets/apple.css?v=20261215-header-toggle">
   <script defer src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-  <script type="module" src="./assets/app.mjs?v=20261215-master-switch"></script>
+  <script type="module" src="./assets/app.mjs?v=20261215-header-toggle"></script>
 </head>
 <body>
   <div id="toasts" role="status" aria-live="polite"></div>
@@ -31,6 +31,7 @@
     <aside class="pinned-balance" aria-label="常驻实盘权益"><span id="live-light" class="live-light" data-state="wait" role="status" title="正在读取实盘快照"><i class="live-light-dot" aria-hidden="true"></i><b>等待数据</b></span><strong id="pinned-equity">—</strong><span id="pinned-pct">—</span>
       <span class="visually-hidden"><span id="pinned-label-text">OKX 实盘权益</span> <span id="pinned-mode" class="mode-tag">实盘</span><span id="pinned-daily">当日盈亏 · 等待数据</span><small id="pinned-source">OKX 实盘 · 约每小时同步</small><small id="pinned-time">— UTC+7</small></span></aside>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色或浅色主题" title="浅色 / 深色">暗</button>
+    <div id="header-master" class="header-master" role="group" aria-label="实盘总开关" aria-live="polite"><span class="hm-label" aria-hidden="true">实盘</span><button class="hm-toggle" type="button" role="switch" aria-checked="false" data-master-state="unknown" disabled aria-label="实盘总开关状态读取中"><span class="hm-knob" aria-hidden="true"></span></button><span class="hm-state" data-master-state="unknown" aria-hidden="true">—</span></div>
   </header>
   <main id="main">
     <details id="status-pill" class="status-pill"><summary id="status-pill-label">● 等待更新</summary><div id="status-pill-body">正在读取实盘快照…</div></details>
@@ -42,8 +43,6 @@
       <p id="live-error" class="alert" hidden></p>
       <section id="home-live" class="home-sim" aria-label="OKX 实盘账户">
         <section class="panel okx-hero"><span class="module-label">01 / 账户中枢</span><div class="okx-hero-top"><h1>OKX 实盘账户权益 <span class="mode-tag">真实资金</span></h1><span id="live-status" class="pill">等待数据</span></div><div class="equity-number"><strong id="live-equity">—</strong><small>USDT</small></div><p id="live-day" class="okx-ret">当日盈亏 —</p><p id="live-meta" class="muted">可用 — USDT</p><p id="live-fresh" class="muted" role="status">等待实盘快照</p><div class="panel-heading okx-curve-head"><h2>资金曲线</h2></div><div id="live-curve" class="sim-curve"><p class="skeleton" role="status">数据加载中</p></div></section>
-        <section class="panel ai-status-panel" aria-labelledby="live-ai-title"><span class="module-label">AI 节点状态</span><div class="panel-heading"><div><span class="eyebrow">AI 节点状态</span><h2 id="live-ai-title">分析节点</h2></div><small class="muted">绿 = 正常 · 红 = 异常 · 时间为 UTC+7</small></div><div id="live-ai" class="ai-status" aria-live="polite"><p class="muted ai-wait" role="status">等待 AI 节点数据</p></div></section>
-        <section class="panel master-switch-panel" aria-labelledby="master-switch-title"><span class="module-label">实盘控制</span><div class="panel-heading"><div><span class="eyebrow">交易总控</span><h2 id="master-switch-title">总开关</h2></div><small class="muted">关闭仅暂停开仓；持仓与止损管理继续运行</small></div><div id="master-switch" aria-live="polite"><p class="muted ai-wait" role="status">等待总开关状态</p></div></section>
         <section class="panel okx-daily-panel"><div class="panel-heading"><h2>每日收益</h2><small class="muted">按 UTC+7 每天收盘的账户权益</small></div><div id="live-daily"><p class="skeleton" role="status">数据加载中</p></div></section>
         <section class="panel command-positions"><div class="panel-heading"><div><span class="eyebrow">02 / 仓位监测</span><h2>当前持仓 <span id="live-pos-count" class="pill">0</span></h2></div><small class="muted">点一下看止损 / 止盈与保证金</small></div><div id="live-positions" class="okx-pos-list"><p class="skeleton" role="status">数据加载中</p></div></section>
         <section class="panel command-fills"><div class="panel-heading"><div><span class="eyebrow">03 / 执行轨迹</span><h2>最近成交</h2></div></div><ol id="live-fills" class="okx-acts"><li class="empty">数据加载中</li></ol><details class="okx-log"><summary>运行记录（暂停、恢复、跳过的信号）</summary><ol id="live-events" class="okx-acts"></ol></details></section>
@@ -82,6 +81,13 @@
     <noscript><p class="note">请启用 JavaScript 以加载行情与实盘数据。</p></noscript>
   </main>
   <dialog id="trade-chart" class="trade-chart" aria-labelledby="trade-chart-title"><div class="trade-chart-head"><h2 id="trade-chart-title">K 线</h2><button id="trade-chart-close" class="pill" type="button">关闭</button></div><p id="trade-chart-meta" class="muted"></p><div id="trade-chart-levels" class="chart-levels"></div><div id="trade-chart-box" class="trade-chart-box"></div><p id="trade-chart-note" class="muted trade-chart-note"></p></dialog>
+  <dialog id="master-confirm" class="master-confirm" aria-labelledby="master-confirm-title" aria-describedby="master-confirm-text">
+    <h2 id="master-confirm-title">确认</h2>
+    <p id="master-confirm-text"></p>
+    <label id="master-confirm-typewrap" class="mc-type" hidden><span>请输入「<b>开启</b>」确认</span><input id="master-confirm-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="输入 开启 以确认"></label>
+    <p id="master-confirm-error" class="mc-error" role="alert" hidden></p>
+    <div class="mc-actions"><button type="button" id="master-confirm-cancel">取消</button><button type="button" id="master-confirm-ok">确认</button></div>
+  </dialog>
   <div id="mascot" role="group" aria-label="MODI 团队伙伴"></div>
   <dialog id="mascot-drawer" aria-labelledby="mascot-drawer-title"></dialog>
   <footer><span class="footer-brand">MODI · AI 交易团队 <span>· OKX 实盘看板</span></span><div><p>数据来源：<a href="https://www.okx.com/docs-v5/zh/" target="_blank" rel="noopener noreferrer">OKX 公共接口</a>（行情与标记价）+ 服务器只读接口（OKX 实盘账户，约每分钟）/ GitHub live-data 分支（约每小时同步）</p><p>真实资金，风险自负，不构成投资建议</p><small>图表由 <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> 提供</small></div></footer>
