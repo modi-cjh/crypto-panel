@@ -552,3 +552,14 @@ html,body{font-variant-numeric:tabular-nums}
 .news-stats p{margin:2px 0}
 .news-stats .down,.news-probs .down{color:#e5484d}.news-stats .up,.news-probs .up{color:#1a9f5c}
 .news-method{font-size:10px}
+/* UG-116b: stacked sentiment bar (red 利空 / yellow 中性 / green 利多) */
+.news-prob-bar{margin:2px 0 6px;width:100%}
+.news-prob-track{display:flex;height:28px;border-radius:14px;overflow:hidden;background:#8e8e9333;min-width:0}
+.news-prob-seg{display:flex;align-items:center;justify-content:center;height:100%;font-weight:700;font-size:13px;white-space:nowrap;min-width:0;overflow:hidden}
+.news-prob-seg.bear{background:#d93025;color:#fff}.news-prob-seg.neutral{background:#f6c343;color:#1d1d1f}.news-prob-seg.bull{background:#1e8e3e;color:#fff}
+.news-prob-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0;font-size:12px;font-weight:600}
+.news-prob-key{display:inline-flex;align-items:center;gap:4px}
+.news-prob-key i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.news-prob-key.bear i{background:#d93025}.news-prob-key.neutral i{background:#f6c343;border:1px solid #8a6d1a}.news-prob-key.bull i{background:#1e8e3e}
+.news-prob-none{margin:auto;font-size:12px;color:var(--muted,#888)}
+@media (max-width:420px){.news-prob-track{height:26px}.news-prob-seg{font-size:12px}.news-prob-legend{font-size:11px}}
