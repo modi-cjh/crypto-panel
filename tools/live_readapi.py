@@ -310,6 +310,16 @@ class Feed:
             else:
                 snapshot.pop('ai_status', None)
             snapshot['master_switch'] = self.master_view(summary, state)
+            # 今日新闻摘要: the hourly news feed (tools/news_feed.py → okx_live/news.json), whitelisted, files only.
+            try:
+                import news_feed
+                feed = news_feed.public_view(news_feed.read_json(Path(self.data) / news_feed.NEWS_FILE))
+            except Exception:                  # noqa: BLE001 — the account view must not depend on the news feed
+                feed = None
+            if feed:
+                snapshot['news_feed'] = feed
+            else:
+                snapshot.pop('news_feed', None)
             actions = ls.parse_actions(read_tail(self.data / 'actions.jsonl'))
             doc = {
                 'schema_version': 1, 'source': 'okx-live-api', 'updated_at': snapshot['updated_at'],

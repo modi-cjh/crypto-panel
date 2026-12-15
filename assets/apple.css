@@ -514,3 +514,26 @@ html,body{font-variant-numeric:tabular-nums}
 .grok-node-detail{display:flex;flex-direction:column;gap:3px;padding:0 10px 10px;font-size:12px;line-height:1.5}
 .grok-node-detail p{margin:0;overflow-wrap:anywhere}
 .grok-node-reason{color:var(--red)}
+
+/* 今日新闻摘要: hourly news feed list */
+.news-summary{padding:8px 10px;border-radius:10px;background:#8881;margin-bottom:8px}
+.news-note{font-size:11px;color:var(--muted)}
+.news-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.news-item{display:flex;gap:8px;align-items:flex-start;padding:7px 6px 7px 8px;border:1px solid var(--line);border-radius:10px}
+.news-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:#9aa0a6}
+.news-item[data-sentiment=bullish] .news-dot{background:#0a8f4e}
+.news-item[data-sentiment=bearish] .news-dot{background:#d23c3c}
+.news-item[data-sentiment=neutral] .news-dot{background:#d9a400}
+.news-body{flex:1;min-width:0}
+.news-title{margin:0;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.news-title a{color:inherit;text-decoration:none}
+.news-title a:hover,.news-title a:focus-visible{text-decoration:underline}
+.news-orig{display:block;font-size:11px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere;margin-top:1px}
+.news-meta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:3px 0 0;font-size:11px;color:var(--muted)}
+.news-meta time{font-variant-numeric:tabular-nums}
+.news-coin{padding:0 5px;border-radius:6px;border:1px solid var(--line);font-size:10px;line-height:1.6;color:var(--fg,inherit)}
+.news-item .grok-pin{margin-left:0;flex:none;padding:2px 4px}
+.news-more{margin-top:6px}
+.news-more>summary{cursor:pointer;font-size:12px;padding:6px 4px;color:var(--accent,#3b6cf6)}
+.news-more[open]>summary{margin-bottom:6px}
+.news-foot{margin:8px 0 0;font-size:11px;line-height:1.5;overflow-wrap:anywhere}

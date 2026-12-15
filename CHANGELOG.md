@@ -6,6 +6,8 @@
 - 只读接口每次返回 `/live.json` 时重新读取开关文件和 `state.json`，开关与「已应用」状态、paused 不再等到下一次 60 秒刷新；已应用版本以 `state.json` 为准。
 - 页面点开关后每秒重读一次，最多约 15 秒，直到显示已生效；提示改为「正在生效…」→「已生效」。气泡里的「等待交易程序应用」改为「正在生效」。
 - 资源版本号改为 `20261215-instant-switch`。
+- 每小时加密新闻（tools/news_feed.py，deploy/live/okx-news-feed.timer 每小时 :20 UTC）：Cointelegraph / Decrypt / The Block / CoinDesk / NewsBTC / CryptoPotato / BeInCrypto / CoinJournal RSS → 去重、保留 24 小时、标注币种 → 一次 OpenRouter 调用（Grok 优先，DeepSeek 备用）写中文摘要、情绪和逐条中文标题 → okx_live/news.json，并记一条 Grok 心跳（kind news）。readapi 把它以 snapshot.news_feed 放进 live.json；MODI 伙伴「今日新闻摘要」显示摘要 + 最新 12 条（来源、UTC+7 时间、币种、情绪点、原文链接、📌 置顶），「更多」展开 24 小时全部。AI 失败时显示原始标题。
+- AI 开仓审批的新闻维度改用 news.json：news.json 在 2 小时内时，每个候选拿到过去 6 小时、与该币相关优先的最多 8 条标题，加上全市场 AI 摘要和情绪；news.json 缺失或超过 2 小时则沿用原来的 RSS 抓取，并在日志注明。新闻风险高仍拒绝，信心门槛、尺寸、杠杆、止损、日亏硬停不变。审批日志与交易日志 ai_news 记录新闻来源和用到的标题 id。
 
 ### 总开关去掉口令 / Master toggle without control token（2026-12-15）
 

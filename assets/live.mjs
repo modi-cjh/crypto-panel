@@ -453,6 +453,7 @@ export function grokMascot(snapshot, now = Date.now()) {
   return {
     ok: node.ok, deliveries: list, face, pins,
     news: all.find(d => d.kind === 'news') || null,
+    feed: snapshot?.news_feed && Array.isArray(snapshot.news_feed.items) ? snapshot.news_feed : null,
     web: list,
     heartbeat: { ok: node.ok, reason: node.reason, delivered, checked: node.checked, web_ok: g.web_ok === true ? true : g.web_ok === false ? false : null,
       age_h: delivered ? Math.max(0, (now - Date.parse(delivered)) / 3600000) : null, stale: !delivered || ago(delivered, now) > GROK_FRESH },

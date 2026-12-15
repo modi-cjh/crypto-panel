@@ -1,0 +1,11 @@
+# 每小时 :20（UTC）抓取新闻（避开 H:01:30 信号、:50 跟单与 :55 AI 节点状态）。
+[Unit]
+Description=MODI hourly crypto news feed at :20
+
+[Timer]
+OnCalendar=*-*-* *:20:00 UTC
+Persistent=true
+Unit=okx-news-feed.service
+
+[Install]
+WantedBy=timers.target

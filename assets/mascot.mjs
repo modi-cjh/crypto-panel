@@ -109,7 +109,11 @@ export function pinTextFor(info,id){
   if(!info)return null;
   if(id.startsWith('d:')){const d=(info.deliveries||[]).concat(info.news?[info.news]:[]).find(x=>x.id===id.slice(2));return d?dText(d):null;}
   if(id==='card:heartbeat')return heartbeatLine(info);
-  if(id==='card:news')return info.news?'今日新闻摘要 · '+dText(info.news):null;
+  if(id==='card:news'){
+    if(info.feed?.summary)return '今日新闻摘要 · '+info.feed.summary;
+    return info.news?'今日新闻摘要 · '+dText(info.news):null;
+  }
+  if(id.startsWith('n:')){const it=(info.feed?.items||[]).find(x=>x && x.id===id.slice(2));return it?newsItemText(it):null;}
   return null;
 }
 const heartbeatLine=info=>{const h=info.heartbeat||{};return `Grok 心跳 ${h.ok?'正常':'异常'} · 最近交付 ${when(h.delivered)} · 联网${h.web_ok===true?'正常':h.web_ok===false?'异常':'未知'}`;};
@@ -128,10 +132,53 @@ export function aiNodeRowMarkup(nodes=[],open=[]){
       <p class="grok-node-line">${esc(n.line)}</p>${n.reason?`<p class="grok-node-reason">${esc(n.reason)}</p>`:''}${meta.length?`<p class="muted">${meta.map(esc).join(' · ')}</p>`:''}</div></details>`;
   }).join('')+'</div>';
 }
-export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[]){
+
+// ---- 今日新闻摘要: hourly server news feed (snapshot.news_feed from okx_live/news.json) ----
+export const NEWS_TOP = 12;
+const NEWS_SENT = {bearish:'偏空', bullish:'偏多', neutral:'中性'};
+const hmClock = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false});
+export function relTime(t, now=Date.now()){
+  const ms=Date.parse(t); if(!Number.isFinite(ms)) return '';
+  const m=Math.round((now-ms)/60000);
+  if(m<1) return '刚刚';
+  if(m<60) return m+' 分钟前';
+  const h=Math.floor(m/60);
+  return h<24 ? h+' 小时前' : Math.floor(h/24)+' 天前';
+}
+const safeLink=u=>typeof u==='string' && /^https?:\/\/[^\s<>"']+$/.test(u) ? u : null;
+export function newsItemText(it){
+  const t=Date.parse(it.published);
+  return '新闻 · '+(Number.isFinite(t)?dayClock.format(t):'—')+'：'+(it.title_zh || it.title)+(it.source?'（'+it.source+'）':'');
+}
+function newsRow(it, now){
+  const url=safeLink(it.url), head=esc(it.title_zh || it.title || '');
+  const t=Date.parse(it.published), sent=NEWS_SENT[it.sentiment] ? it.sentiment : 'unknown';
+  const coins=(Array.isArray(it.coins)?it.coins:[]).filter(c=>typeof c==='string').slice(0,4).map(c=>'<span class="news-coin">'+esc(c)+'</span>').join('');
+  const title=url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+head+'</a>':head;
+  const orig=it.title_zh && it.title && it.title_zh!==it.title ? '<span class="news-orig">'+esc(it.title)+'</span>' : '';
+  const label=NEWS_SENT[sent]||'未评估';
+  return '<li class="news-item" data-sentiment="'+esc(sent)+'"><i class="news-dot" title="'+esc(label)+'" aria-label="'+esc(label)+'"></i><div class="news-body"><p class="news-title">'+title+'</p>'+orig+'<p class="news-meta"><span>'+esc(it.source||'')+'</span>'+(Number.isFinite(t)?'<time datetime="'+esc(it.published)+'" title="'+esc(dayClock.format(t))+'（UTC+7）">'+esc(hmClock.format(t))+' · '+esc(relTime(it.published,now))+'</time>':'')+coins+'</p></div>'+(it.id?pinBtn('n:'+it.id,'置顶这条新闻'):'')+'</li>';
+}
+export function newsFeedMarkup(feed, info, now=Date.now(), moreOpen=false){
+  const items=(Array.isArray(feed?.items)?feed.items:[]).filter(it=>it && (it.title || it.title_zh));
+  const mood=feed?.mood;
+  const at=feed?.summary_at || feed?.generated_at;
+  const srcOk=Array.isArray(feed?.sources_ok)?feed.sources_ok:[], srcBad=Array.isArray(feed?.sources_failed)?feed.sources_failed:[];
+  const head=feed?.summary
+    ? '<div class="news-summary"><p class="grok-meta"><time>'+esc(when(at))+'</time>'+moodTag(mood)+(feed.summary_stale?'<span class="news-note">上次 AI 摘要</span>':'')+'</p><p class="grok-sum">'+esc(feed.summary)+'</p></div>'
+    : '<div class="news-summary"><p class="grok-meta"><time>'+esc(when(feed?.generated_at))+'</time><span class="news-note">AI 摘要暂不可用，以下为原始标题</span></p></div>';
+  const top=items.slice(0,NEWS_TOP).map(it=>newsRow(it,now)).join('');
+  const rest=items.slice(NEWS_TOP);
+  const more=rest.length?'<details class="news-more"'+(moreOpen?' open':'')+'><summary>更多（过去 24 小时共 '+items.length+' 条）</summary><ol class="news-list">'+rest.map(it=>newsRow(it,now)).join('')+'</ol></details>':'';
+  const foot='<p class="news-foot muted">每小时更新 · 更新于 '+esc(when(feed?.generated_at))+'（UTC+7）'+(srcOk.length?' · 来源 '+esc(srcOk.join('、')):'')+(srcBad.length?' · 暂不可用 '+esc(srcBad.join('、')):'')+'</p>';
+  return head+(items.length?'<ol class="news-list">'+top+'</ol>'+more:'<p class="empty">过去 24 小时暂无新闻</p>')+foot;
+}
+export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[],moreOpen=false){
   const sec=(id,title,body,extra='')=>`<section class="grok-card" data-section="${id}" aria-labelledby="grok-${id}-h"><div class="grok-card-head"><h3 id="grok-${id}-h">${title}</h3>${extra}</div>${body}</section>`;
   // 1 今日新闻摘要
   const n=info?.news,today=Boolean(n) && dayKey(n.delivered_at)===dayKey(new Date(now).toISOString());
+  const feed=info?.feed && Array.isArray(info.feed.items) && info.feed.items.length ? info.feed : null;
+  const newsFeed=feed ? newsFeedMarkup(feed,info,now,moreOpen) : null;
   const news=today?`<p class="grok-meta"><time>${when(n.delivered_at)}</time>${moodTag(n.mood)}</p><p class="grok-sum">${esc(n.summary)}</p>${n.points?.length?`<ul class="grok-points">${n.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`
     :`<p class="empty">暂无今日新闻摘要${n?`（上一次：${esc(when(n.delivered_at))}）`:''}</p>`;
   // 2 联网分析 (recent deliveries, newest first, about 10)
@@ -146,7 +193,7 @@ export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[]){
   const mine=pins.map((p,i)=>`<li data-pin-id="${esc(p.id)}"><p>${p.note?'📝 ':''}${esc(p.text)}</p><div class="grok-pin-tools"><button type="button" data-up="${esc(p.id)}" aria-label="上移" ${i===0?'disabled':''}>↑</button><button type="button" data-down="${esc(p.id)}" aria-label="下移" ${i===pins.length-1?'disabled':''}>↓</button><button type="button" data-unpin="${esc(p.id)}" aria-label="取消置顶">✕</button></div></li>`).join('');
   const pinsBody=(server||mine?`<ol class="grok-pins">${server}${mine}</ol>`:'<p class="empty">还没有置顶：点卡片或分析上的 📌 置顶，或在下面写一条备注</p>')+
     '<form class="grok-note" data-note><input type="text" maxlength="120" placeholder="写一条备注置顶" aria-label="置顶备注"><button type="submit">添加</button></form>';
-  return aiNodeRowMarkup(info?.nodes || [],openNodes)+sec('news','今日新闻摘要',news,today?pinBtn('card:news','置顶今日新闻摘要'):'')+sec('web','联网分析',web)+sec('heartbeat','心跳检查',beat,h?pinBtn('card:heartbeat','置顶心跳状态'):'')+sec('pins','我的置顶',pinsBody);
+  return aiNodeRowMarkup(info?.nodes || [],openNodes)+sec('news','今日新闻摘要',newsFeed ?? news,(newsFeed||today)?pinBtn('card:news','置顶今日新闻摘要'):'')+sec('web','联网分析',web)+sec('heartbeat','心跳检查',beat,h?pinBtn('card:heartbeat','置顶心跳状态'):'')+sec('pins','我的置顶',pinsBody);
 }
 const GREETINGS=['嗨！我是 Grok，MODI 团队的新闻与联网分析员','有新的新闻情绪或分析结论，我第一时间告诉你','点我看今日新闻摘要、联网分析和你的置顶','戳我两下我会挥手～'];
 
@@ -383,8 +430,9 @@ export class Mascot {
     const d=this.panel.querySelector('#grok-drawer');
     // Keep which node details the user expanded, and the note being typed, across refreshes.
     this.openNodes=[...d.querySelectorAll('details.grok-node[open]')].map(x=>x.dataset.node);
+    const moreOpen=Boolean(d.querySelector('details.news-more[open]'));
     const note=d.querySelector('.grok-note input'),draft=note?note.value:'',focused=note && note===document.activeElement;
-    d.innerHTML=grokDrawerMarkup(this.grok?{...this.grok,nodes:this.aiNodes}:{nodes:this.aiNodes},this.pins,Date.now(),this.openNodes);
+    d.innerHTML=grokDrawerMarkup(this.grok?{...this.grok,nodes:this.aiNodes}:{nodes:this.aiNodes},this.pins,Date.now(),this.openNodes,moreOpen);
     const again=d.querySelector('.grok-note input');if(again && draft){again.value=draft;if(focused)again.focus();}
   }
   // ---- 我的置顶: pins kept in this browser (localStorage), plus the ones Grok pins on the server -------------------
