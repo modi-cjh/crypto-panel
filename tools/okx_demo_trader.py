@@ -1656,7 +1656,7 @@ def _main(args):
     gate_enabled = master_status.get('master') == 'on' if switch_configured else os.environ.get('OKX_AI_GATE', '').strip() == '1'
     if gate_enabled:
         from ai_supervisor import EntryGate        # AI ENTRY GATE: every new entry needs DeepSeek's approval
-        # 15-MINUTE SCANS: approvals / order_count / model calls / per-signal decisions are counted per UTC hour across runs
+        # 15-MINUTE SCANS: per-run limits as before + a rolling 60-minute ceiling and per-signal decision cache across runs
         # (ai_supervisor/gate_hourly.json; a dry run keeps its own file so a preview never uses the live budget)
         mirror.ai_gate = EntryGate.from_env(out / 'ai_supervisor', dry=dry)
         print(mirror.ai_gate.describe())
