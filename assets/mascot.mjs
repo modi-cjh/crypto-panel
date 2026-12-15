@@ -159,19 +159,49 @@ function newsRow(it, now){
   const label=NEWS_SENT[sent]||'未评估';
   return '<li class="news-item" data-sentiment="'+esc(sent)+'"><i class="news-dot" title="'+esc(label)+'" aria-label="'+esc(label)+'"></i><div class="news-body"><p class="news-title">'+title+'</p>'+orig+'<p class="news-meta"><span>'+esc(it.source||'')+'</span>'+(Number.isFinite(t)?'<time datetime="'+esc(it.published)+'" title="'+esc(dayClock.format(t))+'（UTC+7）">'+esc(hmClock.format(t))+' · '+esc(relTime(it.published,now))+'</time>':'')+coins+'</p></div>'+(it.id?pinBtn('n:'+it.id,'置顶这条新闻'):'')+'</li>';
 }
+// ---- UG-116: trading-judgment summary — 重大冲击 → 新闻条数统计与多空概率 → 判断句 → 新闻列表 ----
+const pct1 = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toFixed(1) + '%';
+export function newsStatsOf(items){
+  const rows=(Array.isArray(items)?items:[]).filter(it=>it && (it.title || it.title_zh));
+  const bear=rows.filter(it=>it.sentiment==='bearish').length, bull=rows.filter(it=>it.sentiment==='bullish').length;
+  const neu=rows.filter(it=>it.sentiment==='neutral').length, unk=rows.length-bear-bull-neu, d=bear+bull;
+  const short=d?Math.floor(bear/d*100+0.5):null;
+  return {total:rows.length,bearish:bear,bullish:bull,neutral:neu,unrated:unk,short_pct:short,long_pct:d?100-short:null,ratio:d?bear+':'+bull:null};
+}
+export function newsStatsMarkup(items){
+  const s=newsStatsOf(items), pc=v=>v===null?'暂无':v+'%';
+  return '<div class="news-stats"><p class="news-counts">过去 24 小时新闻 <b>'+s.total+'</b> 条 · 利空 <b class="down">'+s.bearish+'</b> · 利多 <b class="up">'+s.bullish+'</b> · 中性 <b>'+s.neutral+'</b>'+(s.unrated?' · 未评估 <b>'+s.unrated+'</b>':'')+'</p>'
+    +'<p class="news-probs">市场情绪偏空的概率 <b>'+pc(s.short_pct)+'</b> · 做多的概率 <b class="up">'+pc(s.long_pct)+'</b> · 做空的概率 <b class="down">'+pc(s.short_pct)+'</b> · 利空:利多 <b>'+(s.ratio||'暂无')+'</b></p>'
+    +'<p class="news-method muted">概率按条数计算：做空 = 利空 ÷（利空 + 利多），做多 = 利多 ÷（利空 + 利多）；偏空概率 = 做空概率；中性不计入</p></div>';
+}
+export function newsShocksMarkup(feed, items){
+  const ids=new Set(items.map(it=>it.id));
+  const shocks=(Array.isArray(feed?.shocks)?feed.shocks:[]).filter(x=>x && typeof x.event==='string' && x.event && ids.has(x.id) && (x.direction==='up'||x.direction==='down'));
+  if(!shocks.length) return feed?.shocks_checked ? '<p class="news-shock-none muted">今日无重大冲击</p>' : '';
+  const byId=new Map(items.map(it=>[it.id,it]));
+  return '<div class="news-shock" role="alert"><p class="news-shock-head"><b>⚠ 重大冲击</b><span>可能让主流币单日波动约 20% 的新闻</span></p>'+shocks.map(x=>{
+    const it=byId.get(x.id)||{}, url=safeLink(it.url), coins=(Array.isArray(x.coins)?x.coins:[]).filter(c=>typeof c==='string');
+    const est=Number.isFinite(x.est_move_pct)?'AI 预估 '+(x.direction==='down'?'-':'+')+Math.abs(x.est_move_pct)+'%':'AI 预估 暂无';
+    const act=coins.map(c=>{const v=x.actual_24h&&x.actual_24h[c];return c+' '+(Number.isFinite(v)?pct1(v):'暂无');}).join('、');
+    const ev=url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.event)+'</a>':esc(x.event);
+    return '<div class="news-shock-item" data-direction="'+x.direction+'"><p class="news-shock-event">'+ev+'</p><p class="news-shock-meta">币种 '+esc(coins.join('、')||'—')+' · 方向 '+(x.direction==='down'?'下跌':'上涨')+' · '+esc(est)+(coins.length?' · 实际 24h '+esc(act):'')+'</p></div>';
+  }).join('')+'</div>';
+}
 export function newsFeedMarkup(feed, info, now=Date.now(), moreOpen=false){
   const items=(Array.isArray(feed?.items)?feed.items:[]).filter(it=>it && (it.title || it.title_zh));
   const mood=feed?.mood;
   const at=feed?.summary_at || feed?.generated_at;
   const srcOk=Array.isArray(feed?.sources_ok)?feed.sources_ok:[], srcBad=Array.isArray(feed?.sources_failed)?feed.sources_failed:[];
+  const shockIds=new Set((Array.isArray(feed?.shocks)?feed.shocks:[]).filter(x=>x&&x.id).map(x=>x.id));
+  const listed=items.filter(it=>!shockIds.has(it.id));   // shock items are shown once, in the 重大冲击 section
   const head=feed?.summary
     ? '<div class="news-summary"><p class="grok-meta"><time>'+esc(when(at))+'</time>'+moodTag(mood)+(feed.summary_stale?'<span class="news-note">上次 AI 摘要</span>':'')+'</p><p class="grok-sum">'+esc(feed.summary)+'</p></div>'
     : '<div class="news-summary"><p class="grok-meta"><time>'+esc(when(feed?.generated_at))+'</time><span class="news-note">AI 摘要暂不可用，以下为原始标题</span></p></div>';
-  const top=items.slice(0,NEWS_TOP).map(it=>newsRow(it,now)).join('');
-  const rest=items.slice(NEWS_TOP);
+  const top=listed.slice(0,NEWS_TOP).map(it=>newsRow(it,now)).join('');
+  const rest=listed.slice(NEWS_TOP);
   const more=rest.length?'<details class="news-more"'+(moreOpen?' open':'')+'><summary>更多（过去 24 小时共 '+items.length+' 条）</summary><ol class="news-list">'+rest.map(it=>newsRow(it,now)).join('')+'</ol></details>':'';
   const foot='<p class="news-foot muted">每小时更新 · 更新于 '+esc(when(feed?.generated_at))+'（UTC+7）'+(srcOk.length?' · 来源 '+esc(srcOk.join('、')):'')+(srcBad.length?' · 暂不可用 '+esc(srcBad.join('、')):'')+'</p>';
-  return head+(items.length?'<ol class="news-list">'+top+'</ol>'+more:'<p class="empty">过去 24 小时暂无新闻</p>')+foot;
+  return newsShocksMarkup(feed, items)+newsStatsMarkup(items)+head+(listed.length?'<ol class="news-list">'+top+'</ol>'+more:'<p class="empty">过去 24 小时暂无新闻</p>')+foot;
 }
 export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[],moreOpen=false){
   const sec=(id,title,body,extra='')=>`<section class="grok-card" data-section="${id}" aria-labelledby="grok-${id}-h"><div class="grok-card-head"><h3 id="grok-${id}-h">${title}</h3>${extra}</div>${body}</section>`;
