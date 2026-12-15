@@ -1,5 +1,14 @@
 ## 未发布
 
+### 只顺 BTC 趋势开新仓 + 交易程序 2% 单笔亏损上限 / BTC trend entry filter + 2 % trader loss cap（2026-12-15，UG-111）
+
+- 实盘 30 天程序自己的 23 笔：合计 -10.90U、每笔 -0.47U。亏损原因：仓位过大 3 笔 -27.21U、信号差 5 笔 -5.54U、入场晚 1 笔 -0.09U、新闻冲击 0、尘埃单 2 笔；逆 BTC 趋势的 4 笔多单全亏（-16.23U）。详见 `docs/ug111-entry-filter.md`。
+- `tools/okx_demo_trader.py` open()：新开仓只顺 BTC 168 小时均线方向（最近已收盘 1H 收盘价 > 168 根均值才做多，< 才做空；K 线拿不到 = 本轮不开新仓），在 AI 审批之前判断，逆势信号不问 DeepSeek。每轮只拉一次 BTC 1H K 线（公共接口）。跳过原因 `against_btc_trend` / `btc_trend_unavailable`。
+- 交易程序自己的单笔亏损上限 `TRADER_MAX_LOSS_FRAC = 0.02`：所有仓位计算（策略风险、按保证金、AI / DeepSeek）之后再夹一次，止损亏损 ≤ 权益 2%，只缩不放；AI 审批关闭时也生效。开仓记录多 `loss_capped`。
+- 回放：实盘 30 天 过滤 + 上限 19 笔、胜率 63.2%、每笔 +0.84U、最大回撤 2.7U（原 23 笔、52.2%、-0.47U、27.2U）；一年回测 32 个策略 EV/笔 +0.238% → +0.289%，最差回撤 21.7% → 17.8%，笔数少约 40%。样本小，如实写在文档里。
+- 不改 `signals_hourly.py`（必须逐根重放纸面账户）、15 分钟扫描、实时盯盘触发、25% 日亏硬停、DeepSeek 审批。
+- 测试：新增 `tests/test_ug111_entry_filter.py`；旧的仓位公式测试通过 `tests/ug111_legacy.py` 关闭过滤 / 上限后照旧验证原公式。
+
 ### 总开关即时生效 / Master switch applies immediately（2026-12-15）
 
 - 以前总开关只在每轮跟单开始时应用，点了之后页面显示「等待交易程序应用」，最多要等一个小时。现在新增 `okx-master-apply.path` 监视 `/var/lib/modi-okx-control/`，`master_switch.json` 一变就启动 `okx-master-apply.service`（`tools/master_apply.py apply`）：拿跟单锁（跟单正在跑就等它结束），按跟单开始时同样的规则写 `state.json`（OFF → paused=true，ON → 新版本时 paused=false，文件无效 → paused=true），并同步 `summary.json`。不跑交易周期、不连 OKX、不读密钥。同一内容重复触发不改状态。

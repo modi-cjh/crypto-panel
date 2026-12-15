@@ -18,6 +18,7 @@ from runtime.state import Store
 from runtime_guard import atomic_json,entries_allowed,check_scan
 from okx_demo_trader import Mirror,new_state
 from test_okx_demo_trader import FakeOKX,long_btc,paper,run
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 PASSWORD='test-only-password-123'
 HASH=hash_password(PASSWORD)

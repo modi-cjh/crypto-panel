@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import okx_demo_trader as odt
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 NOW = datetime(2026, 11, 4, 1, 30, tzinfo=timezone.utc)
 NOW_MS = int(NOW.timestamp() * 1000)

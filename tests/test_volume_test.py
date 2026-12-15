@@ -12,6 +12,7 @@ import paper_trader as pt
 import okx_demo_trader as odt
 from volume_test import TEST_START, TEST_UNTIL, AGGRESSIVE_START, AGGRESSIVE_UNTIL, profile
 from test_okx_demo_trader import FakeOKX, SPECS, long_btc, paper, run
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 
 class VolumeTest(unittest.TestCase):

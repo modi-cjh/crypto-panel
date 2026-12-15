@@ -4,6 +4,9 @@ import unittest
 import unittest.mock
 from test_okx_demo_trader import FakeOKX, NOW, NOW_MS, paper, long_btc, run
 import okx_demo_trader as odt
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 BTC = 'BTC-USDT-SWAP'
 POS_ID, ALGO_ID = '4121814466832101378', '4125258999062327297'

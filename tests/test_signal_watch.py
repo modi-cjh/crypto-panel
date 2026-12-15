@@ -26,6 +26,7 @@ import fetch_signals  # noqa: E402
 import okx_demo_trader as odt  # noqa: E402
 import signal_watch as sw  # noqa: E402
 import test_okx_live_mode as tlm  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 SHA1, SHA2, SHA3, SHA4 = ('1' * 40), ('2' * 40), ('3' * 40), ('4' * 40)
 NOW = datetime(2026, 12, 15, 0, 0, tzinfo=timezone.utc)

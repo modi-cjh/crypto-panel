@@ -14,6 +14,7 @@ import ai_supervisor as ai  # noqa: E402
 import okx_demo_trader as odt  # noqa: E402
 import strategy_evolution as sev  # noqa: E402
 import test_okx_demo_trader as t  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 BTC, XRP = 'BTC-USDT-SWAP', 'XRP-USDT-SWAP'
 DAY = odt.local_day(t.NOW)

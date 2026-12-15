@@ -29,6 +29,7 @@ import okx_demo_trader as odt  # noqa: E402
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_okx_demo_trader import FakeOKX, NOW, NOW_MS  # noqa: E402
 from test_okx_live_mode import LiveModeBase, FAKE_CURL, KEY  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from ug111_legacy import setUpModule, tearDownModule  # noqa: E402,F401 UG-111: trend filter off for these older suites
 
 H = 3600_000
 T0 = 1_760_000_000_000 // H * H
