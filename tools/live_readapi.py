@@ -65,7 +65,7 @@ ALLOWED_ORIGIN = 'https://modi-cjh.github.io'
 RATE_PER_MIN, RATE_BURST = 30, 15   # per client IP (Caddy passes the client address in X-Forwarded-For)
 MAX_CLIENTS = 5000
 PUBLIC_BASE = 'https://www.okx.com'
-ROUTES = ('/live.json', '/tickers.json', '/healthz')
+ROUTES = ('/live.json', '/tickers.json', '/healthz', '/news.json')
 CANDLE_BARS = frozenset(('1m', '3m', '5m', '15m', '30m', '1H', '2H', '4H', '6H', '12H', '1D', '2D', '3D', '1W', '1M',
                          '6Hutc', '12Hutc', '1Dutc', '2Dutc', '3Dutc', '1Wutc', '1Mutc'))
 CANDLE_MAX, CANDLE_HISTORY_MAX, CANDLE_DEFAULT = 300, 100, 300
@@ -310,16 +310,6 @@ class Feed:
             else:
                 snapshot.pop('ai_status', None)
             snapshot['master_switch'] = self.master_view(summary, state)
-            # 今日新闻摘要: the hourly news feed (tools/news_feed.py → okx_live/news.json), whitelisted, files only.
-            try:
-                import news_feed
-                feed = news_feed.public_view(news_feed.read_json(Path(self.data) / news_feed.NEWS_FILE))
-            except Exception:                  # noqa: BLE001 — the account view must not depend on the news feed
-                feed = None
-            if feed:
-                snapshot['news_feed'] = feed
-            else:
-                snapshot.pop('news_feed', None)
             actions = ls.parse_actions(read_tail(self.data / 'actions.jsonl'))
             doc = {
                 'schema_version': 1, 'source': 'okx-live-api', 'updated_at': snapshot['updated_at'],
@@ -413,6 +403,22 @@ class Feed:
         except Exception:               # noqa: BLE001  (never fail the read because of the overlay)
             return body
 
+    def news_body(self):
+        """GET /news.json: the hourly news feed (okx_live/news.json), whitelisted. Served apart from /live.json because
+        news URLs contain long slug runs that the live.json secret check (rightly) treats as key-shaped; here the check
+        only looks for the real secret values / names and UUIDs, and URLs must be http(s)."""
+        try:
+            import news_feed
+            view = news_feed.public_view(news_feed.read_json(Path(self.data) / news_feed.NEWS_FILE))
+        except Exception:                      # noqa: BLE001
+            view = None
+        if not view:
+            return b'{"error":"no news"}'
+        text = json.dumps(view, ensure_ascii=False, separators=(',', ':'))
+        if news_feed.publish_problems(text):
+            return b'{"error":"news not published"}'
+        return text.encode()
+
     def get(self, path):
         with self.lock:
             if path == '/live.json':
@@ -421,6 +427,8 @@ class Feed:
                 live = None
             if path == '/tickers.json':
                 return self.tickers
+        if path == '/news.json':
+            return self.news_body()
         if path == '/live.json':
             return self.fresh_master(live)
         age = None if not self.live_at else round(self.clock() - self.live_at)

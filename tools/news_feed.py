@@ -42,11 +42,11 @@ FEEDS = (('Cointelegraph', 'https://cointelegraph.com/rss'), ('Decrypt', 'https:
          ('BeInCrypto', 'https://beincrypto.com/feed/'), ('CoinJournal', 'https://coinjournal.net/feed/'))
 HOURS = 24
 MAX_ITEMS = 80
-AI_ITEMS = 30                    # newest items sent to the model for translation (older ones keep earlier translations)
+AI_ITEMS = 24                    # newest items sent to the model for translation (older ones keep earlier translations)
 KEEP_TRANSLATIONS_H = 48
 PRIMARY_MODEL = 'x-ai/grok-4.7'
 FALLBACK_MODEL = 'deepseek/deepseek-v4-flash'
-MAX_TOKENS = 4000
+MAX_TOKENS = 3000
 CALL_TIMEOUT = 90
 MOODS = ('bearish', 'bullish', 'neutral', 'warning')
 SENTIMENTS = ('bearish', 'bullish', 'neutral')
@@ -98,6 +98,14 @@ def safe_url(u):
     return u[:400] if re.match(r'^https?://[^\s<>"\']+$', u) else None
 
 
+def strip_tracking(u):
+    if not isinstance(u, str):
+        return u
+    base, _, query = u.strip().partition('?')
+    keep = [q for q in query.split('&') if q and not q.lower().startswith('utm_')]
+    return base + ('?' + '&'.join(keep) if keep else '')
+
+
 def item_id(url, title):
     return hashlib.sha256((url or title.strip().lower()).encode()).hexdigest()[:10]
 
@@ -127,7 +135,7 @@ def parse_feed(xml_bytes, source, now):
         when = when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
         if now - when > dt.timedelta(hours=HOURS) or when - now > dt.timedelta(minutes=30):
             continue
-        link = safe_url(item.findtext('link'))
+        link = safe_url(strip_tracking(item.findtext('link')))
         if not link:
             for child in item:
                 if child.tag.endswith('link') and child.get('href'):
@@ -240,7 +248,8 @@ class ModelError(Exception):
 
 def call_model(messages, key, model, base, timeout=CALL_TIMEOUT):
     payload = dict(model=model, messages=messages, response_format={'type': 'json_object'}, temperature=0.2,
-                   max_tokens=MAX_TOKENS, stream=False, usage={'include': True})
+                   max_tokens=MAX_TOKENS, stream=False, usage={'include': True},
+                   reasoning={'enabled': False})       # no reasoning tokens: keeps the hourly call cheap
     req = urllib.request.Request(base.rstrip('/') + '/chat/completions', data=json.dumps(payload).encode(), method='POST',
                                  headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key,
                                           'X-Title': 'MODI news feed'})
@@ -347,9 +356,9 @@ def run(data, env=None, now=None, fetch=http_get, caller=None, use_ai=True, hear
     summary, mood, summary_at = prev.get('summary'), prev.get('mood'), prev.get('summary_at')
     if use_ai and out_items and not stale_sources:
         todo = [it for it in out_items if not it.get('title_zh')][:AI_ITEMS]
-        # always include the newest few so the summary reflects the latest news
-        newest = out_items[:6]
-        batch = newest + [it for it in todo if it not in newest]
+        # the newest few give the summary its context; already-translated ones keep their translation
+        newest = out_items[:3]
+        batch = sorted(newest + [it for it in todo if it not in newest], key=out_items.index)
         key = (env.get('DEEPSEEK_API_KEY') or '').strip()
         base = (env.get('DEEPSEEK_BASE_URL') or 'https://openrouter.ai/api/v1').strip()
         models = [PRIMARY_MODEL] + [m for m in [env.get('DEEPSEEK_MODEL') or FALLBACK_MODEL] if m != PRIMARY_MODEL]
@@ -415,6 +424,21 @@ def public_view(doc, now=None):
                sources_failed=[s.get('name') for s in srcs if isinstance(s, dict) and not s.get('ok')],
                items=items)
     return out
+
+
+def publish_problems(text):
+    """Reasons /news.json must not be served: a real secret value or name, or a UUID. (Long URL slugs are fine.)"""
+    import live_sync as ls
+    problems = []
+    for name in tuple(ls.SECRET_NAMES) + ('DEEPSEEK_API_KEY',):
+        if name in text:
+            problems.append(name)
+        value = os.environ.get(name)
+        if value and len(value) >= 6 and value in text:
+            problems.append(name)
+    if ls.UUID_RE.search(text):
+        problems.append('uuid')
+    return problems
 
 
 def main(argv=None):

@@ -3,10 +3,10 @@
 // OKX public endpoints (www.okx.com, then aws.okx.com), with the server's cached tickers / candles as the last fallback. While the server's push
 // (/stream, SSE) is up, position marks arrive about once a second and PnL / equity tick live; when it drops, the 60-second polling carries on.
 import { coinIcon } from './coins.mjs';
-import { Mascot } from './mascot.mjs?v=20261215-news';
+import { Mascot } from './mascot.mjs?v=20261215-news2';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-news';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-news2';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
@@ -447,7 +447,20 @@ function renderStatusPill() {
 // Grok agent on the mascot: status chip + "Grok" drawer tab from the same ai_status as the AI 节点状态 panel; each new
 // delivery is spoken once (seen id in localStorage). Fill bursts / PnL lines keep their own path and still show.
 const GROK_SEEN = 'modi-grok-seen';
+// 今日新闻摘要: the hourly news feed from the read API's /news.json (separate from /live.json), re-read every 5 minutes.
+let newsFeed = null, newsFeedAt = 0;
+async function refreshNewsFeed() {
+  if (Date.now() - newsFeedAt < 5 * 60000) return;
+  newsFeedAt = Date.now();
+  try {
+    const r = await fetch(LIVE_API_BASE + 'news.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+    if (!r.ok) return;
+    const f = await r.json();
+    if (f && Array.isArray(f.items)) { newsFeed = f; if (live) updateGrok(); }
+  } catch { /* keep the last feed / the old card */ }
+}
 function updateGrok() {
+  if (live && newsFeed && live.news_feed !== newsFeed) live = { ...live, news_feed: newsFeed };
   const info = grokMascot(live);
   // AI 节点状态 moved into the Grok drawer (top row); shown even when Grok itself has no data yet.
   mascot.setGrok(info ? { ...info, nodes: aiNodes(live) } : null, aiNodes(live));
@@ -699,9 +712,9 @@ document.addEventListener('visibilitychange', () => {
   btn.addEventListener('click', () => { const next = effective() === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); try { localStorage.setItem('modi-theme', next); } catch {} paint(); });
 })();
 navigate();
-refreshPrices(); refreshLive();
+refreshPrices(); refreshLive(); refreshNewsFeed();
 setInterval(() => { if (!document.hidden) { refreshPrices(); renderLive(); updateStreamStatus(); } }, 8000);
-setInterval(() => { if (!document.hidden) { if (route === 'coin') refreshCandles(); refreshLive(); refreshSlow(); refreshEvolve();
+setInterval(() => { if (!document.hidden) { if (route === 'coin') refreshCandles(); refreshLive(); refreshNewsFeed(); refreshSlow(); refreshEvolve();
   for (const stream of [quoteStream, candleStream]) if (stream?.state === '实时' && Date.now() - stream.lastData > 45000) stream.socket?.close(); } }, 60000);
 const updateClock = () => { $('utc-clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(Date.now()) + ' UTC+7'; $('day-number').textContent = 'DAY ' + dayNumber(config.startDate); };
 updateClock(); setInterval(updateClock, 1000);
