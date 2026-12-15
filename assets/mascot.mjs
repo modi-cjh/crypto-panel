@@ -85,9 +85,9 @@ export function pushMessage(queue,message,{max=5,now=Date.now(),window=10000}={}
   if(queue.some(m=>m.text===message.text && now-m.at<window))return queue;
   return [...queue,{...message,at:now}].slice(-max);
 }
-// ---- Grok drawer: exactly four sections — 今日新闻摘要 / 联网分析 / 心跳检查 / 我的置顶 (no trade or P&L content) ----
+// ---- Grok drawer: three sections — 今日新闻摘要 / 心跳检查 / 我的置顶 (no trade or P&L content; 联网分析 merged into 今日新闻摘要) ----
 export const PIN_KEY='modi-grok-pins';
-export const DRAWER_SECTIONS=['news','web','heartbeat','pins'];
+export const DRAWER_SECTIONS=['news','heartbeat','pins'];   // UG-116c: 联网分析 merged into 今日新闻摘要
 const GROK_KIND={news:'新闻情绪',web:'联网分析',signal_review:'信号复核',evolution:'策略进化',latency:'开仓延迟实测',other:'分析'};
 const GROK_MOOD={bearish:'偏空',bullish:'偏多',warning:'警示',neutral:'中性',info:'信息'};
 const dayClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Bangkok',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -188,15 +188,15 @@ export function newsProbBarMarkup(items){
   const width=counts.map(c=>c/s.total*100);
   const narrow=i=>counts[i]>0&&width[i]<LABEL_MIN;
   const segs=kinds.map(([k,n],i)=>counts[i]?'<span class="news-prob-seg '+k+'" style="width:'+width[i].toFixed(2)+'%">'+(narrow(i)?'':'<span class="news-prob-lbl">'+n+' '+pct[i]+'%</span>')+'</span>':'').join('');
-  const legend=kinds.some((_,i)=>narrow(i))?'<p class="news-prob-legend">'+kinds.map(([k,n],i)=>counts[i]?'<span class="news-prob-key '+k+'"><i aria-hidden="true"></i>'+n+' '+pct[i]+'%</span>':'').join('')+'</p>':'';
+  const legend=kinds.some((_,i)=>narrow(i))?'<p class="news-prob-legend">'+kinds.map(([k,n],i)=>narrow(i)?'<span class="news-prob-key '+k+'"><i aria-hidden="true"></i>'+n+' '+pct[i]+'%</span>':'').join('')+'</p>':'';   // UG-116c: only the segments whose label did not fit
   const aria=kinds.map(([,n],i)=>n+' '+s[["bearish","neutral","bullish"][i]]+' 条，'+pct[i]+'%').join('；')+'；共 '+s.total+' 条';
   return '<div class="news-prob-bar"><div class="news-prob-track" role="img" aria-label="'+aria+'">'+segs+'</div>'+legend+'</div>';
 }
 export function newsStatsMarkup(items){
   const s=newsStatsOf(items), pc=v=>v===null?'暂无':v+'%';
-  return '<div class="news-stats">'+newsProbBarMarkup(items)+'<p class="news-counts">过去 24 小时新闻 <b>'+s.total+'</b> 条 · 利空 <b class="down">'+s.bearish+'</b> · 利多 <b class="up">'+s.bullish+'</b> · 中性 <b>'+s.neutral+'</b>'+(s.unrated?' · 未评估 <b>'+s.unrated+'</b>':'')+'</p>'
+  return '<p class="news-counts">过去 24 小时新闻 <b>'+s.total+'</b> 条 · 利空 <b class="down">'+s.bearish+'</b> · 利多 <b class="up">'+s.bullish+'</b> · 中性 <b>'+s.neutral+'</b>'+(s.unrated?' · 未评估 <b>'+s.unrated+'</b>':'')+'</p>'
     +'<p class="news-probs">市场情绪偏空的概率 <b>'+pc(s.short_pct)+'</b> · 做多的概率 <b class="up">'+pc(s.long_pct)+'</b> · 做空的概率 <b class="down">'+pc(s.short_pct)+'</b> · 利空:利多 <b>'+(s.ratio||'暂无')+'</b></p>'
-    +'<p class="news-method muted">概率按条数计算：做空 = 利空 ÷（利空 + 利多），做多 = 利多 ÷（利空 + 利多）；偏空概率 = 做空概率；中性不计入</p></div>';
+    +'<p class="news-method muted">概率按条数计算：做空 = 利空 ÷（利空 + 利多），做多 = 利多 ÷（利空 + 利多）；偏空概率 = 做空概率；中性不计入</p>';
 }
 export function newsShocksMarkup(feed, items){
   const ids=new Set(items.map(it=>it.id));
@@ -211,6 +211,27 @@ export function newsShocksMarkup(feed, items){
     return '<div class="news-shock-item" data-direction="'+x.direction+'"><p class="news-shock-event">'+ev+'</p><p class="news-shock-meta">币种 '+esc(coins.join('、')||'—')+' · 方向 '+(x.direction==='down'?'下跌':'上涨')+' · '+esc(est)+(coins.length?' · 实际 24h '+esc(act):'')+'</p></div>';
   }).join('')+'</div>';
 }
+// ---- UG-116c: the former 联网分析 list moves into 今日新闻摘要 ----
+// news-kind deliveries = the earlier hourly judgment lines (newest first); the one identical to the current judgment is skipped.
+const EARLIER_SHOWN=3;
+const judgmentKey=t=>String(t||'').replace(/^\s*新闻摘要\s*[:：]\s*/,'').replace(/\s+/g,' ').trim();
+const isOpen=(open,k)=>Boolean(open && typeof open==='object' && open[k]);
+function deliveryLine(d){
+  return '<li class="news-earlier-item" data-kind="'+esc(d.kind)+'"><p class="grok-meta"><time>'+esc(when(d.delivered_at))+'</time>'+moodTag(d.mood)+(d.kind!=='news'?'<b class="news-earlier-kind">'+esc(GROK_KIND[d.kind]||'分析')+'</b>':'')+pinBtn('d:'+d.id)+'</p><p class="news-earlier-text">'+esc(d.summary)+'</p></li>';
+}
+export function newsEarlierMarkup(info, current, open=false){
+  const cur=judgmentKey(current);
+  const rows=(Array.isArray(info?.web)?info.web:[]).filter(d=>d && d.kind==='news' && d.summary && !(cur && judgmentKey(d.summary)===cur));
+  if(!rows.length) return '';
+  const shown=rows.slice(0,EARLIER_SHOWN), rest=rows.slice(EARLIER_SHOWN);
+  return '<div class="news-earlier"><p class="news-earlier-head muted">此前的判断</p><ol class="news-earlier-list">'+shown.map(deliveryLine).join('')+'</ol>'
+    +(rest.length?'<details class="news-earlier-more"'+(isOpen(open,'earlier')?' open':'')+'><summary>更早的判断（'+rest.length+'）</summary><ol class="news-earlier-list">'+rest.map(deliveryLine).join('')+'</ol></details>':'')+'</div>';
+}
+export function newsOtherDeliveriesMarkup(info, open=false){
+  const rows=(Array.isArray(info?.web)?info.web:[]).filter(d=>d && d.kind!=='news' && d.summary);
+  if(!rows.length) return '';
+  return '<details class="news-other"'+(isOpen(open,'other')?' open':'')+'><summary>其他 AI 交付（'+rows.length+'）</summary><ol class="news-earlier-list">'+rows.map(deliveryLine).join('')+'</ol></details>';
+}
 export function newsFeedMarkup(feed, info, now=Date.now(), moreOpen=false){
   const items=(Array.isArray(feed?.items)?feed.items:[]).filter(it=>it && (it.title || it.title_zh));
   const mood=feed?.mood;
@@ -218,14 +239,16 @@ export function newsFeedMarkup(feed, info, now=Date.now(), moreOpen=false){
   const srcOk=Array.isArray(feed?.sources_ok)?feed.sources_ok:[], srcBad=Array.isArray(feed?.sources_failed)?feed.sources_failed:[];
   const shockIds=new Set((Array.isArray(feed?.shocks)?feed.shocks:[]).filter(x=>x&&x.id).map(x=>x.id));
   const listed=items.filter(it=>!shockIds.has(it.id));   // shock items are shown once, in the 重大冲击 section
-  const head=feed?.summary
-    ? '<div class="news-summary"><p class="grok-meta"><time>'+esc(when(at))+'</time>'+moodTag(mood)+(feed.summary_stale?'<span class="news-note">上次 AI 摘要</span>':'')+'</p><p class="grok-sum">'+esc(feed.summary)+'</p></div>'
-    : '<div class="news-summary"><p class="grok-meta"><time>'+esc(when(feed?.generated_at))+'</time><span class="news-note">AI 摘要暂不可用，以下为原始标题</span></p></div>';
+  // UG-116c: one combined block — bar → counts → probabilities → current judgment → earlier hourly judgments
+  const judge=feed?.summary
+    ? '<p class="grok-meta"><time>'+esc(when(at))+'</time>'+moodTag(mood)+(feed.summary_stale?'<span class="news-note">上次 AI 摘要</span>':'')+'</p><p class="grok-sum">'+esc(feed.summary)+'</p>'
+    : '<p class="grok-meta"><time>'+esc(when(feed?.generated_at))+'</time><span class="news-note">AI 摘要暂不可用，以下为原始标题</span></p>';
+  const head='<div class="news-summary news-combined">'+newsProbBarMarkup(items)+newsStatsMarkup(items)+'<div class="news-judgment">'+judge+'</div>'+newsEarlierMarkup(info, feed?.summary, moreOpen)+'</div>';
   const top=listed.slice(0,NEWS_TOP).map(it=>newsRow(it,now)).join('');
   const rest=listed.slice(NEWS_TOP);
-  const more=rest.length?'<details class="news-more"'+(moreOpen?' open':'')+'><summary>更多（过去 24 小时共 '+items.length+' 条）</summary><ol class="news-list">'+rest.map(it=>newsRow(it,now)).join('')+'</ol></details>':'';
+  const more=rest.length?'<details class="news-more"'+(moreOpen===true||isOpen(moreOpen,'more')?' open':'')+'><summary>更多（过去 24 小时共 '+items.length+' 条）</summary><ol class="news-list">'+rest.map(it=>newsRow(it,now)).join('')+'</ol></details>':'';
   const foot='<p class="news-foot muted">每小时更新 · 更新于 '+esc(when(feed?.generated_at))+'（UTC+7）'+(srcOk.length?' · 来源 '+esc(srcOk.join('、')):'')+(srcBad.length?' · 暂不可用 '+esc(srcBad.join('、')):'')+'</p>';
-  return newsShocksMarkup(feed, items)+newsStatsMarkup(items)+head+(listed.length?'<ol class="news-list">'+top+'</ol>'+more:'<p class="empty">过去 24 小时暂无新闻</p>')+foot;
+  return newsShocksMarkup(feed, items)+head+(listed.length?'<ol class="news-list">'+top+'</ol>'+more:'<p class="empty">过去 24 小时暂无新闻</p>')+foot+newsOtherDeliveriesMarkup(info, moreOpen);
 }
 export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[],moreOpen=false){
   const sec=(id,title,body,extra='')=>`<section class="grok-card" data-section="${id}" aria-labelledby="grok-${id}-h"><div class="grok-card-head"><h3 id="grok-${id}-h">${title}</h3>${extra}</div>${body}</section>`;
@@ -235,9 +258,7 @@ export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[],moreOp
   const newsFeed=feed ? newsFeedMarkup(feed,info,now,moreOpen) : null;
   const news=today?`<p class="grok-meta"><time>${when(n.delivered_at)}</time>${moodTag(n.mood)}</p><p class="grok-sum">${esc(n.summary)}</p>${n.points?.length?`<ul class="grok-points">${n.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`
     :`<p class="empty">暂无今日新闻摘要${n?`（上一次：${esc(when(n.delivered_at))}）`:''}</p>`;
-  // 2 联网分析 (recent deliveries, newest first, about 10)
-  const rows=(info?.web||[]).slice(0,10).map(d=>`<li data-kind="${esc(d.kind)}"><div><time>${esc(when(d.delivered_at))}</time><b>${esc(GROK_KIND[d.kind]||'分析')}</b>${moodTag(d.mood)}${pinBtn('d:'+d.id)}</div><p>${esc(d.summary)}</p></li>`).join('');
-  const web=rows?`<ol class="grok-list">${rows}</ol>`:'<p class="empty">暂无联网分析交付</p>';
+  const newsBody=(newsFeed ?? news)+(newsFeed?'':newsEarlierMarkup(info, n?.summary, moreOpen)+newsOtherDeliveriesMarkup(info, moreOpen));
   // 3 心跳检查 (Grok-focused; DeepSeek now lives in the AI node row above)
   const h=info?.heartbeat;
   const beat=h?`<p class="grok-beat" data-state="${h.ok?'ok':'bad'}"><i aria-hidden="true"></i><b>${h.ok?'正常':'异常'}</b>${h.reason?` · ${esc(h.reason)}`:''}</p><ul class="grok-facts"><li>最近交付 ${esc(when(h.delivered))}${Number.isFinite(h.age_h)?`（${h.age_h<1?'1 小时内':Math.floor(h.age_h)+' 小时前'}）`:''}</li><li>最近心跳 ${esc(when(h.checked))}</li><li>联网 ${h.web_ok===true?'正常':h.web_ok===false?'异常':'未知'}</li><li>${h.stale?'超过 24 小时未交付（变红）':'24 小时内有交付'}</li><li class="muted">心跳 = 实际分析交付，时间为 UTC+7</li></ul>`
@@ -247,7 +268,7 @@ export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[],moreOp
   const mine=pins.map((p,i)=>`<li data-pin-id="${esc(p.id)}"><p>${p.note?'📝 ':''}${esc(p.text)}</p><div class="grok-pin-tools"><button type="button" data-up="${esc(p.id)}" aria-label="上移" ${i===0?'disabled':''}>↑</button><button type="button" data-down="${esc(p.id)}" aria-label="下移" ${i===pins.length-1?'disabled':''}>↓</button><button type="button" data-unpin="${esc(p.id)}" aria-label="取消置顶">✕</button></div></li>`).join('');
   const pinsBody=(server||mine?`<ol class="grok-pins">${server}${mine}</ol>`:'<p class="empty">还没有置顶：点卡片或分析上的 📌 置顶，或在下面写一条备注</p>')+
     '<form class="grok-note" data-note><input type="text" maxlength="120" placeholder="写一条备注置顶" aria-label="置顶备注"><button type="submit">添加</button></form>';
-  return aiNodeRowMarkup(info?.nodes || [],openNodes)+sec('news','今日新闻摘要',newsFeed ?? news,(newsFeed||today)?pinBtn('card:news','置顶今日新闻摘要'):'')+sec('web','联网分析',web)+sec('heartbeat','心跳检查',beat,h?pinBtn('card:heartbeat','置顶心跳状态'):'')+sec('pins','我的置顶',pinsBody);
+  return aiNodeRowMarkup(info?.nodes || [],openNodes)+sec('news','今日新闻摘要',newsBody,(newsFeed||today)?pinBtn('card:news','置顶今日新闻摘要'):'')+sec('heartbeat','心跳检查',beat,h?pinBtn('card:heartbeat','置顶心跳状态'):'')+sec('pins','我的置顶',pinsBody);
 }
 const GREETINGS=['嗨！我是 Grok，MODI 团队的新闻与联网分析员','有新的新闻情绪或分析结论，我第一时间告诉你','点我看今日新闻摘要、联网分析和你的置顶','戳我两下我会挥手～'];
 
@@ -484,7 +505,7 @@ export class Mascot {
     const d=this.panel.querySelector('#grok-drawer');
     // Keep which node details the user expanded, and the note being typed, across refreshes.
     this.openNodes=[...d.querySelectorAll('details.grok-node[open]')].map(x=>x.dataset.node);
-    const moreOpen=Boolean(d.querySelector('details.news-more[open]'));
+    const moreOpen={more:Boolean(d.querySelector('details.news-more[open]')),earlier:Boolean(d.querySelector('details.news-earlier-more[open]')),other:Boolean(d.querySelector('details.news-other[open]'))};
     const note=d.querySelector('.grok-note input'),draft=note?note.value:'',focused=note && note===document.activeElement;
     d.innerHTML=grokDrawerMarkup(this.grok?{...this.grok,nodes:this.aiNodes}:{nodes:this.aiNodes},this.pins,Date.now(),this.openNodes,moreOpen);
     const again=d.querySelector('.grok-note input');if(again && draft){again.value=draft;if(focused)again.focus();}

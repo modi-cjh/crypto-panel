@@ -122,23 +122,30 @@ test('mascot: chip shows Grok status + last delivery time, bubble shows each del
   assert.equal(grokMascot(snap(undefined), NOW), null);
 });
 
-test('mascot drawer has exactly four Grok sections and no trade / P&L content', () => {
+test('mascot drawer has exactly three Grok sections (联网分析 merged into 今日新闻摘要) and no trade / P&L content', () => {
   const a = withHistory();
   a.grok.history[0].points = ['ETH 24h -6.7%', '多单爆仓为主'];
   a.grok.pins = [{ id: 'e5e5e5e5e5e5', at: '2026-12-14T09:45:00Z', note: '盯 ETH 支撑' }, { id: 'f6f6f6f6f6f6', at: '2026-12-14T09:46:00Z', ref: 'a1a1a1a1a1a1' }];
   const info = grokMascot(snap(a), NOW);
   const html = grokDrawerMarkup(info, [], NOW);
   assert.deepEqual([...html.matchAll(/<section class="grok-card" data-section="(\w+)"/g)].map(m => m[1]), DRAWER_SECTIONS);
-  assert.deepEqual(DRAWER_SECTIONS, ['news', 'web', 'heartbeat', 'pins']);
-  for (const h of ['今日新闻摘要', '联网分析', '心跳检查', '我的置顶']) assert.match(html, new RegExp('<h3[^>]*>' + h + '</h3>'));
+  assert.deepEqual(DRAWER_SECTIONS, ['news', 'heartbeat', 'pins']);
+  assert.doesNotMatch(html, /联网分析<|data-section="web"/);
+  for (const h of ['今日新闻摘要', '心跳检查', '我的置顶']) assert.match(html, new RegExp('<h3[^>]*>' + h + '</h3>'));
   assert.doesNotMatch(html, /权益|盈亏|持仓|USDT|成交|浮盈|浮亏|companion-tab|role="tab"/);
   // 1 news: today's latest news delivery with sentiment, time and key points
   const news = html.split('data-section="news"')[1].split('</section>')[0];
   assert.match(news, /最新新闻情绪：偏空/); assert.match(news, /偏空/); assert.match(news, /16:32/); assert.match(news, /<li>多单爆仓为主<\/li>/);
-  // 2 web analysis: recent deliveries newest first, each pinnable
-  const web = html.split('data-section="web"')[1].split('</section>')[0];
-  assert.deepEqual([...web.matchAll(/data-kind="(\w+)"/g)].map(m => m[1]), ['latency', 'news']);
-  assert.match(web, /data-pin="d:c3c3c3c3c3c3"/);
+  // UG-116c: non-news deliveries (latency) stay reachable in a collapsed 其他 AI 交付 line at the bottom of 今日新闻摘要, still pinnable;
+  // the news delivery is shown there as an earlier judgment (no feed in this fixture)
+  const other = news.split('<details class="news-other"')[1];
+  assert.ok(other, '其他 AI 交付 missing');
+  assert.doesNotMatch(news, /<details class="news-other" open/);
+  assert.match(news, /其他 AI 交付（1）/);
+  assert.deepEqual([...other.matchAll(/data-kind="(\w+)"/g)].map(m => m[1]), ['latency']);
+  assert.match(other, /data-pin="d:c3c3c3c3c3c3"/);
+  assert.doesNotMatch(news, /class="news-earlier"/);   // the only news delivery is the current judgment itself → not repeated
+  assert.equal((news.match(/最新新闻情绪：偏空（ETH 24h -6.7%）/g) || []).length, 1);
   // 3 heartbeat: Grok status, delivery / heartbeat time, web_ok, staleness
   const beat = html.split('data-section="heartbeat"')[1].split('</section>')[0];
   assert.match(beat, /data-state="ok"/); assert.match(beat, /最近交付 12\/14 16:41|最近交付 12-14 16:41/); assert.match(beat, /联网 正常/);
@@ -152,7 +159,7 @@ test('mascot drawer has exactly four Grok sections and no trade / P&L content', 
 
 test('drawer empty states use only real data', () => {
   const html = grokDrawerMarkup(null, [], NOW);
-  for (const t of ['暂无今日新闻摘要', '暂无联网分析交付', '暂无 Grok 心跳数据', '还没有置顶']) assert.match(html, new RegExp(t));
+  for (const t of ['暂无今日新闻摘要', '暂无 Grok 心跳数据', '还没有置顶']) assert.match(html, new RegExp(t));
   const old = withHistory();                                         // news exists but is from yesterday (UTC+7)
   old.grok.history[0].delivered_at = '2026-12-13T09:32:00Z';
   const h2 = grokDrawerMarkup(grokMascot(snap(old), NOW), [], NOW);
