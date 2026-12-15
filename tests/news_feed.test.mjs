@@ -73,3 +73,20 @@ test('UG-116: checked with no shocks shows the quiet line; both-zero probabiliti
   assert.match(neutral, /做空的概率 <b class="down">暂无<\/b>/);
   assert.doesNotMatch(neutral, /重大冲击/);
 });
+
+// UG-116b three-segment sentiment bar
+test('UG-116b: stacked bar 利空 red / 中性 yellow / 利多 green, largest-remainder labels sum to 100', async () => {
+  const { newsProbBarMarkup, largestRemainder } = await import('../assets/mascot.mjs');
+  assert.deepEqual(largestRemainder([28, 25, 7]), [47, 42, 11]);
+  const mk = (bear, neu, bull) => [...Array(bear).fill({ title: 'a', sentiment: 'bearish' }), ...Array(neu).fill({ title: 'n', sentiment: 'neutral' }), ...Array(bull).fill({ title: 'b', sentiment: 'bullish' })];
+  const html = newsProbBarMarkup(mk(28, 25, 7));
+  assert.match(html, /role="img" aria-label="利空 28 条，47%；中性 25 条，42%；利多 7 条，11%；共 60 条"/);
+  assert.match(html, /news-prob-seg bear" style="width:46.67%"><span class="news-prob-lbl">利空 47%/);
+  assert.match(html, /news-prob-seg neutral" style="width:41.67%"><span class="news-prob-lbl">中性 42%/);
+  assert.match(html, /news-prob-seg bull" style="width:11.67%"><\/span>/);
+  assert.match(html, /news-prob-key bull"><i aria-hidden="true"><\/i>利多 11%/);   // narrow segment: label outside
+  assert.match(newsProbBarMarkup([{ title: 'x' }]), /news-prob-bar empty.*暂无/);
+  const news = grokDrawerMarkup(grokMascot(snap(feed), NOW), [], NOW).split('data-section="news"')[1].split('</section>')[0];
+  assert.ok(news.indexOf('news-prob-bar') < news.indexOf('news-counts'));
+  assert.match(news, /做空的概率/);
+});

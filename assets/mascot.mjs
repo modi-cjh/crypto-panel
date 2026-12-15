@@ -168,9 +168,33 @@ export function newsStatsOf(items){
   const short=d?Math.floor(bear/d*100+0.5):null;
   return {total:rows.length,bearish:bear,bullish:bull,neutral:neu,unrated:unk,short_pct:short,long_pct:d?100-short:null,ratio:d?bear+':'+bull:null};
 }
+// UG-116b: one horizontal stacked bar — red 利空 / yellow 中性 / green 利多, widths = share of all counted items.
+// Labels are integer percentages rounded by largest remainder so they sum to 100. A narrow segment keeps its label
+// outside, in a legend line under the bar (each legend entry repeats the name, so colour is never the only cue).
+const LABEL_MIN=24;
+export function largestRemainder(counts,total=counts.reduce((a,b)=>a+b,0)){
+  if(!total) return counts.map(()=>0);
+  const out=counts.map(c=>Math.floor(c*100/total));   // integer arithmetic: equal shares tie exactly
+  let left=Math.round(100*counts.reduce((a,b)=>a+b,0)/total)-out.reduce((a,b)=>a+b,0);
+  const order=counts.map((c,i)=>({i,f:(c*100)%total,c})).sort((a,b)=>b.f-a.f||b.c-a.c||a.i-b.i);
+  for(let k=0;k<left&&k<order.length;k++) out[order[k].i]++;
+  return out;
+}
+export function newsProbBarMarkup(items){
+  const s=newsStatsOf(items), counts=[s.bearish,s.neutral,s.bullish], sum=counts.reduce((a,b)=>a+b,0);
+  if(!s.total||!sum) return '<div class="news-prob-bar empty" role="img" aria-label="新闻情绪占比暂无"><div class="news-prob-track"><span class="news-prob-none">暂无</span></div></div>';
+  const pct=largestRemainder(counts,s.total);
+  const kinds=[['bear','利空'],['neutral','中性'],['bull','利多']];
+  const width=counts.map(c=>c/s.total*100);
+  const narrow=i=>counts[i]>0&&width[i]<LABEL_MIN;
+  const segs=kinds.map(([k,n],i)=>counts[i]?'<span class="news-prob-seg '+k+'" style="width:'+width[i].toFixed(2)+'%">'+(narrow(i)?'':'<span class="news-prob-lbl">'+n+' '+pct[i]+'%</span>')+'</span>':'').join('');
+  const legend=kinds.some((_,i)=>narrow(i))?'<p class="news-prob-legend">'+kinds.map(([k,n],i)=>counts[i]?'<span class="news-prob-key '+k+'"><i aria-hidden="true"></i>'+n+' '+pct[i]+'%</span>':'').join('')+'</p>':'';
+  const aria=kinds.map(([,n],i)=>n+' '+s[["bearish","neutral","bullish"][i]]+' 条，'+pct[i]+'%').join('；')+'；共 '+s.total+' 条';
+  return '<div class="news-prob-bar"><div class="news-prob-track" role="img" aria-label="'+aria+'">'+segs+'</div>'+legend+'</div>';
+}
 export function newsStatsMarkup(items){
   const s=newsStatsOf(items), pc=v=>v===null?'暂无':v+'%';
-  return '<div class="news-stats"><p class="news-counts">过去 24 小时新闻 <b>'+s.total+'</b> 条 · 利空 <b class="down">'+s.bearish+'</b> · 利多 <b class="up">'+s.bullish+'</b> · 中性 <b>'+s.neutral+'</b>'+(s.unrated?' · 未评估 <b>'+s.unrated+'</b>':'')+'</p>'
+  return '<div class="news-stats">'+newsProbBarMarkup(items)+'<p class="news-counts">过去 24 小时新闻 <b>'+s.total+'</b> 条 · 利空 <b class="down">'+s.bearish+'</b> · 利多 <b class="up">'+s.bullish+'</b> · 中性 <b>'+s.neutral+'</b>'+(s.unrated?' · 未评估 <b>'+s.unrated+'</b>':'')+'</p>'
     +'<p class="news-probs">市场情绪偏空的概率 <b>'+pc(s.short_pct)+'</b> · 做多的概率 <b class="up">'+pc(s.long_pct)+'</b> · 做空的概率 <b class="down">'+pc(s.short_pct)+'</b> · 利空:利多 <b>'+(s.ratio||'暂无')+'</b></p>'
     +'<p class="news-method muted">概率按条数计算：做空 = 利空 ÷（利空 + 利多），做多 = 利多 ÷（利空 + 利多）；偏空概率 = 做空概率；中性不计入</p></div>';
 }
