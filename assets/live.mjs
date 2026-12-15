@@ -476,3 +476,25 @@ export function aiStatusMarkup(snapshot, now = Date.now()) {
     (n.meta.length ? `<p class="ai-node-meta muted">${n.meta.map(esc).join(' · ')}</p>` : '') +
     '</li>').join('')}</ul>`;
 }
+
+// ---- 总开关 (snapshot.master_switch; writes only through the authenticated read API) ----
+const MASTER_MODULES = [['ai_gate', 'AI 审批'], ['signal_quality', '信号质量'], ['anomaly', '盘中异动'],
+  ['news', '新闻'], ['strategy_evolution', '策略进化日志'], ['entries', '开仓开关']];
+export function masterSwitchMarkup(snapshot, now = Date.now()) {
+  const sw = snapshot && typeof snapshot.master_switch === 'object' ? snapshot.master_switch : null;
+  if (!sw) return '<div class="master-switch-body"><p class="muted">总开关状态暂不可用；控制功能仅在服务器接口在线时开放。</p></div>';
+  const master = sw.master === 'on' || sw.master === 'off' ? sw.master : null;
+  const on = master === 'on', title = master ? (on ? '开' : '关') : '未知';
+  const modules = MASTER_MODULES.map(([key, label]) => {
+    const active = sw.modules && typeof sw.modules[key] === 'boolean' ? sw.modules[key] : null;
+    return `<li data-state="${active === true ? 'on' : active === false ? 'off' : 'unknown'}"><i aria-hidden="true"></i><span>${esc(label)}</span><b>${active === true ? '启用' : active === false ? '停用' : '未知'}</b></li>`;
+  }).join('');
+  const changed = typeof sw.changed_at === 'string' && stamp(sw.changed_at) ? time(sw.changed_at) : '—';
+  const applied = sw.applied_state === 'pending' ? '等待交易程序应用' : sw.applied_state === 'applied' ? '已应用' :
+    sw.applied_state === 'invalid' ? '控制文件异常，按关闭处理' : sw.applied_state === 'unconfigured' ? '尚未配置' : '';
+  const buttons = master ? `<button class="master-toggle" type="button" data-master="${on ? 'off' : 'on'}" aria-label="${on ? '关闭' : '开启'}实盘总开关">${title}</button>` :
+    '<button class="master-toggle" type="button" disabled>未知</button>';
+  const initialize = !master && ['unconfigured', 'invalid'].includes(sw.applied_state) ? '<div class="master-init"><button type="button" data-master="off">设为关</button><button type="button" data-master="on">设为开</button></div>' : '';
+  return `<div class="master-switch-body"><div class="master-switch-top" data-master-state="${master || 'unknown'}">${buttons}<div><strong>实盘开仓总开关：${esc(title)}</strong><small>最近变更 ${esc(changed)}（UTC+7）${sw.rev ? ` · 版本 ${esc(sw.rev)}` : ''}${applied ? ` · ${esc(applied)}` : ''}</small></div></div>`+
+    `<ul class="master-modules">${modules}</ul>${initialize}<div class="master-switch-actions"><button type="button" class="master-clear-token" data-master-clear>清除口令</button></div></div>`;
+}

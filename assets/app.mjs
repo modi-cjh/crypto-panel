@@ -6,7 +6,7 @@ import { coinIcon } from './coins.mjs';
 import { Mascot } from './mascot.mjs?v=20261215-grok';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiStatusMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-grok';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiStatusMarkup, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-master-switch';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
@@ -257,6 +257,7 @@ function renderLive() {
   renderStatusPill();
   if (route !== 'home') return;
   setHTML($('live-ai'), aiStatusMarkup(live));
+  setHTML($('master-switch'), masterSwitchMarkup(live));
   if (!live) { setText($('live-fresh'), fresh.text); return; }
   rollNumber($('live-equity'), v.equity, .01);
   setHTML($('live-day'), `当日盈亏 <span class="${tone(v.day)}">${Number.isFinite(v.day) ? `${signed(v.day)} USDT（${signed(v.dayPct)}%）` : '—'}</span>` +
@@ -302,6 +303,46 @@ async function openTradeChart(subject) {
 }
 function closeTradeChart() { tradeChartToken++; tradeChart?.destroy(); tradeChart = null; const dlg = $('trade-chart'); if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); } }
 $('trade-chart-close').addEventListener('click', closeTradeChart);
+$('master-switch').addEventListener('click', async event => {
+  if (event.target.closest('[data-master-clear]')) {
+    try { localStorage.removeItem('modi-live-control-token'); toast('已清除控制口令'); }
+    catch { toast('无法访问本地口令存储'); }
+    return;
+  }
+  const button = event.target.closest('[data-master]');
+  if (!button || button.disabled) return;
+  const next = button.dataset.master;
+  if (next === 'off') {
+    if (!confirm('确定关闭总开关？将暂停开仓并停用所有 AI 模块（已有持仓和止损不受影响）')) return;
+  } else {
+    if (!confirm('将开启实盘开仓（真钱交易），并启用 AI 审批与监督模块。已有仓位和风险参数不变。确定继续？')) return;
+    if (prompt('为确认开启真钱交易，请输入：开启') !== '开启') { toast('未开启总开关'); return; }
+  }
+  let token;
+  try { token = localStorage.getItem('modi-live-control-token'); }
+  catch { toast('浏览器无法读取本地口令存储'); return; }
+  if (!token) {
+    token = prompt('请输入总开关控制口令（仅保存在本机浏览器）');
+    if (!token) return;
+    try { localStorage.setItem('modi-live-control-token', token); }
+    catch { toast('无法保存口令，请检查浏览器存储设置'); return; }
+  }
+  button.disabled = true;
+  try {
+    const response = await fetch(LIVE_API_BASE + 'control/master', { method: 'POST', headers: {
+      'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ master: next, confirm: true }) });
+    if (response.status === 401) {
+      try { localStorage.removeItem('modi-live-control-token'); } catch {}
+      toast('口令错误，请重新输入'); return;
+    }
+    if (response.status === 429) { toast('操作过于频繁，请稍后再试'); return; }
+    if (!response.ok) { toast(response.status === 503 ? '总开关控制接口未配置或暂不可用' : '总开关操作失败，请稍后重试'); return; }
+    toast(next === 'on' ? '总开关已开启；等待交易程序应用' : '总开关已关闭；等待交易程序应用');
+    await refreshLive();
+  } catch { toast('无法连接总开关控制接口'); }
+  finally { button.disabled = false; }
+});
 $('trade-chart').addEventListener('close', () => { tradeChartToken++; tradeChart?.destroy(); tradeChart = null; });
 $('trade-chart').addEventListener('click', e => { if (e.target.id === 'trade-chart') closeTradeChart(); });
 $('live-positions').addEventListener('click', e => {

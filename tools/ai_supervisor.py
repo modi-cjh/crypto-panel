@@ -1387,7 +1387,14 @@ def main(argv=None):
     mode = args.mode or (os.environ.get('OKX_AI_SUPERVISOR') or 'off').strip()
     if mode not in MODES:
         raise SystemExit(f'OKX_AI_SUPERVISOR 只能是 {"/".join(MODES)}，当前 {mode!r}')
-    if args.clear:
+    # The standalone systemd check/review timer must obey the same live master switch as the trader.
+    # Missing control files retain legacy behavior; malformed or unreadable files fail closed.
+    import master_switch
+    control, switch_error = master_switch.read(master_switch.switch_path())
+    master_off = control is not None and control['master'] == 'off' or control is None and switch_error != 'missing'
+    if master_off:
+        out = dict(skipped='master switch off', master='off')
+    elif args.clear:
         out = clear(args.data)
     elif args.review:
         out = run_review(args.data) if mode != 'off' else dict(skipped='mode off')

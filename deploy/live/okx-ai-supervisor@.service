@@ -26,3 +26,4 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/var/lib/modi-okx-live
+ReadOnlyPaths=-/var/lib/modi-okx-control

@@ -1588,6 +1588,12 @@ def main():
 def _main(args):
     mode = trading_mode()
     assert_mode(mode)
+    master_control = master_error = None
+    if mode == 'live':
+        import master_switch
+        master_control, master_error = master_switch.read(master_switch.switch_path())
+        if master_error not in (None, 'missing'):
+            print(f'总开关文件无效，按关闭处理：{master_error}')
     forced_dry = dry_run_forced(mode)
     live = mode == 'live'
     signal_mode, _, _ = apply_signal_timing()
@@ -1598,6 +1604,18 @@ def _main(args):
         if live:
             raise SystemExit('未配置 OKX 实盘密钥（OKX_API_KEY / OKX_API_SECRET / OKX_API_PASSPHRASE 环境变量），未运行。')
         print('未配置 OKX 模拟交易密钥，跳过跟单。'); return
+    out = state_dir(args.data, mode); out.mkdir(parents=True, exist_ok=True)
+    state_path = out / 'state.json'
+    state = load_state(state_path, mode)
+    master_status = master_switch.apply(state, master_control, master_error) if live else None
+    master_off = bool(master_status and master_status.get('master') == 'off')
+    if master_off and args.action == 'resume':
+        print('总开关关闭：忽略恢复开仓操作')
+        args.action = 'run'
+    # Persist the forced pause / one-time revision transition before any stale-signal early exit.
+    early_dry = args.action == 'dry-run' or (forced_dry and args.action != 'snapshot')
+    if live and master_status and master_status.get('configured') and (not early_dry or master_off):
+        atomic_json(state_path, state)
     # Signal source: the evolution champion's paper positions when present (tools/evolve), else the retired strategy engine.
     pause_only = False
     evolved_path, paper_path = args.data / 'evolve' / 'signals.json', args.data / 'combined' / 'state.json'
@@ -1609,7 +1627,7 @@ def _main(args):
         stale = live and (age is None or age > LIVE_SIGNAL_MAX_AGE)
         # Hourly mode: a pause must work while the signals are stale (that is when it is wanted). It then only sets the
         # flag and reads the account; a normal pause also manages positions against the signals. github mode: unchanged.
-        pause_only = stale and args.action == 'pause' and signal_mode == 'hourly'
+        pause_only = stale and (args.action == 'pause' or master_off) and signal_mode == 'hourly'
         if stale and args.action != 'snapshot' and not pause_only:
             # A stale signal file would keep closed paper positions open and follow old entries; the exchange stops stay in place.
             raise SystemExit(f'evolve/signals.json 已过期、时间戳在未来或缺少 updated_at（超过 {LIVE_SIGNAL_MAX_AGE // 60_000} 分钟），实盘本轮不操作。')
@@ -1628,16 +1646,15 @@ def _main(args):
         print(describe_volume(applied))
     if args.action in ('run', 'resume', 'follow-current', 'dry-run') and applied['mode'] == 'aggressive' and len(INSTRUMENTS) != applied['scan_limit']:
         raise SystemExit('Aggressive execution requires the confirmed 100-contract signal universe; no orders submitted')
-    out = state_dir(args.data, mode); out.mkdir(parents=True, exist_ok=True)
-    state_path = out / 'state.json'
-    state = load_state(state_path, mode)
     # dry-run: the requested action, or forced by the mode (live default). Snapshot is read-only either way.
     dry = args.action == 'dry-run' or (forced_dry and args.action != 'snapshot')
     if forced_dry and args.action not in ('run', 'dry-run', 'snapshot'):
         print(f'dry-run：{args.action} 只做预演，不保存状态、不发送订单。')
     mirror = Mirror(OKX(*creds, mode=mode, dry_run=forced_dry or dry), json.loads(json.dumps(state)) if dry else state, paper,
                     datetime.now(timezone.utc), dry, adopt=adopt_config())
-    if os.environ.get('OKX_AI_GATE', '').strip() == '1':
+    switch_configured = bool(live and master_status and master_status.get('configured'))
+    gate_enabled = master_status.get('master') == 'on' if switch_configured else os.environ.get('OKX_AI_GATE', '').strip() == '1'
+    if gate_enabled:
         from ai_supervisor import EntryGate        # AI ENTRY GATE: every new entry needs DeepSeek's approval
         mirror.ai_gate = EntryGate.from_env(out / 'ai_supervisor')
         print(mirror.ai_gate.describe())
@@ -1673,6 +1690,18 @@ def _main(args):
             summary = mirror.summary()
             if live:
                 summary['trading_mode'] = 'live'
+                gate_active = getattr(mirror, 'ai_gate', None) is not None
+                if master_status is None:
+                    summary['master_switch'] = dict(master=None, configured=False, valid=True, rev=None, changed_at=None,
+                        applied=state.get('master_switch_applied'), applied_rev=state.get('master_switch_applied_rev'),
+                        modules=dict(ai_gate=gate_active, signal_quality=gate_active, anomaly=gate_active, news=gate_active,
+                                     strategy_evolution=True, entries=not state.get('paused') and not state.get('halted')))
+                else:
+                    master_status['modules'] = dict(ai_gate=gate_active, signal_quality=gate_active, anomaly=gate_active,
+                        news=gate_active,
+                        strategy_evolution=master_status.get('master') != 'off',
+                        entries=master_status.get('master') != 'off' and not state.get('paused') and not state.get('halted'))
+                    summary['master_switch'] = master_status
             summary.update(decision_snapshot(args.data))
             lines = (out / 'actions.jsonl').read_text().splitlines()[-30:]
             summary['recent_actions'], tests_closed = dashboard_actions(out, [json.loads(l) for l in lines])
@@ -1683,7 +1712,8 @@ def _main(args):
                     state['largest_close'] = dict(ts=a['ts'], inst=a['inst'], pnl=a['pnl'])
             summary['largest_close'] = state.get('largest_close')
             atomic_json(state_path, state)  # keep looked-up close results so each is fetched once
-            if live:                                  # AI SUPERVISOR status (whitelisted; none when the supervisor never ran)
+            modules_enabled = master_status is None or master_status.get('master') != 'off'
+            if live and modules_enabled:              # AI SUPERVISOR status (whitelisted; none when the supervisor never ran)
                 from ai_supervisor import public_status
                 ai = public_status(out / 'ai_supervisor')
                 if ai:
@@ -1698,7 +1728,7 @@ def _main(args):
             summary['execution_test_trades'] = tests_closed
             summary['closed_trades'] += tests_closed
             atomic_json(out / 'summary.json', summary)
-            if live and args.action != 'snapshot':   # STRATEGY EVOLUTION LOG (per UTC+7 day); never stops the trader
+            if live and args.action != 'snapshot' and modules_enabled:   # STRATEGY EVOLUTION LOG (per UTC+7 day)
                 try:
                     import strategy_evolution as sev
                     gate = getattr(mirror, 'ai_gate', None)

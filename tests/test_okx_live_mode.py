@@ -425,5 +425,61 @@ class ToolTests(LiveModeBase):
         self.assertFalse(fetch_signals.valid({'positions': {}}))
 
 
+class MasterSwitchTraderTests(LiveModeBase):
+    def write_switch(self, master='off', rev=1):
+        path = self.tmp / 'master_switch.json'
+        path.write_text(json.dumps({'master': master, 'rev': rev, 'changed_at': '2026-12-15T00:00:00Z', 'source': 'test'}))
+        return path
+
+    def test_off_forces_pause_skips_gate_and_evolution_and_sends_no_order(self):
+        switch = self.write_switch('off')
+        with mock.patch('ai_supervisor.EntryGate.from_env') as gate, mock.patch('strategy_evolution.record_run') as evolution:
+            _, code = self.main(OKX_TRADING_MODE='live', OKX_DRY_RUN='0', OKX_MASTER_SWITCH_FILE=str(switch), OKX_AI_GATE='1')
+        self.assertIsNone(code)
+        gate.assert_not_called(); evolution.assert_not_called()
+        state = json.loads((self.data / 'okx_live' / 'state.json').read_text())
+        self.assertTrue(state['paused'])
+        rows = self.requests()
+        self.assertFalse(any(r['method'] != 'GET' for r in rows))
+        summary = json.loads((self.data / 'okx_live' / 'summary.json').read_text())
+        self.assertFalse(summary['master_switch']['modules']['ai_gate'])
+        self.assertFalse(summary['master_switch']['modules']['strategy_evolution'])
+
+    def test_on_transition_unpauses_once_forces_gate_and_does_not_clear_halt(self):
+        switch = self.write_switch('on', 2)
+        # Seed a halted state. The switch must leave the daily stop untouched while enabling the gate.
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        state_path = self.data / 'okx_live' / 'state.json'
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps(dict(odt.new_state('live'), halted=True, day=odt.local_day(now), day_start=10000)))
+        class Gate:
+            approved = rejected = 0
+            cfg = {}
+            sizing = None
+            def describe(self): return 'fake gate'
+            def review(self, *args, **kwargs): return False
+        with mock.patch('ai_supervisor.EntryGate.from_env', return_value=Gate()) as gate:
+            _, code = self.main(OKX_TRADING_MODE='live', OKX_DRY_RUN='0', OKX_MASTER_SWITCH_FILE=str(switch), OKX_AI_GATE='0')
+        self.assertIsNone(code); gate.assert_called_once()
+        state = json.loads(state_path.read_text())
+        self.assertFalse(state['paused']); self.assertTrue(state['halted'])
+        self.assertEqual(state['master_switch_applied_rev'], 2)
+        state['paused'] = True; state_path.write_text(json.dumps(state))
+        with mock.patch('ai_supervisor.EntryGate.from_env', return_value=Gate()):
+            self.main(OKX_TRADING_MODE='live', OKX_DRY_RUN='0', OKX_MASTER_SWITCH_FILE=str(switch), OKX_AI_GATE='0')
+        self.assertTrue(json.loads(state_path.read_text())['paused'])
+
+    def test_invalid_control_file_is_fail_closed_and_does_not_call_modules(self):
+        switch = self.tmp / 'master_switch.json'; switch.write_text('{bad json')
+        with mock.patch('ai_supervisor.EntryGate.from_env') as gate, mock.patch('strategy_evolution.record_run') as evolution:
+            _, code = self.main(OKX_TRADING_MODE='live', OKX_DRY_RUN='0', OKX_MASTER_SWITCH_FILE=str(switch), OKX_AI_GATE='1')
+        self.assertIsNone(code); gate.assert_not_called(); evolution.assert_not_called()
+        self.assertTrue(json.loads((self.data / 'okx_live' / 'state.json').read_text())['paused'])
+        summary = json.loads((self.data / 'okx_live' / 'summary.json').read_text())
+        self.assertTrue(summary['master_switch']['fail_closed'])
+        self.assertFalse(any(r['method'] != 'GET' for r in self.requests()))
+
+
 if __name__ == '__main__':
     unittest.main()

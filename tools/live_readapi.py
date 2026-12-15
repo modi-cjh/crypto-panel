@@ -2,7 +2,7 @@
 """Read-only live account API for the dashboard (live server side, standard library only).
 
 Runs only on the live server (the API key is bound to its IP), as the unprivileged service user, behind Caddy
-(HTTPS, https://139-180-146-42.sslip.io). It never writes anything to the trader's files and never trades:
+(HTTPS, https://139-180-146-42.sslip.io). It never writes to the trader's state or trades:
 
   * Every REFRESH seconds it reads the account with GET requests only (`OKX` client from okx_demo_trader, forced
     dry-run, so every non-GET request is refused below this code), plus the trader's own files read-only
@@ -10,8 +10,8 @@ Runs only on the live server (the API key is bound to its IP), as the unprivileg
     and okx_live/ai_status.json + grok_status.json for the AI 节点状态 panel (tools/ai_status.py whitelist, no network).
   * It builds the same public documents as tools/live_sync.py (same whitelist functions: build_snapshot,
     build_fills, build_trades) and runs the same secret check (live_sync.checked) before anything is served.
-  * The result is cached in memory. HTTP requests only ever return the cached bytes (OKX is never called per
-    request), so the request rate cannot reach OKX.
+  * The account result is cached in memory. GET requests only return cached bytes (OKX is never called per
+    request), so the request rate cannot reach OKX. The only write route updates the separate master-switch file.
   * Public market tickers (no key) are cached the same way for the dashboard's market fallback (/tickers.json).
   * Public candles (/candles, no key) for the coin page / position chart when the browser cannot reach OKX: strict
     parameter whitelist, one OKX public request per instId+bar+limit+after at most every CANDLE_TTL seconds.
@@ -22,6 +22,7 @@ Runs only on the live server (the API key is bound to its IP), as the unprivileg
 
 Routes (every other method answers 405, every other path 404):
   /live.json     GET/HEAD {"snapshot": ..., "fills": ..., "trades": ..., "api": {...}}   same fields as live-data/*.json
+  /control/master POST {"master":"on"|"off","confirm":true} only; Bearer credential required; OPTIONS for the panel origin
   /tickers.json  GET/HEAD USDT perpetual tickers (instId, last, open24h, volCcy24h, ts) from the OKX public endpoint
   /healthz       GET/HEAD {"ok": true/false, "age_s": ...}
   /candles       GET/HEAD ?instId=BTC-USDT-SWAP&bar=1H&limit=300[&after=ms]  -> {"code":"0","msg":"","data":[[ts,o,h,l,c,vol,...]]}
@@ -33,6 +34,7 @@ Credentials come from the environment (systemd EnvironmentFile, root-owned 0600)
 or written anywhere, and a document containing them (or anything shaped like a key) is refused by the secret check.
 """
 import argparse
+import hmac
 import json
 import os
 import re
@@ -42,8 +44,9 @@ import subprocess
 import sys
 import threading
 import time
+import tempfile
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -51,6 +54,7 @@ from urllib.parse import parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live_sync as ls  # noqa: E402  (whitelist + secret check, shared with the hourly live-data sync)
 import ai_status  # noqa: E402  (AI 节点状态 whitelist; files only, no network here)
+import master_switch  # noqa: E402
 
 DEFAULT_DATA = '/var/lib/modi-okx-live/okx_live'
 DEFAULT_LISTEN, DEFAULT_PORT = '127.0.0.1', 8787
@@ -74,6 +78,8 @@ PUSH_EVERY = 1.0             # seconds between pushes to each stream client
 PING_EVERY = 15              # an unchanged event is repeated this often (keep-alive the browser can see)
 STREAM_MAX_AGE = 1800        # a stream is closed after 30 minutes; EventSource reconnects by itself
 MAX_STREAMS, MAX_STREAMS_PER_IP = 50, 4
+CONTROL_MAX_BODY = 1024
+CONTROL_LOG = 'master_switch.jsonl'
 
 
 def iso(ts=None):
@@ -245,8 +251,9 @@ def build_marks(resp, insts):
 # ---- cache -----------------------------------------------------------------------------------------
 class Feed:
     """Builds and holds the served documents. `client` and `public` are injectable for tests."""
-    def __init__(self, data_dir, client, public=public_get, clock=time.time):
+    def __init__(self, data_dir, client, public=public_get, clock=time.time, control_file=None):
         self.data, self.client, self.public, self.clock = Path(data_dir), client, public, clock
+        self.control_file = Path(control_file or os.environ.get('OKX_MASTER_SWITCH_FILE') or master_switch.DEFAULT_FILE)
         self.lock = threading.Lock()
         self.live = self.tickers = None             # rendered bytes
         self.live_at = self.tickers_at = 0.0         # when the served document was built
@@ -301,6 +308,7 @@ class Feed:
                 snapshot['ai_status'] = ai
             else:
                 snapshot.pop('ai_status', None)
+            snapshot['master_switch'] = self.master_view(summary)
             actions = ls.parse_actions(read_tail(self.data / 'actions.jsonl'))
             doc = {
                 'schema_version': 1, 'source': 'okx-live-api', 'updated_at': snapshot['updated_at'],
@@ -319,6 +327,21 @@ class Feed:
         if source == 'okx':
             self.last_error = None
         return True
+
+    def master_view(self, summary=None):
+        control, error = master_switch.read(self.control_file)
+        latest = (summary or {}).get('master_switch') if isinstance(summary, dict) else None
+        latest = latest if isinstance(latest, dict) else {}
+        out = dict(control or {})
+        out.update(configured=error != 'missing', valid=control is not None, error=error,
+                   modules=latest.get('modules') if isinstance(latest.get('modules'), dict) else {},
+                   applied=latest.get('applied'), applied_rev=latest.get('applied_rev'), applied_at=latest.get('applied_at'))
+        out['applied_state'] = ('applied' if control and latest.get('applied_rev') == control.get('rev')
+                                else 'pending' if control else 'invalid' if error != 'missing' else 'unconfigured')
+        if not control and error != 'missing':
+            out.update(master='off', source='invalid', fail_closed=True,
+                       modules={name: False for name in master_switch.MODULE_NAMES})
+        return ls.master_switch_view(out)
 
     def refresh_tickers(self):
         now = self.clock()
@@ -458,7 +481,110 @@ class RateLimit:
             return True
 
 
-def make_handler(feed, limiter, hub=None, push_every=PUSH_EVERY, max_age=STREAM_MAX_AGE):
+class MasterControl:
+    """The sole write path for the live master switch."""
+    def __init__(self, path, token_file=None, clock=time.time, monotonic=time.monotonic):
+        self.path = Path(path)
+        self.token_file = Path(token_file) if token_file else None
+        self.clock, self.monotonic = clock, monotonic
+        self.lock = threading.Lock()
+        self.log_lock = threading.Lock()
+        self.attempts = {}
+        self.global_failures = deque()
+        self.global_until = 0.0
+
+    def credential_path(self):
+        if self.token_file:
+            return self.token_file
+        directory = os.environ.get('CREDENTIALS_DIRECTORY')
+        return Path(directory) / 'panel-control.token' if directory else None
+
+    def token(self):
+        path = self.credential_path()
+        if not path:
+            return None
+        try:
+            value = path.read_text(encoding='utf-8').strip()
+            return value if value else None
+        except OSError:
+            return None
+
+    def client_ip(self, handler):
+        peer = handler.client_address[0]
+        # Caddy is the only trusted proxy and connects over loopback. Ignore spoofed XFF otherwise.
+        if peer == '127.0.0.1':
+            forwarded = handler.headers.get('X-Forwarded-For', '')
+            if forwarded:
+                return forwarded.split(',')[0].strip()[:64]
+        return peer[:64]
+
+    def log(self, handler, ip, event, old=None, new=None):
+        now = datetime.fromtimestamp(self.clock(), timezone.utc)
+        local = now.astimezone(timezone(timedelta(hours=7)))
+        ua = ''.join(c for c in handler.headers.get('User-Agent', '') if c >= ' ' and c != '\x7f')[:200]
+        row = dict(time_utc=now.isoformat(timespec='seconds').replace('+00:00', 'Z'),
+                   time_utc7=local.isoformat(timespec='seconds'), source_ip=ip, user_agent=ua, event=event,
+                   old=old, new=new)
+        path = self.path.parent / CONTROL_LOG
+        with self.log_lock:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            with os.fdopen(fd, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(row, ensure_ascii=False) + '\n')
+                f.flush(); os.fsync(f.fileno())
+
+    def allowed(self, handler, token):
+        ip = self.client_ip(handler)
+        now = self.monotonic()
+        if now < self.global_until:
+            return False, ip, 'limited'
+        with self.lock:
+            if len(self.attempts) > 4096:
+                self.attempts = {k: [at for at in v if now - at < 60] for k, v in self.attempts.items()}
+                self.attempts = {k: v for k, v in self.attempts.items() if v}
+            recent = [at for at in self.attempts.get(ip, []) if now - at < 60]
+            if len(recent) >= 5:
+                self.attempts[ip] = recent
+                return False, ip, 'limited'
+            recent.append(now)
+            self.attempts[ip] = recent
+        expected = self.token()
+        supplied = token if isinstance(token, str) else ''
+        valid = bool(expected and hmac.compare_digest(supplied.encode('utf-8'), expected.encode('utf-8')))
+        if not valid:
+            with self.lock:
+                while self.global_failures and now - self.global_failures[0] >= 60:
+                    self.global_failures.popleft()
+                self.global_failures.append(now)
+                total = len(self.global_failures)
+                if total >= 10:
+                    self.global_until = now + min(300, 15 * (total - 9))
+            self.log(handler, ip, 'auth_failure')
+            return False, ip, 'unauthorized'
+        return True, ip, None
+
+    def set(self, master, source='dashboard'):
+        with self.lock:
+            current, error = master_switch.read(self.path)
+            old = current.get('master') if current else ('invalid' if error != 'missing' else None)
+            rev = current['rev'] + 1 if current else 1
+            row = dict(master=master, rev=rev, changed_at=iso(self.clock()), source=source)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(prefix='.' + self.path.name, dir=self.path.parent)
+            try:
+                with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                    json.dump(row, f, ensure_ascii=False, separators=(',', ':'))
+                    f.write('\n'); f.flush(); os.fsync(f.fileno())
+                os.replace(tmp, self.path)
+                dfd = os.open(self.path.parent, os.O_RDONLY)
+                try: os.fsync(dfd)
+                finally: os.close(dfd)
+            finally:
+                if os.path.exists(tmp): os.unlink(tmp)
+            return row, old
+
+
+def make_handler(feed, limiter, hub=None, push_every=PUSH_EVERY, max_age=STREAM_MAX_AGE, control=None):
     class Handler(BaseHTTPRequestHandler):
         server_version, sys_version = 'modi-readapi', ''
         protocol_version = 'HTTP/1.1'
@@ -554,30 +680,86 @@ def make_handler(feed, limiter, hub=None, push_every=PUSH_EVERY, max_age=STREAM_
         def do_HEAD(self):
             self.serve(head=True)
 
-        def refuse(self):
-            self.send(405, b'{"error":"read-only"}', extra=(('Allow', 'GET, HEAD'),))
+        def do_OPTIONS(self):
+            path = self.path.partition('?')[0]
+            if path != '/control/master':
+                return self.refuse()
+            if self.headers.get('Origin') != ALLOWED_ORIGIN:
+                self.close_connection = True
+                return self.send(403, b'{"error":"origin denied"}')
+            return self.send(204, b'', extra=(('Access-Control-Allow-Methods', 'POST, OPTIONS'),
+                ('Access-Control-Allow-Headers', 'Authorization, Content-Type'), ('Access-Control-Max-Age', '600')))
 
-        do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_TRACE = do_CONNECT = refuse
+        def do_POST(self):
+            if self.path.partition('?')[0] != '/control/master' or control is None:
+                return self.refuse()
+            if self.headers.get('Origin') != ALLOWED_ORIGIN:
+                self.close_connection = True
+                return self.send(403, b'{"error":"origin denied"}')
+            if self.headers.get('Content-Type', '').split(';', 1)[0].strip().lower() != 'application/json':
+                self.close_connection = True
+                return self.send(400, b'{"error":"invalid body"}')
+            token = self.headers.get('Authorization', '')
+            token = token[7:] if token.startswith('Bearer ') else ''
+            if control.token() is None:
+                self.close_connection = True
+                return self.send(503, b'{"error":"control disabled"}')
+            allowed, ip, reason = control.allowed(self, token)
+            if reason == 'limited':
+                self.close_connection = True
+                return self.send(429, b'{"error":"too many attempts"}', extra=(('Retry-After', '60'),))
+            if not allowed:
+                self.close_connection = True
+                return self.send(401, b'{"error":"unauthorized"}', extra=(('WWW-Authenticate', 'Bearer'),))
+            try:
+                length = int(self.headers.get('Content-Length', ''))
+                if length < 1 or length > CONTROL_MAX_BODY:
+                    raise ValueError('size')
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict) or set(body) != {'master', 'confirm'} or body.get('master') not in ('on', 'off') or body.get('confirm') is not True:
+                    raise ValueError('shape')
+            except (ValueError, TypeError, UnicodeDecodeError, json.JSONDecodeError):
+                self.close_connection = True
+                return self.send(400, b'{"error":"invalid body"}')
+            try:
+                row, old = control.set(body['master'])
+                control.log(self, ip, 'change', old, row['master'])
+            except OSError:
+                self.close_connection = True
+                return self.send(500, b'{"error":"write failed"}')
+            return self.send(200, json.dumps({'ok': True, 'master': row['master'], 'rev': row['rev'],
+                'changed_at': row['changed_at']}, separators=(',', ':')).encode(),
+                extra=(('Access-Control-Allow-Headers', 'Authorization, Content-Type'),))
+
+        def refuse(self):
+            self.close_connection = True
+            self.send(405, b'{"error":"method not allowed"}', extra=(('Allow', 'GET, HEAD'),))
+
+        do_PUT = do_PATCH = do_DELETE = do_TRACE = do_CONNECT = refuse
 
     return Handler
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='OKX 实盘只读接口（GET /live.json，白名单字段，无密钥）')
+    ap = argparse.ArgumentParser(description='OKX 实盘只读数据接口与受限总开关控制端')
     ap.add_argument('--data', default=DEFAULT_DATA, help='okx_live 目录（只读）')
+    ap.add_argument('--master-switch-file', '--control-file', dest='control_file',
+                    default=os.environ.get('OKX_MASTER_SWITCH_FILE', master_switch.DEFAULT_FILE))
+    ap.add_argument('--control-token-file', help='控制口令文件；默认读取 systemd $CREDENTIALS_DIRECTORY/panel-control.token')
     ap.add_argument('--listen', default=DEFAULT_LISTEN)
     ap.add_argument('--port', type=int, default=DEFAULT_PORT)
     args = ap.parse_args(argv)
     if args.listen not in ('127.0.0.1', '::1', 'localhost'):
         raise SystemExit('只监听本机回环地址（对外由 Caddy 提供 HTTPS）')
-    feed = Feed(args.data, make_client())
+    feed = Feed(args.data, make_client(), control_file=args.control_file)
+    control = MasterControl(args.control_file, args.control_token_file)
     hub = Hub(feed)
     stop = threading.Event()
     threading.Thread(target=feed.loop, args=(stop,), daemon=True).start()
     threading.Thread(target=hub.poll, args=(stop,), daemon=True).start()
-    server = ThreadingHTTPServer((args.listen, args.port), make_handler(feed, RateLimit(), hub))
+    server = ThreadingHTTPServer((args.listen, args.port), make_handler(feed, RateLimit(), hub, control=control))
     server.daemon_threads = True
-    print(f'live_readapi 已启动：{args.listen}:{args.port} · 每 {REFRESH} 秒只读刷新 · 只提供 GET（含 /candles、/stream 推送）', flush=True)
+    print(f'live_readapi 已启动：{args.listen}:{args.port} · 每 {REFRESH} 秒只读刷新 · 控制端仅 POST /control/master', flush=True)
     try:
         server.serve_forever()
     finally:

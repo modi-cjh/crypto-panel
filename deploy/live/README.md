@@ -174,7 +174,7 @@ sudo -u modi-live python3 /opt/modi-okx-live/tools/ai_supervisor.py --data /var/
 
 ### AI 开仓审批（OKX_AI_GATE=1）
 
-开启后，进化策略发出的每个新开仓信号（含 price_off_live）都要先经过 DeepSeek 批准才下单。流程：代码照常做完所有检查（价格、止损距离、止盈、规格、杠杆上限）→ 先看数量上限（程序持仓 ≥ 6、同方向 ≥ 4、本轮已批准 3 单 → 不问、不开）→ 把这一单（币种、方向、入场 / 止损 / 止盈、盈亏比、策略、信号时长）、账户（权益、当日盈亏、已有持仓的方向与浮动 R）、该币与 BTC 的 15m / 1H / 4H / 24H 涨跌和资金费率、复盘教训发给 DeepSeek → 只有 `approve` 且信心 ≥ 60 且理由引用了具体数字才开。
+开启后，进化策略发出的每个新开仓信号（含 price_off_live）都要先经过 DeepSeek 批准才下单。实盘总开关关闭时，跟单器与独立的 `okx-ai-supervisor@` 定时任务都会跳过 AI 检查和复盘；开关缺失时保持旧配置行为，内容损坏时按关闭处理。流程：代码照常做完所有检查（价格、止损距离、止盈、规格、杠杆上限）→ 先看数量上限（程序持仓 ≥ 6、同方向 ≥ 4、本轮已批准 3 单 → 不问、不开）→ 把这一单（币种、方向、入场 / 止损 / 止盈、盈亏比、策略、信号时长）、账户（权益、当日盈亏、已有持仓的方向与浮动 R）、该币与 BTC 的 15m / 1H / 4H / 24H 涨跌和资金费率、复盘教训发给 DeepSeek → 只有 `approve` 且信心 ≥ 60 且理由引用了具体数字才开。
 
 - **止损 / 止盈 / 杠杆仍由代码计算**，AI 不能改；批准的单子亏到止损最多 `OKX_AI_GATE_RISK`（默认 2%）× 权益（再乘纸面的 `risk_factor` 和监督员的降风险系数），主流币不再翻倍，只会比策略原尺寸小。
 - **AI 拒绝** = 这个信号不再跟（日志 `skip … reason=ai_rejected`，带 `ai_confidence` / `ai_reason`）；**AI 不可用**（没密钥、报错、超时、格式不对、本轮 8 次 / 150 秒用完）= 这一轮不开（`reason=ai_unavailable`），下一轮信号仍在跟单窗口内会再问。
@@ -234,12 +234,15 @@ sudo tail -n 20 /var/lib/modi-okx-live/okx_live/actions.jsonl
 
 ## 只读 HTTPS 接口（看板每分钟刷新）
 
-`tools/live_readapi.py` 以 `modi-live` 身份常驻（`modi-okx-readapi.service`），每 60 秒用同一个只交易 key **只读**账户（客户端强制 dry-run，任何非 GET 请求都会被拒绝），合并 `okx_live/` 里的文件（只读），用 `live_sync.py` 的同一白名单与密钥检查生成 `/live.json`，缓存在内存。HTTP 只监听 `127.0.0.1:8787`，由 Caddy 在 443 提供 `https://139-180-146-42.sslip.io`。它不写任何文件，与交易服务互不影响。
+`tools/live_readapi.py` 以 `modi-live` 身份常驻（`modi-okx-readapi.service`），每 60 秒用同一个只交易 key **只读**账户（OKX 客户端强制 dry-run），合并 `okx_live/` 的文件并用 `live_sync.py` 白名单生成 `/live.json`。除 GET 路由外，唯一写操作是 `POST /control/master`，只能切换总开关；口令由 systemd `LoadCredential` 提供，控制文件与审计日志在独立的 `/var/lib/modi-okx-control/`。HTTP 只监听 `127.0.0.1:8787`，由 Caddy 提供 HTTPS；其它写方法 / 路径仍拒绝。
 
 ```bash
 # 代码放在独立目录，升级接口不会改动交易程序的 /opt/modi-okx-live
 sudo git clone https://github.com/modi-cjh/crypto-panel.git /opt/modi-okx-readapi
 sudo chown -R root:root /opt/modi-okx-readapi && sudo chmod -R a+rX,go-w /opt/modi-okx-readapi
+# 单独创建控制口令（随机强口令，禁止放入仓库）；systemd 要求源文件 root:root 0600。
+sudo install -o root -g root -m 0600 /dev/null /etc/modi-okx-live/panel-control.token
+sudoedit /etc/modi-okx-live/panel-control.token
 sudo install -m 644 /opt/modi-okx-readapi/deploy/live/modi-okx-readapi.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now modi-okx-readapi
 curl -s http://127.0.0.1:8787/healthz
@@ -252,6 +255,8 @@ sudo systemctl restart caddy
 # 防火墙：只新增 443；22 必须保持开放（先确认 `ufw status` 里有 22/tcp，再另开一个 ssh 验证能登录）
 sudo ufw allow 443/tcp
 ```
+
+看板从 `https://modi-cjh.github.io` 发起控制请求；口令只保存在用户本机浏览器 localStorage。关闭写入版本号，总开关每小时由交易器读取；开启时 AI 审批强制开启。交易器 `/etc/modi-okx-live/okx-live.env` 中需设置 `OKX_MASTER_SWITCH_FILE=/var/lib/modi-okx-control/master_switch.json`（`okx-live@.service` 的模板示例已包含）。控制文件每次切换递增 `rev`，审计记录在同目录 `master_switch.jsonl`。
 
 另有两条公共行情路由（不碰私有 key）：`/candles`（K 线备用源，参数白名单，同键 4 秒缓存）与 `/stream`（SSE 实时推送持仓标记价，约每秒一条；有人连着才每秒读一次 OKX 公共标记价；最多 50 个连接）。Caddy 对 `/stream` 用 `flush_interval -1` 不缓冲。
 
