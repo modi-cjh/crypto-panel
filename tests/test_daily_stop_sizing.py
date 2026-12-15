@@ -129,9 +129,9 @@ class SizingTests(unittest.TestCase):
             m, _, fake = self.go(self.gate(answer(order_count=9, leverage=50, contribution_ratio=.5)), fake=t.FakeOKX(instruments=specs))
         o = next(a for a in m.actions if a['action'] == 'open')
         self.assertEqual(o['leverage'], 10)                                   # ≤ OKX cap 10
-        self.assertLessEqual(o['risk_usdt'], .02 * 5000 + 1e-6)               # ratio 0.5 → 0.02
+        self.assertLessEqual(o['risk_usdt'], .04 * 5000 + 1e-6)               # ratio 0.5 → 0.04 (gate cap 4 % since 2026-12-15)
         self.assertEqual(o['ai_sizing_model'], dict(order_count=9, leverage=50, contribution_ratio=.5))
-        self.assertEqual(o['ai_sizing_clamped'], dict(order_count=3, leverage=10, contribution_ratio=.02))
+        self.assertEqual(o['ai_sizing_clamped'], dict(order_count=3, leverage=10, contribution_ratio=.04))
         self.assertEqual(o['ai_used']['leverage'], 10)
         row = self.journal()[-1]
         self.assertEqual(row['sizing']['clamped']['leverage'], 10); self.assertEqual(row['sizing']['model']['leverage'], 50)
@@ -160,7 +160,7 @@ class SizingTests(unittest.TestCase):
         self.assertEqual(len(self.asked), 1)
         data = json.loads(self.asked[0][1]['content'].split('<untrusted>\n')[1].split('\n</untrusted>')[0])
         self.assertEqual(len(data['round']['candidates']), 2)
-        self.assertEqual(data['limits']['leverage_max'], 20); self.assertEqual(data['limits']['risk_cap'], .02)
+        self.assertEqual(data['limits']['leverage_max'], 20); self.assertEqual(data['limits']['risk_cap'], .04)
         m, _, fake = self.go(self.gate(answer(order_count=0)), sig=sig)
         self.assertEqual(orders(fake), [])
 
