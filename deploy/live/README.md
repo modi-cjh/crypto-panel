@@ -21,8 +21,57 @@
 ## 运行方式
 
 - 进化与信号仍由 GitHub Actions 每 4 小时生成，发布到公开的 `paper-data` 分支。
-- 服务器上的 `okx-live.timer` 每小时 :50（UTC）运行一次 `okx-live@run.service`：先用 `tools/fetch_signals.py` 下载并校验 `evolve/signals.json`，再运行跟单程序。没有新信号的那几次只核对止损、平仓和日亏停手。
+- 服务器上的 `okx-live.timer` 每 15 分钟（:11 / :26 / :41 / :56 UTC，2026-12-15 起；原为每小时 :50）运行一次 `okx-live@run.service`：先用 `tools/fetch_signals.py` 下载并校验 `evolve/signals.json`，再运行跟单程序。没有新信号的那几次只核对止损、平仓和日亏停手。见下文“每 15 分钟扫描”。
 - 实盘账户摘要只保存在服务器 `/var/lib/modi-okx-live/okx_live/`，**不会**发布到 `paper-data` 或公开看板。
+
+## 每 15 分钟扫描（2026-12-15）
+
+`okx-live.timer` 由每小时 :50 改为 **:11 / :26 / :41 / :56（UTC）**；每小时信号模式下 `okx-signals.service`（H:01:30）跑完仍用
+`OnSuccess=` / `OnFailure=` 触发一次 `okx-live@run`（约 H:02），合计每小时 5 次、间隔 6–15 分钟。时间这样选：每小时信号的整个时间窗
+（H:01:30 起，K 线截止 H:05、看门狗 H:09:30）里定时器不启动，避免和信号脚本（峰值约 409 MiB）同时占内存；避开新闻 :20、AI 节点状态 :55，
+与 AI 监督员（:03 / :13 / … / :53）错开 2–3 分钟。所有触发都是同一个 `okx-live@run.service`：systemd 不会同时跑两次，跟单程序另持
+`/var/lib/modi-okx-live/.trader.lock`（不同实例也互斥，最多等 240 秒）。跟单本身从不 push 到 GitHub；看板数据仍由本地机器的 `live_sync.py` 每小时推送一次。
+
+扫描变频繁不会多开仓、也不会多问 AI（`tools/ai_supervisor.py` 的 15-MINUTE SCANS）：
+
+- AI 开仓审批的“最多批准 `OKX_AI_GATE_MAX_NEW` 单”和模型给的 `order_count` 改为按 **UTC 整小时**合计（以前是每轮；以前一小时最多两轮）。配置值不变。
+- 模型调用每小时最多 16 次（= 以前两轮各 8 次），同一个信号（`币种|开仓时间`，即同一根信号 K 线）每小时最多问 2 次。
+- 同一小时内已经问过的信号：拒绝 = 最终（照旧）；批准但没开（`ai_round_limit` / `ai_zero_ratio` / 后续检查没过）= 不再问模型（日志 `reason=ai_cached`），
+  除非输入明显变化：价格相对上次询问移动 ≥ 0.5 × 止损距离、信号止损移动 ≥ 0.1 × 止损距离、盘中异动级别变化、或出现标注该币的新新闻。缓存的决定从不自己开仓。
+  下一小时预算清零，仍在跟单窗口内的信号再问一次（和以前一样）。
+- 记录在 `okx_live/ai_supervisor/gate_hourly.json`（dry-run 用 `gate_hourly.dry.json`，预演不占实盘预算）；文件损坏 / 是别的小时 = 新的一小时。
+- 不变：总开关、paused / halted、单笔风险上限、杠杆、最多 6 仓 / 同向 4 仓 / 每小时 3 单的数值、25% 日亏硬停、人工仓位从不动。
+- 移动止损仍只按已收盘 1H K 线计算，一小时内多次扫描不会重复改单；反向信号平掉接管仓后“等一轮”现在是约 15 分钟。
+
+安装（服务器上，代码已合并到 master 之后）：
+
+```bash
+sudo git -C /opt/modi-okx-live pull --ff-only
+sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-live.timer /etc/systemd/system/okx-live.timer
+sudo systemctl daemon-reload
+sudo systemctl restart okx-live.timer
+systemctl list-timers okx-live.timer okx-signals.timer     # NEXT 应是 :11 / :26 / :41 / :56 之一
+journalctl -u okx-live@run --since -1h | grep -E 'ai_cached|ai_round_limit|ai_gate_max_new'   # 观察：同一信号本小时只问一次
+sudo -u modi-live cat /var/lib/modi-okx-live/okx_live/ai_supervisor/gate_hourly.json
+```
+
+回退到每小时 :50（代码不用回退：只跑一次时，按小时计数与以前按轮计数结果相同或更严）：
+
+```bash
+sudo tee /etc/systemd/system/okx-live.timer >/dev/null <<'UNIT'
+[Unit]
+Description=MODI OKX live mirror, hourly
+
+[Timer]
+OnCalendar=*-*-* *:50:00 UTC
+Persistent=false
+Unit=okx-live@run.service
+
+[Install]
+WantedBy=timers.target
+UNIT
+sudo systemctl daemon-reload && sudo systemctl restart okx-live.timer
+```
 
 ## 每小时信号（可选，默认不启用）
 
@@ -174,10 +223,10 @@ sudo -u modi-live python3 /opt/modi-okx-live/tools/ai_supervisor.py --data /var/
 
 ### AI 开仓审批（OKX_AI_GATE=1）
 
-开启后，进化策略发出的每个新开仓信号（含 price_off_live）都要先经过 DeepSeek 批准才下单。实盘总开关关闭时，跟单器与独立的 `okx-ai-supervisor@` 定时任务都会跳过 AI 检查和复盘；开关缺失时保持旧配置行为，内容损坏时按关闭处理。流程：代码照常做完所有检查（价格、止损距离、止盈、规格、杠杆上限）→ 先看数量上限（程序持仓 ≥ 6、同方向 ≥ 4、本轮已批准 3 单 → 不问、不开）→ 把这一单（币种、方向、入场 / 止损 / 止盈、盈亏比、策略、信号时长）、账户（权益、当日盈亏、已有持仓的方向与浮动 R）、该币与 BTC 的 15m / 1H / 4H / 24H 涨跌和资金费率、复盘教训发给 DeepSeek → 只有 `approve` 且信心 ≥ 60 且理由引用了具体数字才开。
+开启后，进化策略发出的每个新开仓信号（含 price_off_live）都要先经过 DeepSeek 批准才下单。实盘总开关关闭时，跟单器与独立的 `okx-ai-supervisor@` 定时任务都会跳过 AI 检查和复盘；开关缺失时保持旧配置行为，内容损坏时按关闭处理。流程：代码照常做完所有检查（价格、止损距离、止盈、规格、杠杆上限）→ 先看数量上限（程序持仓 ≥ 6、同方向 ≥ 4、本小时（UTC，各次扫描合计）已批准 3 单或已达模型给的 order_count → 不问、不开；同一信号本小时已问过且输入无明显变化 → 不再问，见“每 15 分钟扫描”）→ 把这一单（币种、方向、入场 / 止损 / 止盈、盈亏比、策略、信号时长）、账户（权益、当日盈亏、已有持仓的方向与浮动 R）、该币与 BTC 的 15m / 1H / 4H / 24H 涨跌和资金费率、复盘教训发给 DeepSeek → 只有 `approve` 且信心 ≥ 60 且理由引用了具体数字才开。
 
 - **止损 / 止盈 / 杠杆仍由代码计算**，AI 不能改；批准的单子亏到止损最多 `OKX_AI_GATE_RISK`（默认 2%）× 权益（再乘纸面的 `risk_factor` 和监督员的降风险系数），主流币不再翻倍，只会比策略原尺寸小。
-- **AI 拒绝** = 这个信号不再跟（日志 `skip … reason=ai_rejected`，带 `ai_confidence` / `ai_reason`）；**AI 不可用**（没密钥、报错、超时、格式不对、本轮 8 次 / 150 秒用完）= 这一轮不开（`reason=ai_unavailable`），下一轮信号仍在跟单窗口内会再问。
+- **AI 拒绝** = 这个信号不再跟（日志 `skip … reason=ai_rejected`，带 `ai_confidence` / `ai_reason`）；**AI 不可用**（没密钥、报错、超时、格式不对、本轮 8 次 / 150 秒用完）= 这一轮不开（`reason=ai_unavailable`），下一轮信号仍在跟单窗口内会再问（同一信号每小时最多问 2 次、全部候选每小时最多 16 次）。
 - 开仓记录带 `ai_confidence` / `ai_reason`；每次审批的输入输出在 `okx_live/ai_supervisor/journal.jsonl`（`kind=gate`）。
 - 已有仓位的平仓、止损、移动止损、反向信号平仓、25% 日亏硬停都不经过 AI，照常执行。25% 硬停在 `open()` 下单前（AI 审批与尺寸之后）再查一次，模型返回什么都绕不过。
 - 关闭：`OKX_AI_GATE` 改成 `0` 或删掉，下一轮起恢复按策略信号开仓。

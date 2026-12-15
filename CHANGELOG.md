@@ -847,6 +847,13 @@
 - 为什么：用户 2026-12-15 06:46 / 06:47（UTC+7）语音要求：Grok 节点应体现为已接入、正在做新闻分析 / 信号复核 / 策略进化管理的实时智能体，而不是被动状态；机器人伙伴要成为 Grok 的实时界面。代码由 Grok bot 直接编写（Claude Code 当时达到 5 小时用量上限）。
 - 测试：tests/test_ai_status.py 新增 GrokDeliveries 5 项（含要点 / web 类型 / 服务器置顶）；tests/ai_status.test.mjs 新增 8 项（Grok 节点文案、交付列表、伙伴标签与只播一次、抽屉恰好四个区块且无交易 / 盈亏内容、空状态、置顶增删排序、表情只来自 Grok、app.mjs 不再向机器人传交易 / 盈亏）。pytest 673 通过，npm test 167 通过；headless Chrome 渲染抽屉（4 个卡片、标题“MODI 团队伙伴 · Grok”）。浏览器测试 tests/*_browser.* 里旧的机器人标签页断言未更新（本机无 Playwright）。
 
+### 实盘跟单每 15 分钟扫描；AI 开仓审批按小时计数、同一信号不重复询问 / Live scan every 15 min, hourly AI gate limits（2026-12-15）
+
+- 做了什么：① `deploy/live/okx-live.timer` 由每小时 :50 改为 :11 / :26 / :41 / :56（UTC，`AccuracySec=1s`），H:01:30 信号跑完的 OnSuccess / OnFailure 触发不变；时间避开信号脚本整个时间窗（到 H:09:30 看门狗）、新闻 :20、AI 节点状态 :55，与 AI 监督员 :x3 错开。② `tools/ai_supervisor.py` `EntryGate`（15-MINUTE SCANS）：“每轮最多批准 `max_new` 单”和模型 `order_count` 改为按 UTC 整小时跨轮合计；新增每小时模型调用上限 16（= 以前两轮 × 8）与同一信号每小时 ≤ 2 次；每个信号（`币种|开仓时间`）本小时内的决定记在 `okx_live/ai_supervisor/gate_hourly.json`（dry-run 用 `gate_hourly.dry.json`）：拒绝仍是最终；批准但没开的不再问模型（`reason=ai_cached`），除非价格移动 ≥ 0.5 × 止损距离、止损移动 ≥ 0.1 × 止损距离、异动级别变化或该币有新新闻（`gate_material_change`）；缓存的决定从不自己开仓。批准在下单前就写入文件。提示词里的 `order_count` / `round` 改为“本小时合计”。`okx_demo_trader` 只改为 `EntryGate.from_env(..., dry=dry)`。③ 文档：`deploy/live/README.md` 新增“每 15 分钟扫描”（安装 / 观察 / 回退），AGENTS.md、shadow-run-plan 时间更新。
+- 为什么：用户要求每 15 分钟扫描。原来的限制是“每轮”，扫描变成每小时 5 次后，同一信号会被反复送去问模型（例如 INJ、H 在 01:01 / 01:50 / 02:01 被重复询问），每小时可批准的单数也会变成原来的约 2.5 倍。按小时计数后每小时开仓不多于以前一轮（比以前 :02 + :50 两轮更严），模型调用不多于以前。
+- 不变：总开关、paused / halted、单笔风险上限 / 杠杆 / 最多 6 仓 / 同向 4 仓 / 每小时 3 单的数值、25% 日亏硬停、人工仓位、移动止损（仍按已收盘 1H K 线，一小时内不会重复改单）；跟单从不 push GitHub。
+- 测试：新增 `tests/test_gate_hourly.py` 11 项（假时钟 :06 / :21 / :36 / :51 + 下一小时：延后的候选本 K 线内不再问、下一小时只问一次；max_new 按整小时；每小时开仓 ≤ 3；dry-run 拒绝缓存且不碰实盘文件；实盘拒绝最终；价格变动 0.3R 不问 / 0.6R 再问 / 每小时 ≤ 2 次；新闻 / 异动变化判定；每小时调用上限与过期文件；定时器时间）；关掉小时记录时其中 6 项失败（确认测试有效）。`test_ai_supervisor` 一项改用两个不同信号，`test_signal_watch` 的 `from_env` 替身接受 `dry`，`test_signals_hourly.test_timers` 改为新时间。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |

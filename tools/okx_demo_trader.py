@@ -1517,7 +1517,7 @@ class Mirror:
 
     def settle(self):
         """load() ran before this run's orders: read the account again so the summary already lists new / closed positions
-        (otherwise they only appear after the next scheduled run, 40–60 minutes later)."""
+        (otherwise they only appear after the next scheduled run, up to 15 minutes later)."""
         if not self.dry and any(a['action'] in ('open', 'close', 'amend_stop', 'restore_target', 'amend_target', 'flatten', 'daily_halt') for a in self.actions):
             self.load()
 
@@ -1656,7 +1656,9 @@ def _main(args):
     gate_enabled = master_status.get('master') == 'on' if switch_configured else os.environ.get('OKX_AI_GATE', '').strip() == '1'
     if gate_enabled:
         from ai_supervisor import EntryGate        # AI ENTRY GATE: every new entry needs DeepSeek's approval
-        mirror.ai_gate = EntryGate.from_env(out / 'ai_supervisor')
+        # 15-MINUTE SCANS: approvals / order_count / model calls / per-signal decisions are counted per UTC hour across runs
+        # (ai_supervisor/gate_hourly.json; a dry run keeps its own file so a preview never uses the live budget)
+        mirror.ai_gate = EntryGate.from_env(out / 'ai_supervisor', dry=dry)
         print(mirror.ai_gate.describe())
     if applied.get('mode') == 'evolved' and not live:
         mirror.live = real_price      # live trades the real market already: nothing to compare against
