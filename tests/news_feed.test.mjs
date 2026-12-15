@@ -45,3 +45,31 @@ test('relative time', () => {
   assert.equal(relTime(new Date(NOW - 5 * 60000).toISOString(), NOW), '5 分钟前');
   assert.equal(relTime(new Date(NOW - 3 * 3600000).toISOString(), NOW), '3 小时前');
 });
+
+// UG-116 — TEST DATA fixture: fake shock headline "AI breaks Bitcoin's cryptography, BTC and ETH crash 20%"
+test('UG-116: 重大冲击 first and highlighted, stats + probabilities, shock item not repeated in the list', () => {
+  const shockItems = [{ ...items[0], id: 'shock001', title: "AI breaks Bitcoin's cryptography, BTC and ETH crash 20%", title_zh: 'AI 破解比特币加密算法，BTC 和 ETH 暴跌 20%', sentiment: 'bearish' }, ...items.slice(1)];
+  const f = { ...feed, items: shockItems, summary: '整体偏空，安全事件主导。', shocks_checked: true,
+    shocks: [{ id: 'shock001', event: 'AI 破解比特币加密算法，BTC 与 ETH 暴跌', coins: ['BTC', 'ETH'], direction: 'down', est_move_pct: 20, actual_24h: { BTC: -3.1 } }] };
+  const news = grokDrawerMarkup(grokMascot(snap(f), NOW), [], NOW).split('data-section="news"')[1].split('</section>')[0];
+  assert.match(news, /class="news-shock"/);
+  assert.ok(news.indexOf('重大冲击') < news.indexOf('news-stats'));
+  assert.ok(news.indexOf('news-stats') < news.indexOf('整体偏空，安全事件主导。'));
+  assert.match(news, /AI 预估 -20%/);
+  assert.match(news, /BTC -3\.1%、ETH 暂无/);
+  assert.equal((news.match(/AI 破解比特币加密算法/g) || []).length, 1);
+  const bear = shockItems.filter(i => i.sentiment === 'bearish').length, bull = shockItems.filter(i => i.sentiment === 'bullish').length;
+  assert.ok(news.includes(`利空 <b class="down">${bear}</b>`));
+  assert.match(news, /市场情绪偏空的概率/);
+  assert.match(news, /做多的概率/);
+  assert.match(news, /做空的概率/);
+  assert.ok(news.includes(`利空:利多 <b>${bear}:${bull}</b>`));
+});
+
+test('UG-116: checked with no shocks shows the quiet line; both-zero probabilities show 暂无', () => {
+  const none = grokDrawerMarkup(grokMascot(snap({ ...feed, shocks_checked: true, shocks: [] }), NOW), [], NOW);
+  assert.match(none, /今日无重大冲击/);
+  const neutral = grokDrawerMarkup(grokMascot(snap({ ...feed, items: items.map(i => ({ ...i, sentiment: 'neutral' })) }), NOW), [], NOW);
+  assert.match(neutral, /做空的概率 <b class="down">暂无<\/b>/);
+  assert.doesNotMatch(neutral, /重大冲击/);
+});

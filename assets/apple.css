@@ -537,3 +537,18 @@ html,body{font-variant-numeric:tabular-nums}
 .news-more>summary{cursor:pointer;font-size:12px;padding:6px 4px;color:var(--accent,#3b6cf6)}
 .news-more[open]>summary{margin-bottom:6px}
 .news-foot{margin:8px 0 0;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+
+/* UG-116: 今日新闻摘要 — 重大冲击 highlight + 条数统计 */
+.news-shock{border:1.5px solid #e5484d;border-radius:10px;background:#e5484d1a;padding:8px 10px;margin-bottom:8px}
+.news-shock-head{margin:0 0 4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.news-shock-head b{color:#e5484d;font-size:14px}
+.news-shock-head span{font-size:11px;opacity:.75}
+.news-shock-item{padding:4px 0;border-top:.5px solid #e5484d55}
+.news-shock-event{margin:0;font-weight:600;font-size:13px}
+.news-shock-meta{margin:2px 0 0;font-size:12px}
+.news-shock-item[data-direction="up"] .news-shock-event{color:#1a9f5c}
+.news-shock-none{margin:0 0 6px;font-size:12px}
+.news-stats{padding:6px 10px;border-radius:10px;background:#8881;margin-bottom:8px;font-size:12px}
+.news-stats p{margin:2px 0}
+.news-stats .down,.news-probs .down{color:#e5484d}.news-stats .up,.news-probs .up{color:#1a9f5c}
+.news-method{font-size:10px}

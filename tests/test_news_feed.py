@@ -213,3 +213,65 @@ class GateNewsTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Ug116SummaryTests(unittest.TestCase):
+    """UG-116 今日新闻摘要: counts/probabilities, headline-recap dedupe, 重大冲击. The shock headline is TEST DATA."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data = Path(self.tmp.name)
+        (self.data / 'okx_live').mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_stats_from_sentiment_counts(self):
+        items = [dict(title='a', sentiment='bearish')] * 9 + [dict(title='b', sentiment='bullish')] * 3 + [dict(title='c', sentiment='neutral')] * 2
+        s = nf.news_stats(items)
+        self.assertEqual((s['total'], s['bearish'], s['bullish'], s['neutral']), (14, 9, 3, 2))
+        self.assertEqual((s['short_pct'], s['long_pct'], s['bearish_mood_pct'], s['ratio']), (75, 25, 75, '9:3'))
+        z = nf.news_stats([dict(title='c', sentiment='neutral')])
+        self.assertIsNone(z['short_pct'])
+        self.assertIsNone(z['ratio'])
+
+    def test_summary_drops_leading_top_headline_recap(self):
+        items = [dict(title='Cyprus Operation Breaks Up $52M Crypto Investment Scam', title_zh='塞浦路斯捣毁5200万美元加密投资骗局，受害者2600人')]
+        out = nf.judgment_summary('塞浦路斯破获5200万美元加密骗局，欧盟警示避开无牌机构，整体偏空。', items)
+        self.assertEqual(out, '欧盟警示避开无牌机构，整体偏空。')
+        self.assertEqual(nf.judgment_summary('整体偏空，监管压力主导。', items), '整体偏空，监管压力主导。')
+
+    def test_shock_fixture_detected_and_checked_against_okx(self):
+        # TEST DATA: fake shock headline, not real news
+        shock_title = "AI breaks Bitcoin's cryptography, BTC and ETH crash 20%"
+        feed = rss([(shock_title, 'https://t.example/shock', 'Tue, 15 Dec 2026 00:50:00 +0000', ''),
+                    ('Solana ETF sees outflows', 'https://t.example/2', 'Tue, 15 Dec 2026 00:10:00 +0000', ''),
+                    ('Exchange launches new staking product', 'https://t.example/3', 'Tue, 15 Dec 2026 00:05:00 +0000', '')]).decode()
+        fetch = lambda url, *a, **k: feed.encode()
+        tick = lambda url, *a, **k: json.dumps({'data': [
+            {'instId': 'BTC-USDT-SWAP', 'last': '80', 'open24h': '100'},
+            {'instId': 'ETH-USDT-SWAP', 'last': '81', 'open24h': '100'}]}).encode()
+
+        def caller(messages, key, model, base):
+            payload = json.loads(messages[1]['content'].split('<headlines>')[1].split('</headlines>')[0])
+            i = next(p['i'] for p in payload if 'cryptography' in p['title'])
+            sent = {'bearish' if 'crash' in p['title'] or 'outflows' in p['title'] else 'neutral' for p in payload}
+            return json.dumps({'summary': '整体偏空，安全事件主导。', 'mood': 'bearish',
+                               'items': [{'i': p['i'], 'zh': '测试标题' + str(p['i']), 's': 'bearish' if ('crash' in p['title'] or 'outflows' in p['title']) else 'neutral'} for p in payload],
+                               'shocks': [{'i': i, 'event': 'AI 破解比特币加密算法，BTC 与 ETH 暴跌', 'coins': ['BTC', 'ETH'], 'direction': 'down', 'est_move_pct': 20}]}), {}, model
+        doc = nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k'}, now=NOW, fetch=fetch, caller=caller,
+                     feeds=(('T', 'https://t.example/rss'),), ticker_fetch=tick)
+        self.assertEqual(len(doc['shocks']), 1)
+        sh = doc['shocks'][0]
+        self.assertEqual((sh['coins'], sh['direction'], sh['est_move_pct']), (['BTC', 'ETH'], 'down', 20.0))
+        self.assertEqual(sh['actual_24h'], {'BTC': -20.0, 'ETH': -19.0})
+        self.assertEqual(sh['id'], doc['items'][0]['id'])
+        view = nf.public_view(doc)
+        self.assertTrue(view['shocks_checked'])
+        self.assertEqual(view['shocks'][0]['event'], 'AI 破解比特币加密算法，BTC 与 ETH 暴跌')
+        self.assertEqual(view['stats']['ratio'], '2:0')
+
+    def test_invalid_shocks_dropped(self):
+        batch = [dict(id='abc123', title='x')]
+        self.assertEqual(nf.parse_shocks([{'i': 5, 'event': 'e', 'direction': 'down', 'est_move_pct': 20},
+                                          {'i': 0, 'event': '', 'direction': 'down', 'est_move_pct': 20},
+                                          {'i': 0, 'event': 'e', 'direction': 'sideways', 'est_move_pct': 20}], batch), [])
