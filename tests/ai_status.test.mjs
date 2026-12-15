@@ -226,3 +226,26 @@ test('Grok drawer: AI node row (Grok + DeepSeek chips) sits above the four cards
   assert.match(grokDrawerMarkup(null, [], NOW), /AI 节点状态：等待数据/);
   assert.match(aiNodeRowMarkup([], []), /等待数据/);
 });
+
+test('实时盯盘 node from /rt.json (snapshot.rt_watch): shadow count, last event, stale and missing are harmless', () => {
+  const rt = { updated_at: '2026-12-14T09:59:30Z', mode: 'shadow', count_day: 'utc', day: '2026-12-14', would_trigger_today: 3,
+    suppressed_today: 2, prices_ok: true, summary_ok: true, stale: null, program_positions: 2,
+    last_event: { ts: '2026-12-14T09:40:00Z', type: 'near_stop', inst: 'SUI-USDT-SWAP', target: 'trader', would_trigger: true, suppressed: null } };
+  const nodes = aiNodes({ ...snap(good()), rt_watch: rt }, NOW);
+  assert.deepEqual(nodes.map(n => n.id), ['deepseek', 'grok', 'rt']);
+  const n = nodes[2];
+  assert.equal(n.ok, true); assert.match(n.name, /影子模式/);
+  assert.match(n.line, /今日（UTC）本应触发 3 次 · 受限 2 次/);
+  assert.match(n.meta[0], /接近止损 SUI .*本应触发/);
+  // only the watcher, no AI status yet
+  assert.deepEqual(aiNodes({ ...snap(undefined), rt_watch: rt }, NOW).map(n => n.id), ['rt']);
+  // suppressed last event, stale heartbeat, bad prices
+  const sup = rtNodeOf({ ...rt, last_event: { ...rt.last_event, would_trigger: false, suppressed: 'signal_window' } });
+  assert.match(sup.meta[0], /未触发：信号窗口内/);
+  assert.match(rtNodeOf({ ...rt, updated_at: '2026-12-14T09:50:00Z' }).reason, /没有心跳/);
+  assert.match(rtNodeOf({ ...rt, prices_ok: false }).reason, /行情/);
+  for (const bad of [null, 'x', {}, { ...rt, mode: 'evil' }, { error: 'no rt' }]) assert.deepEqual(aiNodes({ ...snap(undefined), rt_watch: bad }, NOW), []);
+  const row = aiNodeRowMarkup(nodes, []);
+  assert.match(row, /data-node="rt" data-state="ok"/); assert.match(row, /<b>盯盘<\/b>/);
+  function rtNodeOf(r) { return aiNodes({ ...snap(undefined), rt_watch: r }, NOW)[0]; }
+});

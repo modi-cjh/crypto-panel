@@ -61,6 +61,7 @@ tools/ai_status.py         实盘服务器：AI 节点状态（DeepSeek 经 Open
 tools/news_feed.py         实盘服务器：每小时 :20 加密新闻（RSS → 去重 / 币种 → OpenRouter 中文摘要）→ okx_live/news.json；readapi 放进 live.json 的 snapshot.news_feed；AI 开仓审批新闻维度优先读它（≤ 2 h）
 tools/grok_status.py       Grok 智能体心跳：`set --summary ... --web-ok 1` / `show` → okx_live/grok_status.json（0600，root 运行时 chown 给 modi-live）；24 小时内交付且 web_ok = 绿
 tools/live_alert.py        本地机器：live_sync 之后只读检查实盘异常（停跑 / 熔断 / 暂停 / 日亏 >10% / 连续 3 止损 / 报错）→ stdout JSON + 退出码（0 正常 / 1 需通知 / 2 已报过），不发消息
+tools/rt_watch.py          实盘服务器：实时盯盘（`okx-rt-watch.service`，无密钥，每 3 秒 OKX 公共 tickers + 只读 summary.json）：日亏 22% / 距止损 0.2R / 5 分钟逆向 0.5R / 急动 / 缺止损 → 跟单，BTC 异动 → AI 监督员；限额 5 分钟间隔、每小时 4、每 UTC 日 30、同键冷却 30 分钟、H:01:30–H:10 只算日亏；**默认影子模式**（`OKX_RT_MODE` 不是 `trigger` 就只写 /var/lib/modi-okx-rt/events.jsonl + status.json，从不写触发文件）；触发模式 + `okx-rt-watch.path` 才启动 okx-live@run；readapi `/rt.json` → 抽屉“盯盘”节点
 assets/live.mjs            实盘看板纯逻辑：校验、实时浮盈、新鲜度 / 状态、持仓 / 成交渲染、机器人状态、AI 节点状态面板（`aiNodes` / `aiStatusMarkup`，读 snapshot.ai_status）
 ```
 

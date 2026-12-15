@@ -124,7 +124,7 @@ export function aiNodeRowMarkup(nodes=[],open=[]){
   const order={grok:0,deepseek:1};
   const list=[...nodes].sort((a,b)=>(order[a.id]??9)-(order[b.id]??9));
   return '<div class="grok-nodes" aria-label="AI 节点状态">'+list.map(n=>{
-    const short=n.id==='grok'?'Grok':n.id==='deepseek'?'DeepSeek':n.name, isOpen=open.includes(n.id);
+    const short=n.id==='grok'?'Grok':n.id==='deepseek'?'DeepSeek':n.id==='rt'?'盯盘':n.name, isOpen=open.includes(n.id);
     const meta=Array.isArray(n.meta)?n.meta:[];
     return `<details class="grok-node" data-node="${esc(n.id)}" data-state="${n.ok?'ok':'bad'}"${isOpen?' open':''}>
       <summary aria-label="${esc(n.name)}：${n.ok?'正常':'异常'}，点按展开详情"><i class="ai-dot" aria-hidden="true"></i><b>${esc(short)}</b><span class="grok-node-state">${n.ok?'正常':'异常'}</span></summary>

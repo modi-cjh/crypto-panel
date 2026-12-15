@@ -376,9 +376,33 @@ const secs = v => finite(num(v)) ? `${fmt(num(v), num(v) < 10 ? 2 : 1)} 秒` : n
 const usd = v => finite(num(v)) ? `$${fmt(num(v), 2)}` : null;
 const ago = (t, now) => { const ms = now - Date.parse(t); return finite(ms) ? ms : Infinity; };
 
+// 实时盯盘 (tools/rt_watch.py via the read API's /rt.json, merged in as snapshot.rt_watch): would-trigger count per UTC day.
+const RT_TYPES = { day_loss: '日亏预警', near_stop: '接近止损', adverse_r: '5 分钟逆向 0.5R', sharp_move: '急速逆向', stop_missing: '缺止损',
+  btc_shock: 'BTC 异动' };
+const RT_SUPPRESSED = { cooldown: '冷却中', signal_window: '信号窗口内', min_gap: '间隔不足 5 分钟', hourly_cap: '每小时上限', daily_cap: '每日上限' };
+const RT_STALE = 3 * 60000;
+export function rtNode(rt, now = Date.now()) {
+  if (!rt || typeof rt !== 'object' || !stamp(rt.updated_at) || !['shadow', 'trigger'].includes(rt.mode)) return null;
+  const old = ago(rt.updated_at, now) > RT_STALE;
+  const ok = !old && rt.prices_ok === true && rt.summary_ok === true;
+  const n = v => finite(num(v)) ? num(v) : 0;
+  const ev = rt.last_event && typeof rt.last_event === 'object' && stamp(rt.last_event.ts) ? rt.last_event : null;
+  const evText = ev ? `最近：${RT_TYPES[ev.type] || '事件'}${typeof ev.inst === 'string' && ev.inst !== '-' ? ' ' + ev.inst.replace('-USDT-SWAP', '') : ''} ${time(ev.ts)}` +
+    (ev.would_trigger === true ? (rt.mode === 'shadow' ? '（影子：本应触发）' : '（已触发）') : `（未触发：${RT_SUPPRESSED[ev.suppressed] || '受限'}）`) : '今日暂无事件';
+  return {
+    id: 'rt', name: `实时盯盘 · ${rt.mode === 'shadow' ? '影子模式' : '触发模式'}`,
+    role: rt.mode === 'shadow' ? '每 3 秒看 OKX 公共行情 · 只记录，不启动跟单' : '每 3 秒看 OKX 公共行情 · 必要时提前启动跟单',
+    ok, checked: rt.updated_at,
+    line: `今日（UTC）${rt.mode === 'shadow' ? '本应触发' : '触发'} ${n(rt.would_trigger_today)} 次 · 受限 ${n(rt.suppressed_today)} 次`,
+    reason: ok ? null : old ? '超过 3 分钟没有心跳（盯盘服务可能停了）' : rt.prices_ok !== true ? '行情读取中断' : '实盘摘要过旧，暂停判断',
+    meta: [evText].filter(Boolean),
+  };
+}
+
 export function aiNodes(snapshot, now = Date.now()) {
   const ai = snapshot && typeof snapshot.ai_status === 'object' ? snapshot.ai_status : null;
-  if (!ai || (!ai.deepseek && !ai.grok)) return [];
+  const rt = rtNode(snapshot && snapshot.rt_watch, now);
+  if (!ai || (!ai.deepseek && !ai.grok)) return rt ? [rt] : [];
   const nodes = [];
   const d = ai.deepseek;
   if (d && typeof d === 'object') {
@@ -414,6 +438,7 @@ export function aiNodes(snapshot, now = Date.now()) {
         '心跳 = 实际分析交付'].filter(Boolean),
     });
   }
+  if (rt) nodes.push(rt);
   return nodes;
 }
 

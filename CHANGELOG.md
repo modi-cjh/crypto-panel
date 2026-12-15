@@ -861,6 +861,13 @@
 - 不变：所有配置值（风险 2%、最多 6 仓 / 同向 4 仓 / 每轮 3 单）、总开关、paused / halted、25% 硬停、人工仓位、定时器时间。
 - 测试：`tests/test_gate_hourly.py` 重写为 16 项（扫描 H:02 / :11 / :26 / :41 / :56）：ACT 01:01 / MAGIC 模式（没问过的候选在同一小时后续扫描各问一次并开仓，不重复问、不重复下单）；批准延后的候选下一次扫描用缓存开仓、不调用模型、只下一单；缓存批准开前重查 max_open 与日亏硬停；与旧节奏（:02 + :50）对比 4 小时：每轮 ≤ 3、任意 60 分钟 ≤ 6、总数不多于旧节奏；60 分钟上限在问模型前跳过；拒绝缓存（dry-run，价格大变也不开）与实盘拒绝最终；价格 0.3R 沿用 / 0.6R 重问 / 60 分钟内 ≤ 2 次；延后批准遇价格变化重问且拒绝生效、遇新新闻重问；滚动调用上限与过期条目；旧格式文件。用上一提交的 ai_supervisor.py 跑新测试 9 项失败，去掉 60 分钟上限 2 项失败。
 
+### 实时盯盘（影子模式）/ Real-time watcher, shadow mode（2026-12-15）
+
+- 做了什么：① 新增 `tools/rt_watch.py`（只用标准库、常驻）：每 3 秒一次 OKX 公共行情 `GET /api/v5/market/tickers?instType=SWAP`（无密钥、无签名、不调私有接口），只读 `okx_live/summary.json`；触发判断：估算日亏 ≥ 22%、程序仓位距止损 ≤ 0.2R（R = `live_dist`）、5 分钟逆向 ≥ 0.5R、逆向 1 分钟 ≥ 1.5% / 5 分钟 ≥ 3%（主流币 0.8% / 1.5%）、程序仓位缺止损（目标跟单）；BTC 5 分钟 ≥ 1.5% / 15 分钟 ≥ 3%（目标 AI 监督员，单独计数）。限额：间隔 ≥ 5 分钟、滚动 1 小时 ≤ 4 次、每 UTC 日 ≤ 30 次、同一仓位同一触发冷却 30 分钟、H:01:30–H:10 只算日亏、summary 超过 20 分钟或 30 秒无行情不判断；被挡的事件同样记录（`suppressed` 原因）。人工仓位（`ours=false`，ETH）只计入权益估算，从不参与止损 / 急动判断。② 影子模式为默认（`OKX_RT_MODE` 不设或不是 `trigger`）：只写 `/var/lib/modi-okx-rt/events.jsonl`（2 MB 轮转，留一份旧文件）与 `status.json`（30 秒心跳，今日计数按 UTC 日），从不写触发文件。③ `deploy/live/okx-rt-watch.service`（modi-live、无 EnvironmentFile、`InaccessiblePaths=-/etc/modi-okx-live`、只读 `/var/lib/modi-okx-live`、`MemoryMax=60M`、`CPUWeight=20`、`Nice=10`）；以后切触发模式用的 `okx-rt-watch.path`（→ `okx-live@run`）、`okx-rt-supervisor.path`（→ `okx-ai-supervisor@check`）和 drop-in `okx-rt-trigger.conf`，影子安装不启用。④ 只读接口新增 `GET /rt.json`（`rt_watch.public_view` 白名单 + 密钥检查，不含权益；文件缺失 = `{"error":"no rt"}`），Caddy 放行；readapi 单元加 `ReadOnlyPaths=-/var/lib/modi-okx-rt`。看板每分钟读一次，MODI 抽屉节点行新增“盯盘”（影子模式 / 今日本应触发次数 / 最近事件）。⑤ `deploy/live/README.md` 新增“实时盯盘”一节：安装、监控、切换触发模式、回退。
+- 为什么：用户批准按 realtime 评估先做影子版本：跟单每 15 分钟才检查一次日亏硬停 / 缺止损，盯盘可以在几秒内发现；先只记录 3–7 天，看本应触发的频率与内容，再决定是否让它真的提前启动跟单。盯盘本身不持有密钥、不下单、不改止损，触发模式也只是启动同一个 `okx-live@run`（总开关、AI 审批、25% 硬停、交易锁照旧）。
+- 不变：跟单 / AI 审批 / 监督员代码与所有阈值；`okx_live` 目录里不新增文件；不改数据契约。
+- 测试：新增 `tests/test_rt_watch.py` 31 项（假时钟 + 假行情：每种触发、人工仓位不参与、急动只算逆向、窗口外不计、冷却与重复记录、间隔 / 每小时 / 每日上限、同轮合并、重启后限额保留、信号窗口只算日亏、summary 过旧 / 缺失与行情中断、影子模式和无效模式从不写触发文件、触发模式写文件、日志通过 live_sync 密钥检查、日志轮转、源码不含私有接口 / 密钥变量）；`tests/test_live_readapi.py` 新增 `/rt.json`（缺失 / 损坏 / 白名单 / 密钥形态拒绝）；`tests/ai_status.test.mjs` 新增“盯盘”节点 1 项。Python 778 项、JS 176 项全部通过。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |

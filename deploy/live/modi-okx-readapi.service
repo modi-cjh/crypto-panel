@@ -29,6 +29,8 @@ PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
 ReadOnlyPaths=/var/lib/modi-okx-live
+# 实时盯盘状态（/rt.json，只读；目录不存在也没关系）
+ReadOnlyPaths=-/var/lib/modi-okx-rt
 ReadWritePaths=/var/lib/modi-okx-control
 ProtectKernelTunables=true
 ProtectKernelModules=true

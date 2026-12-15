@@ -237,6 +237,26 @@ class Http(Base):
         self.assertEqual(self.call('/tickers.json')[0], 200)
         self.assertTrue(json.loads(self.call('/healthz')[2])['ok'])
 
+    def test_rt_json(self):
+        """Real-time watcher status: whitelisted view; a missing or bad file is harmless."""
+        rt_dir = self.dir / 'rt'
+        self.f.rt_dir = rt_dir
+        code, _, body = self.call('/rt.json')
+        self.assertEqual((code, json.loads(body)), (200, {'error': 'no rt'}))
+        rt_dir.mkdir()
+        (rt_dir / 'status.json').write_text('{bad')
+        self.assertEqual(json.loads(self.call('/rt.json', ip='203.0.113.250')[2]), {'error': 'no rt'})
+        (rt_dir / 'status.json').write_text(json.dumps(dict(
+            updated_at='2026-12-15T03:20:00Z', mode='shadow', count_day='utc', day='2026-12-15', would_trigger_today=2,
+            suppressed_today=1, prices_ok=True, summary_ok=True, stale=None, program_positions=1, est_equity=1234.5,
+            last_event=dict(ts='2026-12-15T03:19:00Z', type='near_stop', inst='SUI-USDT-SWAP', target='trader',
+                            would_trigger=True, suppressed=None, price=3.6))))
+        v = json.loads(self.call('/rt.json', ip='203.0.113.251')[2])
+        self.assertEqual((v['mode'], v['would_trigger_today'], v['last_event']['type']), ('shadow', 2, 'near_stop'))
+        self.assertNotIn('est_equity', v); self.assertNotIn('price', v['last_event'])
+        (rt_dir / 'status.json').write_text(json.dumps(dict(updated_at='x', mode='shadow', day=FAKE_KEY)))
+        self.assertEqual(json.loads(self.call('/rt.json', ip='203.0.113.252')[2]), {'error': 'rt not published'})
+
     def test_only_get(self):
         for method in ('POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'):
             code, headers, _ = self.call('/live.json', method, body=b'{}' if method in ('POST', 'PUT', 'PATCH') else None)
