@@ -249,7 +249,7 @@ class ModelError(Exception):
 def call_model(messages, key, model, base, timeout=CALL_TIMEOUT):
     payload = dict(model=model, messages=messages, response_format={'type': 'json_object'}, temperature=0.2,
                    max_tokens=MAX_TOKENS, stream=False, usage={'include': True},
-                   reasoning={'enabled': False})       # no reasoning tokens: keeps the hourly call cheap
+                   reasoning={'effort': 'low'})         # grok-4.7 requires reasoning; low effort keeps the hourly call cheap
     req = urllib.request.Request(base.rstrip('/') + '/chat/completions', data=json.dumps(payload).encode(), method='POST',
                                  headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key,
                                           'X-Title': 'MODI news feed'})
