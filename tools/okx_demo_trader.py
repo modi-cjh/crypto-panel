@@ -1846,7 +1846,7 @@ def _main(args):
         if live:                                   # PRICE_OFF LIVE: the live follower only; demo never reads it
             paper.update(price_off_live_fields(sig))
         applied = configure_evolved(sig.get('instruments'))
-        print(f"跟随进化冠军 · 每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%} · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 硬停（停开新仓、平程序仓）· {len(INSTRUMENTS)} 币 · " + (f"单笔止损亏损 ≤ 权益 {TRADER_MAX_LOSS_FRAC:.0%}（交易程序硬上限）" if TRADER_MAX_LOSS_FRAC is not None else "交易程序亏损上限关闭") + " · " + ((f"只顺 BTC {BTC_TREND_BARS}h 均线方向开新仓" if BTC_TREND_MODE == 'block' else f"逆 BTC {BTC_TREND_BARS}h 趋势单笔风险减半（不拦截）") if BTC_TREND_FILTER else "BTC 趋势过滤关闭"))
+        print(f"跟随进化冠军 · " + (f"每笔目标风险 {TARGET_RISK_FRAC:.0%}（UG-115，按止损距离）" if UG115_RULES else f"每笔风险按策略 {RISK_RANGE[0]:.0%}–{RISK_RANGE[1]:.0%}") + f" · 杠杆 1–{EVOLVED_MAX_LEVERAGE}×（按币种 OKX 上限，规格缺失则不开新仓）· 全仓 · 同向风险不设上限、≤ {MAX_SAME_SIDE} 仓 · 日亏 {DAILY_HALT:.0%} 硬停（停开新仓、平程序仓）· {len(INSTRUMENTS)} 币 · " + (f"单笔止损亏损 ≤ 权益 {TRADER_MAX_LOSS_FRAC:.0%}（交易程序硬上限）" if TRADER_MAX_LOSS_FRAC is not None else "交易程序亏损上限关闭") + " · " + ((f"只顺 BTC {BTC_TREND_BARS}h 均线方向开新仓" if BTC_TREND_MODE == 'block' else f"逆 BTC {BTC_TREND_BARS}h 趋势单笔风险减半（不拦截）") if BTC_TREND_FILTER else "BTC 趋势过滤关闭"))
         if UG115_RULES:
             print(f"UG-115 高收益规则：单笔目标风险 {TARGET_RISK_FRAC:.0%}（逆势 {TARGET_RISK_FRAC * COUNTER_TREND_RISK_FACTOR:.0%}）· 交易程序上限 {TRADER_MAX_LOSS_FRAC:.0%} · "
                   f"入场 {ENTRY_BAR} RSI({RSI_PERIOD}) 多 < {RSI_LONG_MAX} / 空 > {RSI_SHORT_MIN} 且收盘突破前 {RESIST_LOOKBACK} 根高/低点 · "
