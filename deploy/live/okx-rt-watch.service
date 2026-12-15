@@ -1,0 +1,50 @@
+# /etc/systemd/system/okx-rt-watch.service
+# 实时盯盘（tools/rt_watch.py）：每 3 秒一次 OKX 公共行情（GET /api/v5/market/tickers，无密钥、无签名），只读
+# /var/lib/modi-okx-live/okx_live/summary.json，判断是否“应该”提前启动跟单 / AI 监督员（日亏 22%、接近止损 0.2R、
+# 5 分钟逆向 0.5R、急速逆向、缺止损、BTC 异动），并按限额（间隔 5 分钟、每小时 4 次、每 UTC 天 30 次、同一仓位同一触发
+# 冷却 30 分钟、H:01:30–H:10 只算日亏、输入过旧不判断）记录到 /var/lib/modi-okx-rt/events.jsonl。
+# 默认影子模式（OKX_RT_MODE 未设 / 不是 trigger）：只记录，绝不写触发文件、不启动任何单元、不改止损、不下单。
+# 不读 okx-live.env / ai-supervisor.env：OKX 与 DeepSeek 密钥对它不可见（InaccessiblePaths）。
+# 切到触发模式：见 deploy/live/README.md「实时盯盘」（drop-in okx-rt-trigger.conf + 启用 okx-rt-watch.path）。
+# 停用：sudo systemctl disable --now okx-rt-watch.service
+[Unit]
+Description=MODI OKX live: real-time public price watcher (shadow by default, keyless, read-only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=modi-live
+Group=modi-live
+WorkingDirectory=/opt/modi-okx-live
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Environment=OKX_RT_MODE=shadow
+Environment=OKX_RT_INTERVAL_S=3
+StateDirectory=modi-okx-rt
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 tools/rt_watch.py --data /var/lib/modi-okx-live --state /var/lib/modi-okx-rt
+Restart=on-failure
+RestartSec=30
+MemoryMax=60M
+CPUWeight=20
+Nice=10
+OOMScoreAdjust=300
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+# 只读跟单的 summary.json；写只在自己的状态目录（StateDirectory），okx_live 里不新增任何文件
+ReadOnlyPaths=/var/lib/modi-okx-live
+InaccessiblePaths=-/etc/modi-okx-live
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

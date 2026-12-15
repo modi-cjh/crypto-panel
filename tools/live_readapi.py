@@ -65,7 +65,8 @@ ALLOWED_ORIGIN = 'https://modi-cjh.github.io'
 RATE_PER_MIN, RATE_BURST = 30, 15   # per client IP (Caddy passes the client address in X-Forwarded-For)
 MAX_CLIENTS = 5000
 PUBLIC_BASE = 'https://www.okx.com'
-ROUTES = ('/live.json', '/tickers.json', '/healthz', '/news.json')
+ROUTES = ('/live.json', '/tickers.json', '/healthz', '/news.json', '/rt.json')
+RT_DIR = '/var/lib/modi-okx-rt'   # real-time watcher status (tools/rt_watch.py); missing = {"error":"no rt"}
 CANDLE_BARS = frozenset(('1m', '3m', '5m', '15m', '30m', '1H', '2H', '4H', '6H', '12H', '1D', '2D', '3D', '1W', '1M',
                          '6Hutc', '12Hutc', '1Dutc', '2Dutc', '3Dutc', '1Wutc', '1Mutc'))
 CANDLE_MAX, CANDLE_HISTORY_MAX, CANDLE_DEFAULT = 300, 100, 300
@@ -252,8 +253,9 @@ def build_marks(resp, insts):
 # ---- cache -----------------------------------------------------------------------------------------
 class Feed:
     """Builds and holds the served documents. `client` and `public` are injectable for tests."""
-    def __init__(self, data_dir, client, public=public_get, clock=time.time, control_file=None):
+    def __init__(self, data_dir, client, public=public_get, clock=time.time, control_file=None, rt_dir=None):
         self.data, self.client, self.public, self.clock = Path(data_dir), client, public, clock
+        self.rt_dir = Path(rt_dir or os.environ.get('OKX_RT_DIR') or RT_DIR)
         self.control_file = Path(control_file or os.environ.get('OKX_MASTER_SWITCH_FILE') or master_switch.DEFAULT_FILE)
         self.lock = threading.Lock()
         self.live = self.tickers = None             # rendered bytes
@@ -419,6 +421,21 @@ class Feed:
             return b'{"error":"news not published"}'
         return text.encode()
 
+    def rt_body(self):
+        """GET /rt.json: the real-time watcher's status (would-trigger count per UTC day, last event), whitelisted by
+        rt_watch.public_view and checked like /live.json. Missing / bad file or module → {"error":"no rt"}."""
+        try:
+            import rt_watch
+            view = rt_watch.public_view(json.loads((self.rt_dir / rt_watch.STATUS).read_text()))
+        except Exception:                      # noqa: BLE001
+            view = None
+        if not view:
+            return b'{"error":"no rt"}'
+        text = json.dumps(view, ensure_ascii=False, separators=(',', ':'))
+        if ls.secret_problems(text):
+            return b'{"error":"rt not published"}'
+        return text.encode()
+
     def get(self, path):
         with self.lock:
             if path == '/live.json':
@@ -429,6 +446,8 @@ class Feed:
                 return self.tickers
         if path == '/news.json':
             return self.news_body()
+        if path == '/rt.json':
+            return self.rt_body()
         if path == '/live.json':
             return self.fresh_master(live)
         age = None if not self.live_at else round(self.clock() - self.live_at)

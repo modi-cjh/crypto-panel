@@ -1,0 +1,13 @@
+# /etc/systemd/system/okx-rt-watch.path —— 只在“触发模式”启用；影子模式安装时不要启用（影子模式也从不写这个文件）。
+# okx-rt-watch.service（OKX_RT_MODE=trigger）写 /var/lib/modi-okx-rt/trigger（关闭写入时）→ 启动 okx-live@run.service：
+# 和 15 分钟定时器同一个单元（总开关、AI 审批、25% 日亏硬停、交易锁、dry-run 全部照旧）。systemd 不会让同一单元同时跑两次。
+# 停用：sudo systemctl disable --now okx-rt-watch.path
+[Unit]
+Description=MODI OKX live: run the mirror when the real-time watcher asks (trigger mode only)
+
+[Path]
+PathChanged=/var/lib/modi-okx-rt/trigger
+Unit=okx-live@run.service
+
+[Install]
+WantedBy=paths.target

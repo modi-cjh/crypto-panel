@@ -3,10 +3,10 @@
 // OKX public endpoints (www.okx.com, then aws.okx.com), with the server's cached tickers / candles as the last fallback. While the server's push
 // (/stream, SSE) is up, position marks arrive about once a second and PnL / equity tick live; when it drops, the 60-second polling carries on.
 import { coinIcon } from './coins.mjs';
-import { Mascot } from './mascot.mjs?v=20261215-news2';
+import { Mascot } from './mascot.mjs?v=20261215-rtwatch';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-news2';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-rtwatch';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
@@ -459,8 +459,21 @@ async function refreshNewsFeed() {
     if (f && Array.isArray(f.items)) { newsFeed = f; if (live) updateGrok(); }
   } catch { /* keep the last feed / the old card */ }
 }
+// 实时盯盘: the real-time watcher's small status from the read API's /rt.json (missing / error = no node), every minute.
+let rtWatch = null, rtWatchAt = 0;
+async function refreshRtWatch() {
+  if (Date.now() - rtWatchAt < 60000) return;
+  rtWatchAt = Date.now();
+  try {
+    const r = await fetch(LIVE_API_BASE + 'rt.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+    if (!r.ok) return;
+    const f = await r.json();
+    if (f && typeof f.updated_at === 'string') { rtWatch = f; if (live) updateGrok(); }
+  } catch { /* no watcher yet: no node */ }
+}
 function updateGrok() {
   if (live && newsFeed && live.news_feed !== newsFeed) live = { ...live, news_feed: newsFeed };
+  if (live && rtWatch && live.rt_watch !== rtWatch) live = { ...live, rt_watch: rtWatch };
   const info = grokMascot(live);
   // AI 节点状态 moved into the Grok drawer (top row); shown even when Grok itself has no data yet.
   mascot.setGrok(info ? { ...info, nodes: aiNodes(live) } : null, aiNodes(live));
@@ -712,9 +725,9 @@ document.addEventListener('visibilitychange', () => {
   btn.addEventListener('click', () => { const next = effective() === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); try { localStorage.setItem('modi-theme', next); } catch {} paint(); });
 })();
 navigate();
-refreshPrices(); refreshLive(); refreshNewsFeed();
+refreshPrices(); refreshLive(); refreshNewsFeed(); refreshRtWatch();
 setInterval(() => { if (!document.hidden) { refreshPrices(); renderLive(); updateStreamStatus(); } }, 8000);
-setInterval(() => { if (!document.hidden) { if (route === 'coin') refreshCandles(); refreshLive(); refreshNewsFeed(); refreshSlow(); refreshEvolve();
+setInterval(() => { if (!document.hidden) { if (route === 'coin') refreshCandles(); refreshLive(); refreshNewsFeed(); refreshRtWatch(); refreshSlow(); refreshEvolve();
   for (const stream of [quoteStream, candleStream]) if (stream?.state === '实时' && Date.now() - stream.lastData > 45000) stream.socket?.close(); } }, 60000);
 const updateClock = () => { $('utc-clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(Date.now()) + ' UTC+7'; $('day-number').textContent = 'DAY ' + dayNumber(config.startDate); };
 updateClock(); setInterval(updateClock, 1000);

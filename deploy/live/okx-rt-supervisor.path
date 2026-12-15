@@ -1,0 +1,13 @@
+# /etc/systemd/system/okx-rt-supervisor.path —— 可选，只在“触发模式”启用。
+# BTC 5 分钟 ≥ 1.5% / 15 分钟 ≥ 3% 时实时盯盘写 /var/lib/modi-okx-rt/trigger-supervisor → 提前跑一次 AI 监督员预筛
+# （okx-ai-supervisor@check：模型调用仍受它自己的每触发每小时 1 次、每天 80 次上限；只能暂停开仓 / 降风险）。
+# 停用：sudo systemctl disable --now okx-rt-supervisor.path
+[Unit]
+Description=MODI OKX live: early AI supervisor check on a BTC shock seen by the real-time watcher (trigger mode only)
+
+[Path]
+PathChanged=/var/lib/modi-okx-rt/trigger-supervisor
+Unit=okx-ai-supervisor@check.service
+
+[Install]
+WantedBy=paths.target

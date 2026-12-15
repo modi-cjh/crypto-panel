@@ -327,3 +327,90 @@ sudo ufw allow 443/tcp
 安装：`sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-master-apply.service /opt/modi-okx-live/deploy/live/okx-master-apply.path /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now okx-master-apply.path`。
 `master_switch.json` 变化后几秒内，`tools/master_apply.py apply` 拿跟单锁并把开关写进 `okx_live/state.json`（不交易、不连 OKX、不读密钥）。
 查看：`journalctl -u okx-master-apply.service -n 20 --no-pager`。回退：`sudo systemctl disable --now okx-master-apply.path`。
+
+## 实时盯盘（okx-rt-watch，影子模式，2026-12-15）
+
+`tools/rt_watch.py` 常驻（`okx-rt-watch.service`，`modi-live` 身份，无 EnvironmentFile → 看不到任何 OKX / DeepSeek 密钥，
+`InaccessiblePaths=-/etc/modi-okx-live`，`MemoryMax=60M`、`CPUWeight=20`、`Nice=10`）。每 3 秒一次 OKX **公共**行情
+`GET /api/v5/market/tickers?instType=SWAP`（www.okx.com，失败换 aws.okx.com；不签名、不调私有接口），只读
+`/var/lib/modi-okx-live/okx_live/summary.json`。程序仓位 = `open_mirrors` 里、在 `positions` 中有 `ours=true` 对应仓位的记录；
+人工仓位（例如 ETH，`ours=false`）从不参与止损 / 急动判断，只计入账户权益估算（交易所权益本来就含它）。
+
+| 触发 | 阈值 | 目标 |
+| --- | --- | --- |
+| `day_loss` | 估算权益（summary 权益 + 各仓 合约数 × 面值 × 价格变化）≤ 当日开盘 × 0.78（硬停 25% 前 3 个百分点）；summary 不是今天（UTC+7）或已 halted 时不算 | 跟单 |
+| `near_stop` | 程序仓位价格距止损 ≤ 0.2R（R = `live_dist`，缺失时用 \|entry − init_stop\|；越过止损也算） | 跟单 |
+| `adverse_r` | 5 分钟内逆向 ≥ 0.5R | 跟单 |
+| `sharp_move` | 逆向 1 分钟 ≥ 1.5% 或 5 分钟 ≥ 3%（BTC/ETH/SOL/BNB/XRP/DOGE：0.8% / 1.5%） | 跟单 |
+| `stop_missing` | 程序仓位在 summary 里没有止损 | 跟单 |
+| `btc_shock` | BTC 5 分钟 ≥ 1.5% 或 15 分钟 ≥ 3%（任一方向，市场级，单独计数） | AI 监督员 |
+
+限额（每个目标各自计算，代码写死）：两次启动间隔 ≥ 5 分钟、滚动 1 小时 ≤ 4 次、每个 UTC 日 ≤ 30 次；同一仓位同一触发冷却 30 分钟；
+H:01:30–H:10:00（UTC，每小时信号任务占内存）只有 `day_loss` 算数；summary 超过 20 分钟或 30 秒没读到行情 → 不判断、只记一条 `stale`。
+同一轮里同一目标的多个事件合并为一次启动。被限额挡住的事件也记录（`would_trigger: false`、`suppressed` = `cooldown` / `signal_window` /
+`min_gap` / `hourly_cap` / `daily_cap`），同一事件同一原因 5 分钟内只记一次。限额状态存在 `limits.json`，重启不清零。
+
+**影子模式（默认；`OKX_RT_MODE` 不设或不是 `trigger` 都是影子）**：只写日志，**从不**写触发文件、不启动任何单元、不改止损、不下单 / 撤单。
+文件都在 `/var/lib/modi-okx-rt/`（0700，`okx_live` 里不新增任何东西）：
+
+- `events.jsonl`：每个“本应触发”一行（`ts`、`mode`、`type`、`inst`、`target`、`would_trigger`、`suppressed`、`signal_window` 和判断用的数字）；
+  超过 2 MB 改名为 `events.jsonl.1`（只留一份旧文件，合计约 4 MB）。只有小写键、币种、数字和时间，不会触发 live.json 的密钥检查。
+- `status.json`：每 30 秒心跳（`count_day: "utc"`：今日计数按 **UTC** 日，与每日上限一致；`would_trigger_today`、`suppressed_today`、
+  `prices_ok`、`summary_ok`、`stale`、估算权益 / 日亏、`last_event`）。
+- 看板：读服务器 `/rt.json`（`live_readapi.py` 白名单：模式、今日次数、健康状态、最近事件，不含权益）→ MODI 抽屉顶部节点行“盯盘”。
+  文件不存在时 `/rt.json` 返回 `{"error":"no rt"}`，看板不显示这个节点。
+
+安装（影子，代码合并到 master 之后）：
+
+```bash
+sudo git -C /opt/modi-okx-live pull --ff-only
+sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-rt-watch.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now okx-rt-watch.service
+# 不要安装 / 启用 okx-rt-watch.path、okx-rt-supervisor.path（影子模式不需要）
+# 看板节点（可选）：readapi 也要更新（它从自己的代码目录 import rt_watch），Caddy 放行 /rt.json
+sudo git -C /opt/modi-okx-readapi pull --ff-only
+sudo install -m 644 /opt/modi-okx-readapi/deploy/live/modi-okx-readapi.service /etc/systemd/system/
+sudo install -m 644 /opt/modi-okx-readapi/deploy/live/Caddyfile.readapi /etc/caddy/Caddyfile && sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl daemon-reload && sudo systemctl restart modi-okx-readapi && sudo systemctl reload caddy
+```
+
+监控（影子期建议 3–7 天）：
+
+```bash
+systemctl status okx-rt-watch --no-pager; systemctl show okx-rt-watch -p MemoryCurrent
+sudo cat /var/lib/modi-okx-rt/status.json
+sudo tail -n 20 /var/lib/modi-okx-rt/events.jsonl
+sudo grep -c '"would_trigger":true' /var/lib/modi-okx-rt/events.jsonl      # 本应触发几次
+sudo grep '"would_trigger":true' /var/lib/modi-okx-rt/events.jsonl | grep -o '"type":"[a-z_]*"' | sort | uniq -c
+curl -s http://127.0.0.1:8787/rt.json
+systemctl list-units 'okx-rt-*.path' --all --no-pager                       # 影子期应为空 / inactive
+```
+
+看点：本应触发的次数（每天几次是合理的，接近 30 次说明阈值太敏感）、`stale` 是否频繁（行情或 summary 断档）、`signal_window` / `min_gap`
+被挡的事件事后看是否重要、内存是否远低于 60M。
+
+切换到触发模式（影子期结束、确认日志合理之后；这一步会让它真的提前启动 `okx-live@run`）：
+
+```bash
+sudo install -D -m 644 /opt/modi-okx-live/deploy/live/okx-rt-trigger.conf /etc/systemd/system/okx-rt-watch.service.d/trigger.conf
+sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-rt-watch.path /etc/systemd/system/
+sudo install -m 644 /opt/modi-okx-live/deploy/live/okx-rt-supervisor.path /etc/systemd/system/    # 可选：BTC 异动提前叫 AI 监督员
+sudo systemctl daemon-reload
+sudo systemctl enable --now okx-rt-watch.path        # 可选再加 okx-rt-supervisor.path
+sudo systemctl restart okx-rt-watch.service          # 之后 events.jsonl 的 mode 变成 "trigger"
+```
+
+触发模式下它写 `/var/lib/modi-okx-rt/trigger`（或 `trigger-supervisor`），路径单元启动 `okx-live@run.service` / `okx-ai-supervisor@check.service`：
+同一个单元，总开关、AI 审批、25% 日亏硬停、交易锁、dry-run 全部照旧；盯盘本身从不下单、不改止损、不读密钥。
+
+回退：
+
+```bash
+# 回到影子模式
+sudo systemctl disable --now okx-rt-watch.path okx-rt-supervisor.path
+sudo rm -f /etc/systemd/system/okx-rt-watch.service.d/trigger.conf
+sudo systemctl daemon-reload && sudo systemctl restart okx-rt-watch.service
+# 完全停用
+sudo systemctl disable --now okx-rt-watch.service okx-rt-watch.path okx-rt-supervisor.path
+# （可选）删除日志：sudo rm -rf /var/lib/modi-okx-rt
+```

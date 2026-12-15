@@ -24,7 +24,7 @@
 	}
 	@read {
 		method GET HEAD
-		path /live.json /tickers.json /healthz /candles /news.json
+		path /live.json /tickers.json /healthz /candles /news.json /rt.json
 	}
 	handle @read {
 		reverse_proxy 127.0.0.1:8787
