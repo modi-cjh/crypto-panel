@@ -102,49 +102,51 @@ class ControlHTTPTests(unittest.TestCase):
         except urllib.error.HTTPError as exc:
             return exc
 
-    def test_auth_success_writes_only_switch_atomically_and_logs_change(self):
-        response = self.request({'master': 'off', 'confirm': True})
+    def test_no_token_needed_writes_only_switch_atomically_and_logs_change_with_ip(self):
+        response = self.request({'master': 'off'}, token=None)
         self.assertEqual(response.status, 200)
         written = json.loads(self.switch_file.read_text())
         self.assertEqual((written['master'], written['rev'], written['source']), ('off', 1, 'dashboard'))
+        self.assertEqual(written['source_ip'], '127.0.0.1')
         self.assertTrue(written['changed_at'].endswith('Z'))
+        self.assertEqual(ms.read(self.switch_file)[0]['master'], 'off')          # trader still reads it
         rows = [json.loads(line) for line in (self.root / 'master_switch.jsonl').read_text().splitlines()]
         self.assertEqual((rows[0]['event'], rows[0]['old'], rows[0]['new']), ('change', None, 'off'))
         self.assertEqual(rows[0]['source_ip'], '127.0.0.1')
         self.assertFalse(list(self.root.glob('.master_switch.json*')))
-        self.request({'master': 'on', 'confirm': True})
+        # older cached page: Authorization header + confirm flag still accepted
+        self.assertEqual(self.request({'master': 'off', 'confirm': True}, token='anything').status, 200)
         self.assertEqual(json.loads(self.switch_file.read_text())['rev'], 2)
 
-    def test_missing_and_wrong_tokens_return_401_and_log_failures(self):
-        self.assertEqual(self.request({'master': 'off', 'confirm': True}, token=None).code, 401)
-        self.assertEqual(self.request({'master': 'off', 'confirm': True}, token='wrong').code, 401)
-        rows = (self.root / 'master_switch.jsonl').read_text().splitlines()
-        self.assertEqual(len(rows), 2)
-        self.assertTrue(all(json.loads(row)['event'] == 'auth_failure' for row in rows))
-
-    def test_no_configured_token_returns_503(self):
+    def test_missing_token_file_does_not_disable_control(self):
         self.control.token_file = self.root / 'absent-token'
         with mock.patch.dict(os.environ, {'CREDENTIALS_DIRECTORY': str(self.root / 'absent-credentials')}):
-            self.assertEqual(self.request({'master': 'off', 'confirm': True}).code, 503)
+            self.assertEqual(self.request({'master': 'off'}, token=None).status, 200)
 
-    def test_attempt_rate_limit_returns_429(self):
-        replies = [self.request({'master': 'off', 'confirm': True}, token='bad').code for _ in range(6)]
-        self.assertEqual(replies, [401, 401, 401, 401, 401, 429])
-
-    def test_global_failure_backoff_returns_429_across_client_ips(self):
-        replies = [self.request({'master': 'off', 'confirm': True}, token='bad', xff=ip).code
-                   for ip in ('198.51.100.1',) * 5 + ('198.51.100.2',) * 5]
-        self.assertEqual(replies, [401] * 10)
-        self.assertEqual(self.request({'master': 'off', 'confirm': True}, xff='198.51.100.3').code, 429)
+    def test_request_rate_limit_returns_429_per_ip(self):
+        replies = [self.request({'master': 'off'}, token=None).code for _ in range(6)]
+        self.assertEqual(replies, [200] * 5 + [429])
+        self.assertEqual(self.request({'master': 'off'}, token=None, xff='198.51.100.9').status, 200)
+        rows = [json.loads(line) for line in (self.root / 'master_switch.jsonl').read_text().splitlines()]
+        self.assertEqual(rows[-2]['event'], 'limited')
+        self.assertEqual(json.loads(self.switch_file.read_text())['source_ip'], '198.51.100.9')
 
     def test_cors_preflight_is_scoped_to_the_control_route_and_allowed_origin(self):
         self.assertEqual(self.request(method='OPTIONS').code, 204)
         self.assertEqual(self.request(method='OPTIONS', origin='https://evil.example').code, 403)
 
     def test_invalid_body_and_extra_writable_fields_return_400(self):
-        self.assertEqual(self.request({'master': 'on', 'confirm': False}).code, 400)
-        self.assertEqual(self.request({'master': 'on', 'confirm': True, 'paused': False}).code, 400)
-        self.assertEqual(self.request({'master': 'pause', 'confirm': True}).code, 400)
+        import itertools
+        ips = (f'203.0.113.{i}' for i in itertools.count(1))   # fresh IP per request: stay under the per-IP limit
+        self.assertEqual(self.request({'master': 'on', 'confirm': False}, xff=next(ips)).code, 400)
+        self.assertEqual(self.request({'master': 'on', 'confirm': True, 'paused': False}, xff=next(ips)).code, 400)
+        self.assertEqual(self.request({'master': 'pause', 'confirm': True}, xff=next(ips)).code, 400)
+        self.assertEqual(self.request({'master': 'pause'}, xff=next(ips)).code, 400)
+        self.assertEqual(self.request({'master': True}, xff=next(ips)).code, 400)
+        self.assertEqual(self.request({'master': 'on', 'paused': False}, xff=next(ips)).code, 400)
+        self.assertEqual(self.request(['on'], xff=next(ips)).code, 400)
+        self.assertEqual(self.request({'confirm': True}, xff=next(ips)).code, 400)
+        self.assertEqual(self.request(method='POST', origin='https://evil.example', body={'master': 'on'}, xff=next(ips)).code, 403)
         self.assertFalse(self.switch_file.exists())
 
     def test_live_json_embeds_current_switch_and_latest_applied_modules(self):
