@@ -114,7 +114,21 @@ export function pinTextFor(info,id){
 }
 const heartbeatLine=info=>{const h=info.heartbeat||{};return `Grok 心跳 ${h.ok?'正常':'异常'} · 最近交付 ${when(h.delivered)} · 联网${h.web_ok===true?'正常':h.web_ok===false?'异常':'未知'}`;};
 const moodTag=m=>m&&GROK_MOOD[m]?`<span class="grok-mood" data-mood="${esc(m)}">${GROK_MOOD[m]}</span>`:'';
-export function grokDrawerMarkup(info,pins=[],now=Date.now()){
+// AI 节点状态 (moved from 01 / 账户中枢): compact row at the top of the drawer, one chip per node; tap a chip to expand its details.
+export function aiNodeRowMarkup(nodes=[],open=[]){
+  if(!Array.isArray(nodes) || !nodes.length)return '<div class="grok-nodes" data-empty><p class="empty">AI 节点状态：等待数据</p></div>';
+  const order={grok:0,deepseek:1};
+  const list=[...nodes].sort((a,b)=>(order[a.id]??9)-(order[b.id]??9));
+  return '<div class="grok-nodes" aria-label="AI 节点状态">'+list.map(n=>{
+    const short=n.id==='grok'?'Grok':n.id==='deepseek'?'DeepSeek':n.name, isOpen=open.includes(n.id);
+    const meta=Array.isArray(n.meta)?n.meta:[];
+    return `<details class="grok-node" data-node="${esc(n.id)}" data-state="${n.ok?'ok':'bad'}"${isOpen?' open':''}>
+      <summary aria-label="${esc(n.name)}：${n.ok?'正常':'异常'}，点按展开详情"><i class="ai-dot" aria-hidden="true"></i><b>${esc(short)}</b><span class="grok-node-state">${n.ok?'正常':'异常'}</span></summary>
+      <div class="grok-node-detail"><b class="grok-node-name">${esc(n.name)}</b><small class="muted">${esc(n.role)} · 检查 ${n.checked?esc(when(n.checked)):'—'}</small>
+      <p class="grok-node-line">${esc(n.line)}</p>${n.reason?`<p class="grok-node-reason">${esc(n.reason)}</p>`:''}${meta.length?`<p class="muted">${meta.map(esc).join(' · ')}</p>`:''}</div></details>`;
+  }).join('')+'</div>';
+}
+export function grokDrawerMarkup(info,pins=[],now=Date.now(),openNodes=[]){
   const sec=(id,title,body,extra='')=>`<section class="grok-card" data-section="${id}" aria-labelledby="grok-${id}-h"><div class="grok-card-head"><h3 id="grok-${id}-h">${title}</h3>${extra}</div>${body}</section>`;
   // 1 今日新闻摘要
   const n=info?.news,today=Boolean(n) && dayKey(n.delivered_at)===dayKey(new Date(now).toISOString());
@@ -123,16 +137,16 @@ export function grokDrawerMarkup(info,pins=[],now=Date.now()){
   // 2 联网分析 (recent deliveries, newest first, about 10)
   const rows=(info?.web||[]).slice(0,10).map(d=>`<li data-kind="${esc(d.kind)}"><div><time>${esc(when(d.delivered_at))}</time><b>${esc(GROK_KIND[d.kind]||'分析')}</b>${moodTag(d.mood)}${pinBtn('d:'+d.id)}</div><p>${esc(d.summary)}</p></li>`).join('');
   const web=rows?`<ol class="grok-list">${rows}</ol>`:'<p class="empty">暂无联网分析交付</p>';
-  // 3 心跳检查 (Grok-focused; one DeepSeek line)
+  // 3 心跳检查 (Grok-focused; DeepSeek now lives in the AI node row above)
   const h=info?.heartbeat;
-  const beat=h?`<p class="grok-beat" data-state="${h.ok?'ok':'bad'}"><i aria-hidden="true"></i><b>${h.ok?'正常':'异常'}</b>${h.reason?` · ${esc(h.reason)}`:''}</p><ul class="grok-facts"><li>最近交付 ${esc(when(h.delivered))}${Number.isFinite(h.age_h)?`（${h.age_h<1?'1 小时内':Math.floor(h.age_h)+' 小时前'}）`:''}</li><li>最近心跳 ${esc(when(h.checked))}</li><li>联网 ${h.web_ok===true?'正常':h.web_ok===false?'异常':'未知'}</li><li>${h.stale?'超过 24 小时未交付（变红）':'24 小时内有交付'}</li><li class="muted">心跳 = 实际分析交付，时间为 UTC+7</li></ul>${info.deepseek?`<p class="grok-ds" data-state="${info.deepseek.ok?'ok':'bad'}">${esc(info.deepseek.text)}</p>`:''}`
+  const beat=h?`<p class="grok-beat" data-state="${h.ok?'ok':'bad'}"><i aria-hidden="true"></i><b>${h.ok?'正常':'异常'}</b>${h.reason?` · ${esc(h.reason)}`:''}</p><ul class="grok-facts"><li>最近交付 ${esc(when(h.delivered))}${Number.isFinite(h.age_h)?`（${h.age_h<1?'1 小时内':Math.floor(h.age_h)+' 小时前'}）`:''}</li><li>最近心跳 ${esc(when(h.checked))}</li><li>联网 ${h.web_ok===true?'正常':h.web_ok===false?'异常':'未知'}</li><li>${h.stale?'超过 24 小时未交付（变红）':'24 小时内有交付'}</li><li class="muted">心跳 = 实际分析交付，时间为 UTC+7</li></ul>`
     :'<p class="empty">暂无 Grok 心跳数据</p>';
   // 4 我的置顶 (Grok's server pins + this browser's pins with ↑ ↓ ✕, and a free-text note)
   const server=(info?.pins||[]).map(p=>`<li data-source="grok"><span class="grok-tag">Grok 置顶</span><p>${esc(p.text)}</p></li>`).join('');
   const mine=pins.map((p,i)=>`<li data-pin-id="${esc(p.id)}"><p>${p.note?'📝 ':''}${esc(p.text)}</p><div class="grok-pin-tools"><button type="button" data-up="${esc(p.id)}" aria-label="上移" ${i===0?'disabled':''}>↑</button><button type="button" data-down="${esc(p.id)}" aria-label="下移" ${i===pins.length-1?'disabled':''}>↓</button><button type="button" data-unpin="${esc(p.id)}" aria-label="取消置顶">✕</button></div></li>`).join('');
   const pinsBody=(server||mine?`<ol class="grok-pins">${server}${mine}</ol>`:'<p class="empty">还没有置顶：点卡片或分析上的 📌 置顶，或在下面写一条备注</p>')+
     '<form class="grok-note" data-note><input type="text" maxlength="120" placeholder="写一条备注置顶" aria-label="置顶备注"><button type="submit">添加</button></form>';
-  return sec('news','今日新闻摘要',news,today?pinBtn('card:news','置顶今日新闻摘要'):'')+sec('web','联网分析',web)+sec('heartbeat','心跳检查',beat,h?pinBtn('card:heartbeat','置顶心跳状态'):'')+sec('pins','我的置顶',pinsBody);
+  return aiNodeRowMarkup(info?.nodes || [],openNodes)+sec('news','今日新闻摘要',news,today?pinBtn('card:news','置顶今日新闻摘要'):'')+sec('web','联网分析',web)+sec('heartbeat','心跳检查',beat,h?pinBtn('card:heartbeat','置顶心跳状态'):'')+sec('pins','我的置顶',pinsBody);
 }
 const GREETINGS=['嗨！我是 Grok，MODI 团队的新闻与联网分析员','有新的新闻情绪或分析结论，我第一时间告诉你','点我看今日新闻摘要、联网分析和你的置顶','戳我两下我会挥手～'];
 
@@ -143,7 +157,7 @@ export class Mascot {
   constructor(host,panel,{size=72}={}) {
     // The companion is the Grok agent's news-and-web-analysis interface: Grok is its only content source and personality.
     this.host=host;this.panel=panel;this.size=size;this.value={state:'offline',label:'等待 Grok',message:'等待 Grok 交付数据'};
-    this.queue=[];this.feed=[];this.reaction=null;this.speaking=false;this.greeted=false;this.taps=0;this.grok=null;this.pins=this.loadPins();
+    this.queue=[];this.feed=[];this.reaction=null;this.aiNodes=[];this.openNodes=[];this.speaking=false;this.greeted=false;this.taps=0;this.grok=null;this.pins=this.loadPins();
     host.classList.add('m-host');
     host.innerHTML=`<p id="mascot-bubble" class="companion-bubble" aria-hidden="true" hidden></p><button id="mascot-touch" class="companion-bot" type="button" aria-label="MODI 团队伙伴 · Grok：点按打开面板，可拖动" aria-haspopup="dialog" aria-expanded="false">${svg('bot')}<span id="mascot-status" class="companion-chip">—</span></button>`;
     panel.innerHTML=`<header class="companion-head"><div class="companion-face m-host" aria-hidden="true">${svg('panel')}</div><div><h2 id="mascot-drawer-title">MODI 团队伙伴 · Grok</h2><p id="companion-mood">—</p></div><button data-close type="button" aria-label="关闭面板">关闭</button></header><div id="grok-drawer" class="grok-drawer"></div><div class="companion-foot"><button id="companion-dock" type="button">收进边缘</button><button id="companion-float" type="button" hidden>桌面悬浮窗</button></div>`;
@@ -325,8 +339,8 @@ export class Mascot {
     this.pipInfo.dataset.tone=this.pipText.tone || '';
   }
   // ---- Grok: the only content source and personality (info = live.mjs grokMascot(snapshot)) ----------------------
-  setGrok(info){
-    const previous=this.value;this.grok=info || null;
+  setGrok(info,nodes){
+    const previous=this.value;this.grok=info || null;if(Array.isArray(nodes))this.aiNodes=nodes;
     this.value=info?.face || {state:'offline',label:'等待 Grok',message:'等待 Grok 交付数据'};
     this.renderChip();this.applyFace();
     if(this.floating)this.setPipInfo({equity:info?.chip?.text || 'Grok —',line:info?.latest?.text || this.value.message,tone:info?.ok?'up':'down'});
@@ -366,7 +380,12 @@ export class Mascot {
   open(){this.render();if(!this.panel.open)this.panel.showModal();this.button.setAttribute('aria-expanded','true');}
   render(){
     this.panel.querySelector('#companion-mood').textContent=this.value.message;
-    this.panel.querySelector('#grok-drawer').innerHTML=grokDrawerMarkup(this.grok,this.pins);
+    const d=this.panel.querySelector('#grok-drawer');
+    // Keep which node details the user expanded, and the note being typed, across refreshes.
+    this.openNodes=[...d.querySelectorAll('details.grok-node[open]')].map(x=>x.dataset.node);
+    const note=d.querySelector('.grok-note input'),draft=note?note.value:'',focused=note && note===document.activeElement;
+    d.innerHTML=grokDrawerMarkup(this.grok?{...this.grok,nodes:this.aiNodes}:{nodes:this.aiNodes},this.pins,Date.now(),this.openNodes);
+    const again=d.querySelector('.grok-note input');if(again && draft){again.value=draft;if(focused)again.focus();}
   }
   // ---- 我的置顶: pins kept in this browser (localStorage), plus the ones Grok pins on the server -------------------
   loadPins(){try{const v=JSON.parse(localStorage.getItem(PIN_KEY));return Array.isArray(v)?v.filter(x=>x && typeof x.id==='string' && typeof x.text==='string'):[];}catch{return [];}}

@@ -3,10 +3,10 @@
 // OKX public endpoints (www.okx.com, then aws.okx.com), with the server's cached tickers / candles as the last fallback. While the server's push
 // (/stream, SSE) is up, position marks arrive about once a second and PnL / equity tick live; when it drops, the 60-second polling carries on.
 import { coinIcon } from './coins.mjs';
-import { Mascot } from './mascot.mjs?v=20261215-grok';
+import { Mascot } from './mascot.mjs?v=20261215-header-toggle';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiStatusMarkup, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-master-switch';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-header-toggle';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
@@ -255,9 +255,8 @@ function renderLive() {
   renderPinned(v, fresh);
   updateCompanion(v);
   renderStatusPill();
+  renderHeaderMaster();
   if (route !== 'home') return;
-  setHTML($('live-ai'), aiStatusMarkup(live));
-  setHTML($('master-switch'), masterSwitchMarkup(live));
   if (!live) { setText($('live-fresh'), fresh.text); return; }
   rollNumber($('live-equity'), v.equity, .01);
   setHTML($('live-day'), `当日盈亏 <span class="${tone(v.day)}">${Number.isFinite(v.day) ? `${signed(v.day)} USDT（${signed(v.dayPct)}%）` : '—'}</span>` +
@@ -303,21 +302,59 @@ async function openTradeChart(subject) {
 }
 function closeTradeChart() { tradeChartToken++; tradeChart?.destroy(); tradeChart = null; const dlg = $('trade-chart'); if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); } }
 $('trade-chart-close').addEventListener('click', closeTradeChart);
-$('master-switch').addEventListener('click', async event => {
-  if (event.target.closest('[data-master-clear]')) {
-    try { localStorage.removeItem('modi-live-control-token'); toast('已清除控制口令'); }
-    catch { toast('无法访问本地口令存储'); }
-    return;
-  }
-  const button = event.target.closest('[data-master]');
-  if (!button || button.disabled) return;
-  const next = button.dataset.master;
-  if (next === 'off') {
-    if (!confirm('确定关闭总开关？将暂停开仓并停用所有 AI 模块（已有持仓和止损不受影响）')) return;
-  } else {
-    if (!confirm('将开启实盘开仓（真钱交易），并启用 AI 审批与监督模块。已有仓位和风险参数不变。确定继续？')) return;
-    if (prompt('为确认开启真钱交易，请输入：开启') !== '开启') { toast('未开启总开关'); return; }
-  }
+// ---- header 实盘 toggle (top-right): same authenticated POST /control/master as before; OFF = light confirm,
+// ON = real-money warning + typed 「开启」 in a minimal modal. Token asked once and kept in localStorage as before.
+const hmHost = $('header-master');
+let hmPopPinned = false, hmLongPress = false, hmPressTimer = 0, hmBusy = false;
+function renderHeaderMaster() {
+  const pop = $('hm-pop'), wasOpen = pop ? !pop.hidden : false;
+  setHTML(hmHost, masterSwitchMarkup(live));
+  if (wasOpen) showMasterPop(true);
+}
+function showMasterPop(open) {
+  const pop = $('hm-pop'); if (!pop) return;
+  pop.hidden = !open; hmHost.querySelector('[data-master-info]')?.setAttribute('aria-expanded', String(open));
+  if (!open) hmPopPinned = false;
+}
+hmHost.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showMasterPop(true); });
+hmHost.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !hmPopPinned && !hmHost.contains(document.activeElement)) showMasterPop(false); });
+hmHost.addEventListener('focusin', () => showMasterPop(true));
+hmHost.addEventListener('focusout', e => { if (!hmHost.contains(e.relatedTarget) && !hmPopPinned) showMasterPop(false); });
+hmHost.addEventListener('pointerdown', e => {
+  hmLongPress = false; if (e.pointerType === 'mouse') return;
+  clearTimeout(hmPressTimer);
+  hmPressTimer = setTimeout(() => { hmLongPress = true; hmPopPinned = true; showMasterPop(true); }, 450);
+});
+for (const t of ['pointerup', 'pointercancel', 'pointermove']) hmHost.addEventListener(t, e => { if (t !== 'pointermove' || Math.hypot(e.movementX, e.movementY) > 6) clearTimeout(hmPressTimer); });
+hmHost.addEventListener('contextmenu', e => { if (hmLongPress) e.preventDefault(); });
+document.addEventListener('pointerdown', e => { if (!hmHost.contains(e.target)) showMasterPop(false); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') showMasterPop(false); });
+
+function masterConfirm(next) {
+  const dlg = $('master-confirm'), input = $('master-confirm-input'), ok = $('master-confirm-ok'), err = $('master-confirm-error');
+  const on = next === 'on';
+  $('master-confirm-title').textContent = on ? '开启实盘开仓？' : '关闭实盘总开关？';
+  $('master-confirm-text').textContent = on
+    ? '将开启实盘开仓（真钱交易），并启用 AI 审批与监督模块。已有仓位和风险参数不变。'
+    : '将暂停开仓并停用所有 AI 模块；已有持仓和止损不受影响。';
+  $('master-confirm-typewrap').hidden = !on; input.value = ''; err.hidden = true;
+  ok.textContent = on ? '开启' : '关闭'; ok.dataset.next = next; dlg.dataset.next = next;
+  return new Promise(resolve => {
+    const done = value => { ok.removeEventListener('click', onOk); $('master-confirm-cancel').removeEventListener('click', onCancel); dlg.removeEventListener('close', onClose); input.removeEventListener('keydown', onKey); if (dlg.open) dlg.close(); resolve(value); };
+    const onOk = () => { if (on && input.value.trim() !== '开启') { err.textContent = '输入不正确，未开启'; err.hidden = false; input.focus(); return; } done(true); };
+    const onCancel = () => done(false);
+    const onClose = () => done(false);
+    const onKey = e => { if (e.key === 'Enter') { e.preventDefault(); onOk(); } };
+    ok.addEventListener('click', onOk); $('master-confirm-cancel').addEventListener('click', onCancel); dlg.addEventListener('close', onClose); input.addEventListener('keydown', onKey);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    (on ? input : ok).focus();
+  });
+}
+
+async function requestMaster(next, button) {
+  if (!['on', 'off'].includes(next) || hmBusy) return;
+  showMasterPop(false);
+  if (!await masterConfirm(next)) { if (next === 'on') toast('未开启总开关'); return; }
   let token;
   try { token = localStorage.getItem('modi-live-control-token'); }
   catch { toast('浏览器无法读取本地口令存储'); return; }
@@ -327,10 +364,10 @@ $('master-switch').addEventListener('click', async event => {
     try { localStorage.setItem('modi-live-control-token', token); }
     catch { toast('无法保存口令，请检查浏览器存储设置'); return; }
   }
-  button.disabled = true;
+  hmBusy = true; if (button) button.disabled = true;
   try {
     const response = await fetch(LIVE_API_BASE + 'control/master', { method: 'POST', headers: {
-      'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ master: next, confirm: true }) });
     if (response.status === 401) {
       try { localStorage.removeItem('modi-live-control-token'); } catch {}
@@ -341,7 +378,18 @@ $('master-switch').addEventListener('click', async event => {
     toast(next === 'on' ? '总开关已开启；等待交易程序应用' : '总开关已关闭；等待交易程序应用');
     await refreshLive();
   } catch { toast('无法连接总开关控制接口'); }
-  finally { button.disabled = false; }
+  finally { hmBusy = false; if (button) button.disabled = false; }
+}
+hmHost.addEventListener('click', event => {
+  if (hmLongPress) { hmLongPress = false; return; }   // a long press only opens the status popover
+  if (event.target.closest('[data-master-clear]')) {
+    try { localStorage.removeItem('modi-live-control-token'); toast('已清除控制口令'); }
+    catch { toast('无法访问本地口令存储'); }
+    return;
+  }
+  if (event.target.closest('[data-master-info]')) { const pop = $('hm-pop'); const open = pop?.hidden !== false; hmPopPinned = open; showMasterPop(open); return; }
+  const button = event.target.closest('[data-master]');
+  if (button && !button.disabled) requestMaster(button.dataset.master, button);
 });
 $('trade-chart').addEventListener('close', () => { tradeChartToken++; tradeChart?.destroy(); tradeChart = null; });
 $('trade-chart').addEventListener('click', e => { if (e.target.id === 'trade-chart') closeTradeChart(); });
@@ -396,7 +444,8 @@ function renderStatusPill() {
 const GROK_SEEN = 'modi-grok-seen';
 function updateGrok() {
   const info = grokMascot(live);
-  mascot.setGrok(info);
+  // AI 节点状态 moved into the Grok drawer (top row); shown even when Grok itself has no data yet.
+  mascot.setGrok(info ? { ...info, nodes: aiNodes(live) } : null, aiNodes(live));
   let seen = null; try { seen = localStorage.getItem(GROK_SEEN); } catch {}
   const next = grokToAnnounce(info, seen);
   if (!next) return;

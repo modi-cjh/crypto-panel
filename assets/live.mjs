@@ -478,23 +478,33 @@ export function aiStatusMarkup(snapshot, now = Date.now()) {
 }
 
 // ---- 总开关 (snapshot.master_switch; writes only through the authenticated read API) ----
+// Header (top-right): compact iOS-style 实盘 toggle + ON/OFF; the six module dots and last switch time live in #hm-pop.
 const MASTER_MODULES = [['ai_gate', 'AI 审批'], ['signal_quality', '信号质量'], ['anomaly', '盘中异动'],
   ['news', '新闻'], ['strategy_evolution', '策略进化日志'], ['entries', '开仓开关']];
 export function masterSwitchMarkup(snapshot, now = Date.now()) {
   const sw = snapshot && typeof snapshot.master_switch === 'object' ? snapshot.master_switch : null;
-  if (!sw) return '<div class="master-switch-body"><p class="muted">总开关状态暂不可用；控制功能仅在服务器接口在线时开放。</p></div>';
-  const master = sw.master === 'on' || sw.master === 'off' ? sw.master : null;
-  const on = master === 'on', title = master ? (on ? '开' : '关') : '未知';
-  const modules = MASTER_MODULES.map(([key, label]) => {
-    const active = sw.modules && typeof sw.modules[key] === 'boolean' ? sw.modules[key] : null;
-    return `<li data-state="${active === true ? 'on' : active === false ? 'off' : 'unknown'}"><i aria-hidden="true"></i><span>${esc(label)}</span><b>${active === true ? '启用' : active === false ? '停用' : '未知'}</b></li>`;
-  }).join('');
-  const changed = typeof sw.changed_at === 'string' && stamp(sw.changed_at) ? time(sw.changed_at) : '—';
-  const applied = sw.applied_state === 'pending' ? '等待交易程序应用' : sw.applied_state === 'applied' ? '已应用' :
-    sw.applied_state === 'invalid' ? '控制文件异常，按关闭处理' : sw.applied_state === 'unconfigured' ? '尚未配置' : '';
-  const buttons = master ? `<button class="master-toggle" type="button" data-master="${on ? 'off' : 'on'}" aria-label="${on ? '关闭' : '开启'}实盘总开关">${title}</button>` :
-    '<button class="master-toggle" type="button" disabled>未知</button>';
-  const initialize = !master && ['unconfigured', 'invalid'].includes(sw.applied_state) ? '<div class="master-init"><button type="button" data-master="off">设为关</button><button type="button" data-master="on">设为开</button></div>' : '';
-  return `<div class="master-switch-body"><div class="master-switch-top" data-master-state="${master || 'unknown'}">${buttons}<div><strong>实盘开仓总开关：${esc(title)}</strong><small>最近变更 ${esc(changed)}（UTC+7）${sw.rev ? ` · 版本 ${esc(sw.rev)}` : ''}${applied ? ` · ${esc(applied)}` : ''}</small></div></div>`+
-    `<ul class="master-modules">${modules}</ul>${initialize}<div class="master-switch-actions"><button type="button" class="master-clear-token" data-master-clear>清除口令</button></div></div>`;
+  const master = sw && (sw.master === 'on' || sw.master === 'off') ? sw.master : null;
+  const on = master === 'on', word = master ? (on ? 'ON' : 'OFF') : '—';
+  const toggle = master
+    ? `<button class="hm-toggle" type="button" role="switch" aria-checked="${on}" data-master="${on ? 'off' : 'on'}" data-master-state="${master}" aria-label="实盘总开关：${on ? '开' : '关'}，点按${on ? '关闭' : '开启'}" aria-describedby="hm-pop"><span class="hm-knob" aria-hidden="true"></span></button>`
+    : '<button class="hm-toggle" type="button" role="switch" aria-checked="false" data-master-state="unknown" disabled aria-label="实盘总开关状态未知"><span class="hm-knob" aria-hidden="true"></span></button>';
+  let pop;
+  if (!sw) pop = '<p class="hm-pop-empty">总开关状态暂不可用；控制功能仅在服务器接口在线时开放。</p>';
+  else {
+    const modules = MASTER_MODULES.map(([key, label]) => {
+      const active = sw.modules && typeof sw.modules[key] === 'boolean' ? sw.modules[key] : null;
+      return `<li data-state="${active === true ? 'on' : active === false ? 'off' : 'unknown'}"><i aria-hidden="true"></i><span>${esc(label)}</span><b>${active === true ? '启用' : active === false ? '停用' : '未知'}</b></li>`;
+    }).join('');
+    const changed = typeof sw.changed_at === 'string' && stamp(sw.changed_at) ? time(sw.changed_at) : '—';
+    const applied = sw.applied_state === 'pending' ? '等待交易程序应用' : sw.applied_state === 'applied' ? '已应用' :
+      sw.applied_state === 'invalid' ? '控制文件异常，按关闭处理' : sw.applied_state === 'unconfigured' ? '尚未配置' : '';
+    const initialize = !master && ['unconfigured', 'invalid'].includes(sw.applied_state) ? '<div class="hm-init"><button type="button" data-master="off">设为关</button><button type="button" data-master="on">设为开</button></div>' : '';
+    pop = `<p class="hm-pop-title"><b>实盘总开关：${master ? (on ? '开' : '关') : '未知'}</b></p><ul class="hm-modules">${modules}</ul>` +
+      `<p class="hm-pop-meta">最近切换 ${esc(changed)}（UTC+7）${sw.rev ? ` · 版本 ${esc(sw.rev)}` : ''}${applied ? ` · ${esc(applied)}` : ''}</p>` +
+      '<p class="hm-pop-meta">关闭仅暂停开仓；持仓与止损管理继续运行。</p>' + initialize +
+      '<div class="hm-pop-actions"><button type="button" class="hm-clear-token" data-master-clear>清除口令</button></div>';
+  }
+  return `<span class="hm-label" aria-hidden="true">实盘</span>${toggle}<span class="hm-state" data-master-state="${master || 'unknown'}" aria-hidden="true">${word}</span>` +
+    `<button class="hm-info" type="button" data-master-info aria-expanded="false" aria-controls="hm-pop" aria-label="查看总开关模块状态">i</button>` +
+    `<div id="hm-pop" class="hm-pop" role="tooltip" hidden>${pop}</div>`;
 }

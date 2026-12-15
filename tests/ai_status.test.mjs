@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiNodes, aiStatusMarkup } from '../assets/live.mjs';
 import { grokDeliveries, grokMascot, grokToAnnounce } from '../assets/live.mjs';
-import { grokDrawerMarkup, DRAWER_SECTIONS, addPin, removePin, movePin, pinTextFor } from '../assets/mascot.mjs';
+import { grokDrawerMarkup, aiNodeRowMarkup, DRAWER_SECTIONS, addPin, removePin, movePin, pinTextFor } from '../assets/mascot.mjs';
 import { readFileSync } from 'node:fs';
 
 const NOW = Date.parse('2026-12-14T10:00:00Z');
@@ -139,11 +139,10 @@ test('mascot drawer has exactly four Grok sections and no trade / P&L content', 
   const web = html.split('data-section="web"')[1].split('</section>')[0];
   assert.deepEqual([...web.matchAll(/data-kind="(\w+)"/g)].map(m => m[1]), ['latency', 'news']);
   assert.match(web, /data-pin="d:c3c3c3c3c3c3"/);
-  // 3 heartbeat: Grok status, delivery / heartbeat time, web_ok, staleness, one DeepSeek line
+  // 3 heartbeat: Grok status, delivery / heartbeat time, web_ok, staleness
   const beat = html.split('data-section="heartbeat"')[1].split('</section>')[0];
   assert.match(beat, /data-state="ok"/); assert.match(beat, /最近交付 12\/14 16:41|最近交付 12-14 16:41/); assert.match(beat, /联网 正常/);
-  assert.match(beat, /24 小时内有交付/); assert.match(beat, /DeepSeek 快速开仓审批：正常/);
-  assert.equal((beat.match(/DeepSeek/g) || []).length, 1);
+  assert.doesNotMatch(beat, /DeepSeek/);                                                   // DeepSeek moved to the node row at the top
   // 4 pins: Grok's server pins (note + resolved delivery) and a note form
   const pins = html.split('data-section="pins"')[1].split('</section>')[0];
   assert.equal((pins.match(/Grok 置顶/g) || []).length, 2);
@@ -202,4 +201,28 @@ test('app wiring: no trade or P&L calls into the mascot; drawer is labelled as G
   const m = readFileSync(new URL('../assets/mascot.mjs', import.meta.url), 'utf8');
   assert.match(m, /MODI 团队伙伴 · Grok/);
   assert.doesNotMatch(m, /companion-tab|renderStatus|renderFeed|burst\(/);
+});
+
+test('Grok drawer: AI node row (Grok + DeepSeek chips) sits above the four cards; tap expands the full node details', () => {
+  const s0 = snap(withHistory());
+  const info = { ...grokMascot(s0, NOW), nodes: aiNodes(s0, NOW) };
+  const html = grokDrawerMarkup(info, [], NOW);
+  const row = html.indexOf('class="grok-nodes"'), first = html.indexOf('data-section="news"');
+  assert.ok(row >= 0 && row < first);
+  assert.deepEqual([...html.matchAll(/<details class="grok-node" data-node="(\w+)" data-state="(\w+)"/g)].map(m => [m[1], m[2]]), [['grok', 'ok'], ['deepseek', 'ok']]);
+  assert.match(html, /<b>Grok<\/b><span class="grok-node-state">正常/);
+  assert.match(html, /<b>DeepSeek<\/b><span class="grok-node-state">正常/);
+  assert.match(html, /Grok 智能体 · 已接入/);
+  assert.match(html, /快速开仓审批节点 · OpenRouter/);
+  assert.match(html, /心跳 = 实际分析交付/);
+  assert.match(html, /最近交付 \d\d\/\d\d \d\d:\d\d/);
+  assert.doesNotMatch(html, /<details class="grok-node"[^>]* open>/);
+  assert.match(grokDrawerMarkup(info, [], NOW, ['deepseek']), /data-node="deepseek" data-state="ok" open>/);
+  assert.deepEqual([...html.matchAll(/<section class="grok-card" data-section="(\w+)"/g)].map(m => m[1]), DRAWER_SECTIONS);
+  const bad = good(); Object.assign(bad.deepseek, { ok: false, reason: '<b>坏了</b>' });
+  const red = grokDrawerMarkup({ nodes: aiNodes(snap(bad), NOW) }, [], NOW);
+  assert.match(red, /data-node="deepseek" data-state="bad"/);
+  assert.match(red, /&lt;b&gt;坏了/); assert.doesNotMatch(red, /<b>坏了/);
+  assert.match(grokDrawerMarkup(null, [], NOW), /AI 节点状态：等待数据/);
+  assert.match(aiNodeRowMarkup([], []), /等待数据/);
 });
