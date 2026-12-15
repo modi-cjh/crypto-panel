@@ -1,4 +1,7 @@
-"""UG-111 (2026-12-15): BTC trend entry filter + 2 % trader loss cap in okx_demo_trader.open()."""
+"""UG-111 (2026-12-15): BTC trend entry filter + 2 % trader loss cap in okx_demo_trader.open().
+UG-115 (2026-12-15) changed production to BTC_TREND_MODE 'halve', a 4 % cap and the UG-115 entry rules; this suite keeps
+testing the UG-111 behaviour (still selectable for a rollback: BTC_TREND_MODE 'block', cap 2 %, UG115_RULES False), see
+setUpModule. The UG-115 production values are tested in test_ug115_high_yield.py."""
 import sys
 import unittest
 from decimal import Decimal
@@ -22,6 +25,20 @@ def candles(closes, last=LAST_CLOSED, open_bar=True):
     if open_bar:
         rows.append([str(last + H), '1', '1', '1', '999999', '1', '1', '1', '0'])
     return list(reversed(rows))
+
+
+_patchers = []
+
+
+def setUpModule():
+    for p in (mock.patch.object(odt, 'BTC_TREND_MODE', 'block'), mock.patch.object(odt, 'TRADER_MAX_LOSS_FRAC', .02),
+              mock.patch.object(odt, 'UG115_RULES', False)):
+        p.start(); _patchers.append(p)
+
+
+def tearDownModule():
+    while _patchers:
+        _patchers.pop().stop()
 
 
 UP = [100.0 + i for i in range(168)]          # last close above its 168-bar SMA
@@ -58,15 +75,16 @@ class TrendFromCandlesTests(unittest.TestCase):
 class LossCapTests(unittest.TestCase):
     def test_reduces_to_two_percent_never_increases(self):
         # equity 1000, px 100, 5 % stop: 2 % cap = 20 USDT / 5 USDT per unit = 4 units
-        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('10'), 1000, 100.0, .05, 1.0, '0.01'), (Decimal('4.00'), True))
-        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), 1000, 100.0, .05, 1.0, '0.01'), (Decimal('3'), False))
+        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('10'), 1000, 100.0, .05, 1.0, '0.01', frac=.02), (Decimal('4.00'), True))
+        self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), 1000, 100.0, .05, 1.0, '0.01', frac=.02), (Decimal('3'), False))
 
     def test_no_equity_means_zero(self):
         self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), 0, 100.0, .05, 1.0, '0.01')[0], 0)
         self.assertEqual(odt.trader_loss_cap_contracts(Decimal('3'), -5, 100.0, .05, 1.0, '0.01')[0], 0)
 
-    def test_production_values(self):
+    def test_ug111_mode_values(self):     # the UG-111 rollback mode (setUpModule); production values: test_ug115_high_yield
         self.assertEqual(odt.TRADER_MAX_LOSS_FRAC, .02)
+        self.assertEqual(odt.BTC_TREND_MODE, 'block')
         self.assertTrue(odt.BTC_TREND_FILTER)
         self.assertEqual(odt.BTC_TREND_BARS, 168)
         self.assertEqual(odt.HARD_DAILY_STOP, .25)
