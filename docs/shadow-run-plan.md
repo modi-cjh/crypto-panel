@@ -12,7 +12,7 @@
 | `deploy/live/okx-signals.service` + `.timer` | **正式**：H:01:30 运行，写 `/var/lib/modi-okx-signals/evolve/signals.json`，`OnSuccess=` / `OnFailure=okx-live@run.service`。 |
 | `deploy/live/okx-live-hourly.conf` | `okx-live@.service` 的 drop-in：`OKX_SIGNAL_MODE=hourly`。ExecStartPre（`fetch_signals.py`，多传 `--action %i`）改为检查并复制本地每小时信号；过期时只挡需要信号的动作，`pause` / `snapshot` 照常；交易程序的 `LIVE_SIGNAL_MAX_AGE` 2 h 15 min、`OPEN_WINDOW` 2 h。不装 = 现状（GitHub 信号，9 h / 5 h）。 |
 | `tools/analysis/compare_signals.py` | 对账：按最后 K 线对齐影子信号与 GitHub 发布的 signals.json。 |
-| `okx-live.timer`（:50） | 不动，影子期照常；切换后作为心跳保留。 |
+| `okx-live.timer`（:50；2026-12-15 起改为每 15 分钟 :11 / :26 / :41 / :56，见 deploy/live/README.md“每 15 分钟扫描”） | 不动，影子期照常；切换后作为心跳保留。 |
 
 ### 截止时间（谁来中止卡住的请求）
 
@@ -110,7 +110,7 @@ sudo systemctl start okx-signals                                  # 立即算一
 journalctl -u okx-signals -u 'okx-live@run' --since -10min --no-pager | tail -40
 #   应看到：“信号已写入 …/signals.json”，随后 okx-live@run 的 “signals.json（每小时，服务器）…” 与 “信号模式 hourly · 信号最长 135 分钟”
 sudo systemctl enable --now okx-signals.timer
-systemctl list-timers 'okx-*'                                     # okx-signals.timer H:01:30、okx-live.timer :50 两个都在
+systemctl list-timers 'okx-*'                                     # okx-signals.timer H:01:30、okx-live.timer（2026-12-15 起 :11 / :26 / :41 / :56）两个都在
 ```
 
 注意：`okx-live.env` 里**不要**写 `OKX_SIGNAL_MODE`（EnvironmentFile 优先于 drop-in 的 Environment=）。

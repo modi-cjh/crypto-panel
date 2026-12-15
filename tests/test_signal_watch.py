@@ -292,7 +292,7 @@ class SandboxEndToEnd(unittest.TestCase):
         env = {'PATH': f'{self.bin}{os.pathsep}{self.real_path}', 'OKX_API_KEY': tlm.KEY, 'OKX_API_SECRET': tlm.SECRET,
                'OKX_API_PASSPHRASE': tlm.PASS, 'OKX_TRADING_MODE': 'live', 'OKX_DRY_RUN': '0', 'OKX_AI_GATE': '1'}
         out = io.StringIO()
-        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(ai.EntryGate, 'from_env', lambda folder: gate), \
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(ai.EntryGate, 'from_env', lambda folder, **kw: gate), \
                 mock.patch.object(sys, 'argv', ['okx_demo_trader.py', '--data', str(self.data), '--action', 'run']), \
                 redirect_stdout(out), redirect_stderr(out):
             try:

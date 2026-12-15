@@ -681,10 +681,10 @@ class GateSupervisionTests(unittest.TestCase):
                             market=lambda insts, deadline_s=0: json.loads(json.dumps(mk)), news=news_fn,
                             stats=lambda folder, now: stats if stats is not None else stats_with())
 
-    def review(self, gate, stub=None):
+    def review(self, gate, stub=None, key='SOL|1'):
         stub = stub or self.Stub()
         p = dict(side=1, entry=100.0, stop=97.0, opened=stub.now_ms - 30 * 60_000, strategy='evolved', champion='c1', rank=2)
-        return gate.review(stub, 'SOL|1', 'SOL-USDT-SWAP', p, 100.3, 106.0), stub
+        return gate.review(stub, key, 'SOL-USDT-SWAP', p, 100.3, 106.0), stub
 
     def journal(self):
         return [json.loads(x) for x in (self.folder / 'journal.jsonl').read_text().splitlines()]
@@ -771,7 +771,7 @@ class GateSupervisionTests(unittest.TestCase):
     def test_news_and_stats_fetched_once_per_run(self):
         gate = self.gate(self.APPROVE)
         self.review(gate)
-        self.review(gate)
+        self.review(gate, key='SOL|2')                                      # another signal (the same one is cached)
         self.assertEqual((len(self.asked), self.news_calls), (2, 1))
 
     def test_broken_sources_do_not_crash(self):

@@ -1,11 +1,18 @@
-# 每小时 :50（UTC）跑一次实盘跟单。信号由 GitHub Actions 每 4 小时（:17）更新到 paper-data；
-# 中间几次只核对止损 / 平仓与日亏停手，没有新信号时不会开仓。
-# 新信号不再等 :50：okx-signal-watch.service / .path 在 GitHub 发布后约 30 秒内就启动同一个 okx-live@run；本定时器保留为兜底。
+# 实盘跟单每 15 分钟扫描一次（2026-12-15，用户要求；原为每小时 :50）：:11 / :26 / :41 / :56（UTC）。
+# 再加上 okx-signals.service（H:01:30）跑完后用 OnSuccess / OnFailure 触发的那一次（约 H:02），每小时共 5 次，间隔 6–15 分钟。
+# 时间选择：避开每小时信号的整个时间窗（H:01:30 起，K 线截止 H:05、看门狗 H:09:30，结束后才触发跟单），新闻 :20（okx-news-feed），
+# AI 节点状态 :55（okx-ai-status），并与 AI 监督员（:03/:13/…/:53）错开 2–3 分钟。所有运行都是同一个 okx-live@run.service：
+# systemd 不会同时跑两次，跟单程序另持 /var/lib/modi-okx-live/.trader.lock（不同实例也互斥）。
+# 多出来的扫描不会比以前多开仓：AI 开仓审批每轮的限制（最多批准 / 模型开几单 / 调用次数）与以前相同，另加滚动 60 分钟上限
+# = 以前两轮（:50 + 信号那一轮）的量；模型审过的信号 60 分钟内不重复问，批准未开的在之后的扫描沿用原批准
+# （ai_supervisor.py 15-MINUTE SCANS，ai_supervisor/gate_hourly.json）。安装 / 回退见 deploy/live/README.md“每 15 分钟扫描”。
+# 跟单本身从不 push 到 GitHub。
 [Unit]
-Description=MODI OKX live mirror, hourly
+Description=MODI OKX live mirror, every 15 minutes (:11 :26 :41 :56 UTC)
 
 [Timer]
-OnCalendar=*-*-* *:50:00 UTC
+OnCalendar=*-*-* *:11,26,41,56:00 UTC
+AccuracySec=1s
 Persistent=false
 Unit=okx-live@run.service
 

@@ -880,7 +880,7 @@ class SystemdUnitTests(unittest.TestCase):
             self.assertEqual(t['OnCalendar'], ['*-*-* *:01:30 UTC'])
             self.assertEqual(t['Unit'], [target])
             self.assertEqual(t['AccuracySec'], ['1s'])
-        self.assertEqual(unit('okx-live.timer')['Timer']['OnCalendar'], ['*-*-* *:50:00 UTC'])   # the heartbeat stays
+        self.assertEqual(unit('okx-live.timer')['Timer']['OnCalendar'], ['*-*-* *:11,26,41,56:00 UTC'])   # every 15 minutes since 2026-12-15 (test_gate_hourly)
 
     def test_live_unit_unchanged_and_hourly_dropin(self):
         live = unit('okx-live@.service')['Service']

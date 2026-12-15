@@ -847,6 +847,20 @@
 - 为什么：用户 2026-12-15 06:46 / 06:47（UTC+7）语音要求：Grok 节点应体现为已接入、正在做新闻分析 / 信号复核 / 策略进化管理的实时智能体，而不是被动状态；机器人伙伴要成为 Grok 的实时界面。代码由 Grok bot 直接编写（Claude Code 当时达到 5 小时用量上限）。
 - 测试：tests/test_ai_status.py 新增 GrokDeliveries 5 项（含要点 / web 类型 / 服务器置顶）；tests/ai_status.test.mjs 新增 8 项（Grok 节点文案、交付列表、伙伴标签与只播一次、抽屉恰好四个区块且无交易 / 盈亏内容、空状态、置顶增删排序、表情只来自 Grok、app.mjs 不再向机器人传交易 / 盈亏）。pytest 673 通过，npm test 167 通过；headless Chrome 渲染抽屉（4 个卡片、标题“MODI 团队伙伴 · Grok”）。浏览器测试 tests/*_browser.* 里旧的机器人标签页断言未更新（本机无 Playwright）。
 
+### 实盘跟单每 15 分钟扫描；AI 开仓审批按小时计数、同一信号不重复询问 / Live scan every 15 min, hourly AI gate limits（2026-12-15）
+
+- 做了什么：① `deploy/live/okx-live.timer` 由每小时 :50 改为 :11 / :26 / :41 / :56（UTC，`AccuracySec=1s`），H:01:30 信号跑完的 OnSuccess / OnFailure 触发不变；时间避开信号脚本整个时间窗（到 H:09:30 看门狗）、新闻 :20、AI 节点状态 :55，与 AI 监督员 :x3 错开。② `tools/ai_supervisor.py` `EntryGate`（15-MINUTE SCANS）：“每轮最多批准 `max_new` 单”和模型 `order_count` 改为按 UTC 整小时跨轮合计；新增每小时模型调用上限 16（= 以前两轮 × 8）与同一信号每小时 ≤ 2 次；每个信号（`币种|开仓时间`）本小时内的决定记在 `okx_live/ai_supervisor/gate_hourly.json`（dry-run 用 `gate_hourly.dry.json`）：拒绝仍是最终；批准但没开的不再问模型（`reason=ai_cached`），除非价格移动 ≥ 0.5 × 止损距离、止损移动 ≥ 0.1 × 止损距离、异动级别变化或该币有新新闻（`gate_material_change`）；缓存的决定从不自己开仓。批准在下单前就写入文件。提示词里的 `order_count` / `round` 改为“本小时合计”。`okx_demo_trader` 只改为 `EntryGate.from_env(..., dry=dry)`。③ 文档：`deploy/live/README.md` 新增“每 15 分钟扫描”（安装 / 观察 / 回退），AGENTS.md、shadow-run-plan 时间更新。
+- 为什么：用户要求每 15 分钟扫描。原来的限制是“每轮”，扫描变成每小时 5 次后，同一信号会被反复送去问模型（例如 INJ、H 在 01:01 / 01:50 / 02:01 被重复询问），每小时可批准的单数也会变成原来的约 2.5 倍。按小时计数后每小时开仓不多于以前一轮（比以前 :02 + :50 两轮更严），模型调用不多于以前。
+- 不变：总开关、paused / halted、单笔风险上限 / 杠杆 / 最多 6 仓 / 同向 4 仓 / 每小时 3 单的数值、25% 日亏硬停、人工仓位、移动止损（仍按已收盘 1H K 线，一小时内不会重复改单）；跟单从不 push GitHub。
+- 测试：新增 `tests/test_gate_hourly.py` 11 项（假时钟 :06 / :21 / :36 / :51 + 下一小时：延后的候选本 K 线内不再问、下一小时只问一次；max_new 按整小时；每小时开仓 ≤ 3；dry-run 拒绝缓存且不碰实盘文件；实盘拒绝最终；价格变动 0.3R 不问 / 0.6R 再问 / 每小时 ≤ 2 次；新闻 / 异动变化判定；每小时调用上限与过期文件；定时器时间）；关掉小时记录时其中 6 项失败（确认测试有效）。`test_ai_supervisor` 一项改用两个不同信号，`test_signal_watch` 的 `from_env` 替身接受 `dry`，`test_signals_hourly.test_timers` 改为新时间。
+
+### AI 开仓审批：每轮限制恢复、滚动 60 分钟上限、批准未开的沿用原批准 / AI gate: per-run limits back, rolling 60-min ceiling, deferred approvals reused（2026-12-15）
+
+- 做了什么：修正上一条（每 15 分钟扫描）里的计数方式。① `EntryGate` 的 `max_new`、模型 `order_count`（本轮取最小）、每轮 8 次调用 / 150 秒恢复为每轮重新开始（提示词同样恢复为“本轮”）。② 新增滚动 60 分钟上限：批准 ≤ `GATE_HOUR_RUNS` × `max_new`（2 × 3 = 6，跳过原因 `ai_gate_hourly_cap`，不问模型）、模型调用 ≤ 2 × 8 = 16、同一信号 ≤ 2 次；`gate_hourly.json` 改存时间戳（批准、调用、每个信号的调用）与各信号最近决定，只保留 60 分钟，旧格式视为空。③ 决定缓存：拒绝最终、从不从缓存开仓；批准但没开（`ai_round_limit` / `ai_zero_ratio` / 后续检查没过）的信号在之后的扫描沿用原批准与夹紧后的尺寸（按当前上限再夹紧一次），不调用模型（open 日志 `ai_cached` / `ai_cached_from`，journal `model_called: false`），之前照常重查最多仓位 / 同向 / 每轮批准数与 order_count / 60 分钟上限 / 日亏硬停 / 严重异动；输入明显变化时重问，旧批准作废；问模型之前被跳过的信号没有决定，之后正常审批。④ 文档：deploy/live/README.md“每 15 分钟扫描”、`okx-live.timer` 注释、`ai_supervisor.py` 注释（原写成 :06 :21 :36 :51）、AGENTS.md。
+- 为什么：上一条把 `max_new` / `order_count` 改为按 UTC 整小时合计，会推迟以前下一轮就会开的单：今天 01:01 ACT 批准（order_count 1）开仓、MAGIC / INJ / H 在问模型之前就因 `ai_round_limit` 跳过；以前 01:50 那一轮 MAGIC 被批准并开仓（同一 UTC 小时），按整小时计数要等到 02:00。以前的两轮（约 H:02 与 H:50）在任意 60 分钟里最多两轮，所以滚动 60 分钟 2 × `max_new` 正好等于以前的上限；用滚动窗口而不是整点清零，是因为整点清零时 H:56 与 H+1:02 可各用满额度（6 分钟内 4 × `max_new`），以前最多 2 × `max_new`。
+- 不变：所有配置值（风险 2%、最多 6 仓 / 同向 4 仓 / 每轮 3 单）、总开关、paused / halted、25% 硬停、人工仓位、定时器时间。
+- 测试：`tests/test_gate_hourly.py` 重写为 16 项（扫描 H:02 / :11 / :26 / :41 / :56）：ACT 01:01 / MAGIC 模式（没问过的候选在同一小时后续扫描各问一次并开仓，不重复问、不重复下单）；批准延后的候选下一次扫描用缓存开仓、不调用模型、只下一单；缓存批准开前重查 max_open 与日亏硬停；与旧节奏（:02 + :50）对比 4 小时：每轮 ≤ 3、任意 60 分钟 ≤ 6、总数不多于旧节奏；60 分钟上限在问模型前跳过；拒绝缓存（dry-run，价格大变也不开）与实盘拒绝最终；价格 0.3R 沿用 / 0.6R 重问 / 60 分钟内 ≤ 2 次；延后批准遇价格变化重问且拒绝生效、遇新新闻重问；滚动调用上限与过期条目；旧格式文件。用上一提交的 ai_supervisor.py 跑新测试 9 项失败，去掉 60 分钟上限 2 项失败。
+
 ## 策略引擎（自 PR #21 起为一个合并账户；自 PR #27 起只作为 OKX 模拟交易的信号来源，看板不再显示）
 
 | 键 | 名称 | 周期 | 规则 |
