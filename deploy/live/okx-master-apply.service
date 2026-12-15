@@ -1,0 +1,34 @@
+# 总开关即时生效（tools/master_apply.py apply）：okx-master-apply.path 发现 master_switch.json 变化后启动本服务。
+# 只拿跟单锁 /var/lib/modi-okx-live/.trader.lock（跟单正在跑就等它结束，最多 280 秒），把总开关写进 okx_live/state.json
+# （OFF → paused=true；ON → 新版本时 paused=false；文件无效 → paused=true），并同步 summary.json 的 paused / master_switch。
+# 不跑交易周期、不连 OKX、不读任何密钥、不发订单。同一内容重复触发不会改动状态（幂等）。
+# 回退：sudo systemctl disable --now okx-master-apply.path（回到只在每轮跟单开始时应用）。
+[Unit]
+Description=MODI OKX live: apply the master switch to the trader state immediately
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=modi-live
+Group=modi-live
+WorkingDirectory=/opt/modi-okx-live
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 tools/master_apply.py apply --data /var/lib/modi-okx-live
+TimeoutStartSec=300
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/modi-okx-live
+ReadOnlyPaths=/var/lib/modi-okx-control
+InaccessiblePaths=-/etc/modi-okx-live
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+MemoryMax=80M

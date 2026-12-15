@@ -309,7 +309,7 @@ class Feed:
                 snapshot['ai_status'] = ai
             else:
                 snapshot.pop('ai_status', None)
-            snapshot['master_switch'] = self.master_view(summary)
+            snapshot['master_switch'] = self.master_view(summary, state)
             actions = ls.parse_actions(read_tail(self.data / 'actions.jsonl'))
             doc = {
                 'schema_version': 1, 'source': 'okx-live-api', 'updated_at': snapshot['updated_at'],
@@ -329,10 +329,17 @@ class Feed:
             self.last_error = None
         return True
 
-    def master_view(self, summary=None):
+    def master_view(self, summary=None, state=None):
+        # Switch file + what the trader state says was applied. state.json is the source of truth for the applied
+        # revision (written at the start of each trader run and right away by tools/master_apply.py); the summary copy is
+        # only a fallback for states written before the switch existed.
         control, error = master_switch.read(self.control_file)
         latest = (summary or {}).get('master_switch') if isinstance(summary, dict) else None
         latest = latest if isinstance(latest, dict) else {}
+        if isinstance(state, dict) and 'master_switch_applied_rev' in state:
+            latest = dict(latest, applied=state.get('master_switch_applied'),
+                          applied_rev=state.get('master_switch_applied_rev'),
+                          applied_at=state.get('master_switch_applied_at'))
         out = dict(control or {})
         out.update(configured=error != 'missing', valid=control is not None, error=error,
                    modules=latest.get('modules') if isinstance(latest.get('modules'), dict) else {},
@@ -376,12 +383,36 @@ class Feed:
         with self.lock:
             return self.insts, self.live_updated
 
+    def fresh_master(self, body):
+        # /live.json with snapshot.master_switch (and paused) re-read from the files on every request, so a switch
+        # applied seconds ago shows as applied without waiting for the next 60-second account refresh. Files only.
+        if body is None:
+            return None
+        try:
+            doc = json.loads(body)
+            snapshot = doc.get('snapshot')
+            if not isinstance(snapshot, dict):
+                return body
+            state = read_json(self.data / 'state.json')
+            summary = read_json(self.data / 'summary.json')
+            state = state if isinstance(state, dict) else None
+            snapshot['master_switch'] = self.master_view(summary if isinstance(summary, dict) else None, state)
+            if state is not None and 'paused' in state:
+                snapshot['paused'] = bool(state.get('paused'))
+            return json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode()
+        except Exception:               # noqa: BLE001  (never fail the read because of the overlay)
+            return body
+
     def get(self, path):
         with self.lock:
             if path == '/live.json':
-                return self.live
+                live = self.live
+            else:
+                live = None
             if path == '/tickers.json':
                 return self.tickers
+        if path == '/live.json':
+            return self.fresh_master(live)
         age = None if not self.live_at else round(self.clock() - self.live_at)
         return json.dumps({'ok': age is not None and age < 3 * REFRESH, 'age_s': age}).encode()
 

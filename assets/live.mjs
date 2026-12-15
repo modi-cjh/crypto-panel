@@ -496,7 +496,7 @@ export function masterSwitchMarkup(snapshot, now = Date.now()) {
       return `<li data-state="${active === true ? 'on' : active === false ? 'off' : 'unknown'}"><i aria-hidden="true"></i><span>${esc(label)}</span><b>${active === true ? '启用' : active === false ? '停用' : '未知'}</b></li>`;
     }).join('');
     const changed = typeof sw.changed_at === 'string' && stamp(sw.changed_at) ? time(sw.changed_at) : '—';
-    const applied = sw.applied_state === 'pending' ? '等待交易程序应用' : sw.applied_state === 'applied' ? '已应用' :
+    const applied = sw.applied_state === 'pending' ? '正在生效' : sw.applied_state === 'applied' ? '已应用' :
       sw.applied_state === 'invalid' ? '控制文件异常，按关闭处理' : sw.applied_state === 'unconfigured' ? '尚未配置' : '';
     const initialize = !master && ['unconfigured', 'invalid'].includes(sw.applied_state) ? '<div class="hm-init"><button type="button" data-master="off">设为关</button><button type="button" data-master="on">设为开</button></div>' : '';
     pop = `<p class="hm-pop-title"><b>实盘总开关：${master ? (on ? '开' : '关') : '未知'}</b></p><ul class="hm-modules">${modules}</ul>` +

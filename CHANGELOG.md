@@ -1,5 +1,12 @@
 ## 未发布
 
+### 总开关即时生效 / Master switch applies immediately（2026-12-15）
+
+- 以前总开关只在每轮跟单开始时应用，点了之后页面显示「等待交易程序应用」，最多要等一个小时。现在新增 `okx-master-apply.path` 监视 `/var/lib/modi-okx-control/`，`master_switch.json` 一变就启动 `okx-master-apply.service`（`tools/master_apply.py apply`）：拿跟单锁（跟单正在跑就等它结束），按跟单开始时同样的规则写 `state.json`（OFF → paused=true，ON → 新版本时 paused=false，文件无效 → paused=true），并同步 `summary.json`。不跑交易周期、不连 OKX、不读密钥。同一内容重复触发不改状态。
+- 只读接口每次返回 `/live.json` 时重新读取开关文件和 `state.json`，开关与「已应用」状态、paused 不再等到下一次 60 秒刷新；已应用版本以 `state.json` 为准。
+- 页面点开关后每秒重读一次，最多约 15 秒，直到显示已生效；提示改为「正在生效…」→「已生效」。气泡里的「等待交易程序应用」改为「正在生效」。
+- 资源版本号改为 `20261215-instant-switch`。
+
 ### 总开关去掉口令 / Master toggle without control token（2026-12-15）
 
 - 用户在手机上开总开关失败：服务器审计日志显示 iPhone 三次请求都到达了 `/control/master`，但都因口令错误返回 401。按用户要求去掉口令：页面不再弹出口令输入，不再保存本地口令，「清除口令」按钮删除；请求体改为 `{"master":"on"|"off"}`，不带 Authorization。
