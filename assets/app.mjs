@@ -17,6 +17,7 @@ import { parseCandles, analyze } from './indicators.mjs';
 import { chartAvailable, createCandleCharts, createTradeChart } from './charts.mjs?v=20261116-dash';
 import { EVOLVE_URL, EVOLVE_NODES_URL, validNodeDetails, needsDetails, validEvolve, loopSVG, statsMarkup, fitnessSVG, graphSVG, detailMarkup, teamMarkup, homeCardMarkup, dataCaption, replayGenerations, replayState, replayDelays, updateSchedule, evolveIntroMarkup } from './evolve.mjs?v=20261115-evolve';
 import { GeneFx } from './evolve-fx.mjs';
+import { aiReviewMarkup } from './evolve-ai.mjs';
 
 const $ = id => document.getElementById(id);
 configureMotion();
@@ -226,6 +227,7 @@ async function refreshLive() {
     if (!live || Date.parse(next.snapshot.updated_at) >= Date.parse(live.updated_at)) {
       const lastUpl = new Map(live ? liveView(live, marks).positions.map(p => [p.inst, p.upl]) : []);
       live = next.snapshot;
+      if (route === 'evolve' && $('evolve-ai-review')) setHTML($('evolve-ai-review'), aiReviewMarkup(live));
       if (next.fills) {
         const fresh = liveNewFills(fills, next.fills);
         fills = next.fills;
@@ -577,6 +579,7 @@ function renderEvolve() {
   // On narrow screens the gene pool scrolls sideways: start at the newest generation unless the viewer has scrolled.
   { const box = $('evolve-graph'); if (!box.dataset.userScrolled && box.scrollWidth > box.clientWidth) { box.dataset.auto = '1'; box.scrollLeft = box.scrollWidth; } }
   setHTML($('evolve-team'), teamMarkup(d)); setText($('evolve-caption'), dataCaption(d));
+  if ($('evolve-ai-review') && live) setHTML($('evolve-ai-review'), aiReviewMarkup(live));
   // Replay: the whole history on first view, only the new generations when fresh data arrives.
   const gens = replayGenerations(d);
   if (evoReplay.timer) evoApply(gens[evoReplay.i - 1] ?? gens[0]);

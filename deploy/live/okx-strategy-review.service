@@ -1,0 +1,24 @@
+# 策略进化每日 AI 复盘（tools/strategy_review_ai.py run）：复盘上一个 UTC+7 日，经 OpenRouter（与 DeepSeek 开仓审批同一个
+# 密钥 / 地址）调用 Grok，失败时退回 DeepSeek。只写 okx_live/strategy_evolution.json（复盘 + 待定提案）和 grok_status.json
+# （Grok 心跳，kind evolution）。提案永远不会自动生效；不读写交易状态、开仓暂停、总开关、订单或持仓。
+[Unit]
+Description=MODI daily AI strategy-evolution review (records review + pending proposals only)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/modi-okx-live/ai-supervisor.env
+
+[Service]
+Type=oneshot
+User=modi-live
+Group=modi-live
+WorkingDirectory=/opt/modi-okx-live
+EnvironmentFile=/etc/modi-okx-live/ai-supervisor.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 tools/strategy_review_ai.py --data /var/lib/modi-okx-live run
+TimeoutStartSec=420
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/modi-okx-live

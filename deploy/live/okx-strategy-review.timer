@@ -1,0 +1,11 @@
+# 每天 17:10 UTC = 00:10 UTC+7，复盘刚结束的 UTC+7 日。
+[Unit]
+Description=MODI daily AI strategy-evolution review, 00:10 UTC+7
+
+[Timer]
+OnCalendar=*-*-* 17:10:00 UTC
+Persistent=true
+Unit=okx-strategy-review.service
+
+[Install]
+WantedBy=timers.target

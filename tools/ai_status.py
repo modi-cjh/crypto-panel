@@ -237,6 +237,7 @@ PINS_MAX = 10                    # server-side pins (grok_status.py pin)
 GROK_HISTORY_MAX = 20            # kept in grok_status.json
 GROK_HISTORY_PUBLIC = 10         # shown on the dashboard (Grok drawer tab)
 EVOLUTION_FILE = 'strategy_evolution.json'
+REVIEW_MAX = 600                 # the daily AI review summary (+ findings) shown on the 策略进化 page
 ID_RE = re.compile(r'^[a-f0-9]{6,16}$')
 
 
@@ -281,9 +282,30 @@ def evolution_view(doc):
         return None
     lr = doc.get('last_reviewed') if isinstance(doc.get('last_reviewed'), dict) else {}
     props = doc.get('proposals') if isinstance(doc.get('proposals'), list) else []
-    out = ls.clean(dict(last_reviewed_at=ls.stamp(lr.get('at')), last_reviewed_by=clean_text(lr.get('by'), 20),
-                        last_reviewed_summary=clean_text(lr.get('summary')),
+    out = ls.clean(dict(last_reviewed_at=ls.stamp(lr.get('at')), last_reviewed_by=clean_text(lr.get('by'), 60),
+                        last_reviewed_summary=clean_text(lr.get('summary'), REVIEW_MAX),
                         pending_proposals=sum(1 for x in props if isinstance(x, dict) and x.get('status') == 'pending')))
+    if out:
+        # Daily AI review (tools/strategy_review_ai.py): findings + the pending proposals, for the 策略进化 page.
+        fnd = [x for x in (clean_text(f, 200) for f in (lr.get('findings') or [])[:6] if isinstance(lr.get('findings'), list)) if x]
+        out.update(ls.clean(dict(last_reviewed_model=clean_text(lr.get('model'), 60), last_reviewed_day=clean_text(lr.get('day'), 10),
+                                 last_reviewed_findings=fnd or None)))
+        rows = []
+        for x in props:
+            if not isinstance(x, dict) or x.get('status') != 'pending':
+                continue
+            pid = x.get('id')
+            row = ls.clean(dict(id=pid if isinstance(pid, int) and not isinstance(pid, bool) else None, created_at=ls.stamp(x.get('created_at')),
+                                by=clean_text(x.get('by'), 60), change=clean_text(x.get('change'), 300),
+                                rationale=clean_text(x.get('rationale'), 600), param=clean_text(x.get('param'), 30),
+                                current=x.get('current') if isinstance(x.get('current'), (int, float)) and not isinstance(x.get('current'), bool) else None,
+                                proposed=x.get('proposed') if isinstance(x.get('proposed'), (int, float)) and not isinstance(x.get('proposed'), bool) else None,
+                                expected_effect=clean_text(x.get('expected_effect'), 300)))
+            if row.get('change'):
+                rows.append(row)
+        if rows:
+            out['proposals'] = rows[-10:]
+        out = ls.clean(out)
     return out or None
 
 
@@ -393,8 +415,27 @@ def evolution_view_public(e):
     if not isinstance(e, dict):
         return None
     n = _count(e.get('pending_proposals'))
-    out = ls.clean(dict(last_reviewed_at=ls.stamp(e.get('last_reviewed_at')), last_reviewed_by=clean_text(e.get('last_reviewed_by'), 20),
-                        last_reviewed_summary=clean_text(e.get('last_reviewed_summary')), pending_proposals=n))
+    out = ls.clean(dict(last_reviewed_at=ls.stamp(e.get('last_reviewed_at')), last_reviewed_by=clean_text(e.get('last_reviewed_by'), 60),
+                        last_reviewed_summary=clean_text(e.get('last_reviewed_summary'), REVIEW_MAX), pending_proposals=n))
+    if out:
+        fnd = e.get('last_reviewed_findings')
+        out.update(ls.clean(dict(last_reviewed_model=clean_text(e.get('last_reviewed_model'), 60),
+                                 last_reviewed_day=clean_text(e.get('last_reviewed_day'), 10),
+                                 last_reviewed_findings=[x for x in (clean_text(f, 200) for f in fnd[:6]) if x] or None
+                                 if isinstance(fnd, list) else None)))
+        rows = []
+        for x in (e.get('proposals') or [])[:10] if isinstance(e.get('proposals'), list) else []:
+            if not isinstance(x, dict) or not clean_text(x.get('change'), 300):
+                continue
+            num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+            rows.append(ls.clean(dict(id=x.get('id') if isinstance(x.get('id'), int) and not isinstance(x.get('id'), bool) else None,
+                                      created_at=ls.stamp(x.get('created_at')), by=clean_text(x.get('by'), 60),
+                                      change=clean_text(x.get('change'), 300), rationale=clean_text(x.get('rationale'), 600),
+                                      param=clean_text(x.get('param'), 30), current=num(x.get('current')), proposed=num(x.get('proposed')),
+                                      expected_effect=clean_text(x.get('expected_effect'), 300))))
+        if rows:
+            out['proposals'] = rows
+        out = ls.clean(out)
     return out or None
 
 
