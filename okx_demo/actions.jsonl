@@ -305,3 +305,5 @@
 {"ts": "2026-12-16T03:45:47Z", "action": "skip", "inst": "ICP-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
 {"ts": "2026-12-16T03:45:47Z", "action": "open", "inst": "IMX-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "34297", "price": 0.0736, "stop": "0.08", "target": "0.0529", "leverage": 8, "risk_usdt": 219.83}
 {"ts": "2026-12-16T03:45:47Z", "action": "open", "inst": "H-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "13384.7", "price": 0.00441, "stop": "0.0066", "target": "0.00053", "leverage": 7, "risk_usdt": 293.25, "loss_capped": 0.04}
+{"ts": "2026-12-16T15:25:29Z", "action": "amend_target", "inst": "H-USDT-SWAP", "dry_run": false, "old": 0.00053, "new": 0.0005341965833175859}
+{"ts": "2026-12-16T15:25:29Z", "action": "open", "inst": "ETH-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "40.81", "price": 1319.84, "stop": "1388.09", "target": "1202.52", "leverage": 8, "risk_usdt": 278.53}

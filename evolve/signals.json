@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-16T03:44:41Z",
+ "updated_at": "2026-12-16T15:24:46Z",
  "champion": "s51001",
  "team": [
   "s36419",
@@ -86,7 +86,7 @@
   "HBAR-USDT-SWAP": {
    "side": -1,
    "entry": 0.049960006,
-   "stop": 0.048545485332613714,
+   "stop": 0.04816548533261371,
    "tp": 0.04138993826824984,
    "dist": 0.003895485332613708,
    "trailing": true,
@@ -111,7 +111,7 @@
    "opened": 1796774400000,
    "strategy": "evolved",
    "champion": "s36419",
-   "rank": 5,
+   "rank": 4,
    "risk_factor": 1.0,
    "seat_from": 1795672800000,
    "winding": false,
@@ -149,48 +149,12 @@
    "opened": 1797292800000,
    "strategy": "evolved",
    "champion": "s23387",
-   "rank": 6,
+   "rank": 5,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
    "winding": false,
    "risk": 0.0617,
    "leverage": 7,
-   "sizing": "margin"
-  },
-  "CFX-USDT-SWAP": {
-   "side": -1,
-   "entry": 0.027824434000000002,
-   "stop": 0.029945628386063086,
-   "tp": 0.022118421101490305,
-   "dist": 0.002121194386063084,
-   "trailing": false,
-   "opened": 1797310800000,
-   "strategy": "evolved",
-   "champion": "s51001",
-   "rank": 2,
-   "risk_factor": 1.0,
-   "seat_from": 1796986800000,
-   "winding": false,
-   "risk": 0.0644,
-   "leverage": 8,
-   "sizing": "margin"
-  },
-  "ICP-USDT-SWAP": {
-   "side": 1,
-   "entry": 1.4342868,
-   "stop": 1.4129460504269131,
-   "tp": 1.5904519243516035,
-   "dist": 0.058053949573086856,
-   "trailing": true,
-   "opened": 1797361200000,
-   "strategy": "evolved",
-   "champion": "s51001",
-   "rank": 2,
-   "risk_factor": 1.0,
-   "seat_from": 1796986800000,
-   "winding": false,
-   "risk": 0.0644,
-   "leverage": 8,
    "sizing": "margin"
   },
   "IMX-USDT-SWAP": {
@@ -210,16 +174,32 @@
    "risk": 0.0644,
    "leverage": 8,
    "sizing": "margin"
+  },
+  "ETH-USDT-SWAP": {
+   "side": -1,
+   "entry": 1337.8,
+   "stop": 1388.0903108896346,
+   "tp": 1202.5190637068831,
+   "dist": 50.29031088963454,
+   "opened": 1797433200000,
+   "strategy": "evolved",
+   "leverage": 8,
+   "champion": "s51001",
+   "pending": true,
+   "rank": 2,
+   "risk_factor": 1.0,
+   "seat_from": 1796986800000,
+   "winding": false,
+   "risk": 0.0644,
+   "sizing": "margin"
   }
  },
  "exits": {
-  "DOT-USDT-SWAP|1797267600000": "trailing_stop",
-  "LTC-USDT-SWAP|1797274800000": "stop",
-  "MAGIC-USDT-SWAP|1797278400000": "stop",
-  "BTC-USDT-SWAP|1797289200000": "trailing_stop",
   "SUI-USDT-SWAP|1797339600000": "stop",
   "TRX-USDT-SWAP|1797314400000": "stop",
-  "MAGIC-USDT-SWAP|1797336000000": "stop"
+  "MAGIC-USDT-SWAP|1797336000000": "stop",
+  "CFX-USDT-SWAP|1797310800000": "stop",
+  "ICP-USDT-SWAP|1797361200000": "trailing_stop"
  },
  "price_off_live": {
   "ARB-USDT-SWAP": {
@@ -245,5 +225,8 @@
    "sizing": "margin"
   }
  },
- "price_off_live_exits": {}
+ "price_off_live_exits": {
+  "BARD-USDT-SWAP|1797415200000": "stop",
+  "BARD-USDT-SWAP|1797429600000": "reverse_signal"
+ }
 }
