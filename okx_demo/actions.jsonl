@@ -307,3 +307,13 @@
 {"ts": "2026-12-16T03:45:47Z", "action": "open", "inst": "H-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "13384.7", "price": 0.00441, "stop": "0.0066", "target": "0.00053", "leverage": 7, "risk_usdt": 293.25, "loss_capped": 0.04}
 {"ts": "2026-12-16T15:25:29Z", "action": "amend_target", "inst": "H-USDT-SWAP", "dry_run": false, "old": 0.00053, "new": 0.0005341965833175859}
 {"ts": "2026-12-16T15:25:29Z", "action": "open", "inst": "ETH-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "40.81", "price": 1319.84, "stop": "1388.09", "target": "1202.52", "leverage": 8, "risk_usdt": 278.53}
+{"ts": "2026-12-16T23:04:37Z", "action": "amend_stop", "inst": "KAITO-USDT-SWAP", "dry_run": false, "old": 0.11253296915544996, "new": 0.11123296915544996}
+{"ts": "2026-12-16T23:04:37Z", "action": "amend_stop", "inst": "IMX-USDT-SWAP", "dry_run": false, "old": 0.08000957466108338, "new": 0.07515850022308579}
+{"ts": "2026-12-16T23:04:37Z", "action": "amend_target", "inst": "H-USDT-SWAP", "dry_run": false, "old": 0.00053, "new": 0.0005341965833175859}
+{"ts": "2026-12-16T23:04:37Z", "action": "close", "inst": "ETH-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "trailing_stop", "paper_reason": "trailing_stop"}
+{"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "ENA-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "AAVE-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "ZRO-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "BTC-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "ICP-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}

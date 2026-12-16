@@ -1,6 +1,6 @@
 {
- "day": "2026-12-16",
- "day_start": 7331.153932117584,
+ "day": "2026-12-17",
+ "day_start": 7408.3781245076725,
  "halted": false,
  "history": [
   [
@@ -1006,6 +1006,10 @@
   [
    1797434729397,
    7824.3
+  ],
+  [
+   1797462277516,
+   7417.28
   ]
  ],
  "mirrored": {
@@ -2204,13 +2208,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "81678",
-   "stop": 0.11253296915544996,
+   "stop": 0.11123296915544996,
    "target": 0.0973836293513442,
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
    "dist": 0.012932969155449961,
-   "best": 0.0998,
+   "best": 0.0983,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
    "status": "open",
@@ -2220,7 +2224,7 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 943.505100000004,
+   "last_upl": 698.4711000000037,
    "trail_unit": 0.012932969155449961,
    "trailing": true
   },
@@ -2419,13 +2423,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "34297",
-   "stop": 0.08000957466108338,
+   "stop": 0.07515850022308579,
    "target": 0.052909806321685696,
    "leverage": 8,
    "entry": 0.0736,
    "init_stop": 0.08000957466108338,
    "dist": 0.007344110661083383,
-   "best": 0.0701,
+   "best": 0.068,
    "clOrdId": "evimx1797382800",
    "opened_at": 1797392747304,
    "status": "open",
@@ -2435,7 +2439,8 @@
    "live_dist": 0.006409574661083384,
    "risk_factor": 1.0,
    "ordId": "4190624788870840320",
-   "trail_unit": 0.007158500223085784
+   "trail_unit": 0.007158500223085784,
+   "trailing": true
   },
   "H-USDT-SWAP|1796774400000": {
    "inst": "H-USDT-SWAP",
@@ -2449,7 +2454,7 @@
    "entry": 0.00441,
    "init_stop": 0.00660090526212837,
    "dist": 0.00189584646212837,
-   "best": 0.00431,
+   "best": 0.004,
    "clOrdId": "evh1796774400",
    "opened_at": 1797392747304,
    "status": "open",
@@ -2476,13 +2481,28 @@
    "best": 1319.84,
    "clOrdId": "eveth1797433200",
    "opened_at": 1797434729397,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51001",
    "live_dist": 68.25031088963465,
    "risk_factor": 1.0,
-   "ordId": "4192033513984737280"
+   "ordId": "4192033513984737280",
+   "closed_reason": "trailing_stop"
+  },
+  "BTC-USDT-SWAP|1797436800000": {
+   "inst": "BTC-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "ICP-USDT-SWAP|1797436800000": {
+   "inst": "ICP-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
   }
  },
  "paused": false,
@@ -2655,6 +2675,13 @@
    "funding": 35.741268158983104,
    "close_price": 1.919,
    "fee": -0.33051627
+  },
+  "2026-12-16T23:04:37Z|ETH-USDT-SWAP": {
+   "pnl": -152.125643335,
+   "price_pnl": -147.20157,
+   "funding": 0.53636583,
+   "close_price": 1356.049975496202,
+   "fee": -5.460439165
   }
  },
  "largest_close": {
@@ -2663,5 +2690,5 @@
   "pnl": 2878.799155673374
  },
  "leader_realized": 0.0,
- "leader_upl_start": 477.94050000000425
+ "leader_upl_start": 698.4711000000037
 }
