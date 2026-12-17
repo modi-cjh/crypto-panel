@@ -317,3 +317,9 @@
 {"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
 {"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "BTC-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-16T23:04:37Z", "action": "skip", "inst": "ICP-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-17T05:54:30Z", "action": "amend_stop", "inst": "IMX-USDT-SWAP", "dry_run": false, "old": 0.07515850022308579, "new": 0.07445850022308578}
+{"ts": "2026-12-17T05:54:30Z", "action": "closed_on_exchange", "inst": "H-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "stop_loss", "pnl": -309.26638963314673, "price_pnl": -307.37518999984985, "funding": -1.4898178382969096, "close_price": 0.0066, "fee": -0.401381795, "outcome": "stop"}
+{"ts": "2026-12-17T05:54:30Z", "action": "skip", "inst": "ENA-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-17T05:54:30Z", "action": "skip", "inst": "AAVE-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-17T05:54:30Z", "action": "skip", "inst": "ZRO-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-17T05:54:30Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}

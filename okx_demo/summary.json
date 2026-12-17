@@ -1,36 +1,22 @@
 {
- "updated_at": "2026-12-16T23:04:37Z",
- "equity": 7417.278044532673,
- "available": 6031.430745137069,
+ "updated_at": "2026-12-17T05:54:30Z",
+ "equity": 7021.3919131284965,
+ "available": 5714.508228128497,
  "day_start": 7408.3781245076725,
  "paused": false,
  "halted": false,
  "dry_run": false,
  "positions": [
   {
-   "inst": "H-USDT-SWAP",
-   "side": "short",
-   "contracts": "13384.7",
-   "avgPx": "0.0043035332132969",
-   "markPx": "0.0047",
-   "upl": "-53.06588999984984",
-   "uplRatio": "-0.6448811637718463",
-   "lever": "7",
-   "margin": "89.8687",
-   "mgnMode": "cross",
-   "ctVal": 10.0,
-   "ours": true
-  },
-  {
    "inst": "IMX-USDT-SWAP",
    "side": "short",
    "contracts": "34297",
    "avgPx": "0.0728510744379976",
-   "markPx": "0.071",
-   "upl": "63.486300000003844",
-   "uplRatio": "0.2032721633581973",
+   "markPx": "0.0698",
+   "upl": "104.6427000000036",
+   "uplRatio": "0.3350478451042553",
    "lever": "8",
-   "margin": "304.385875",
+   "margin": "299.241325",
    "mgnMode": "cross",
    "ctVal": 1.0,
    "ours": true
@@ -40,11 +26,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007692",
-   "upl": "-222.56858999996663",
-   "uplRatio": "-0.714736389310656",
+   "markPx": "0.007756",
+   "upl": "-242.5570699999666",
+   "uplRatio": "-0.7789255636366941",
    "lever": "7",
-   "margin": "343.1950628571429",
+   "margin": "346.05056",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -54,11 +40,11 @@
    "side": "short",
    "contracts": "81678",
    "avgPx": "0.1118515206053038",
-   "markPx": "0.1032",
-   "upl": "706.638900000004",
-   "uplRatio": "1.0055273925673958",
+   "markPx": "0.1053",
+   "upl": "535.1151000000036",
+   "uplRatio": "0.7614538220673134",
    "lever": "13",
-   "margin": "648.3976615384615",
+   "margin": "661.5918",
    "mgnMode": "cross",
    "ctVal": 1.0,
    "ours": true
@@ -155,7 +141,7 @@
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
-   "dist": 0.012932969155449961,
+   "dist": 0.012932969155448289,
    "best": 0.0983,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
@@ -166,8 +152,8 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 698.4711000000037,
-   "trail_unit": 0.012932969155449961,
+   "last_upl": 535.1151000000036,
+   "trail_unit": 0.012932969155448289,
    "trailing": true,
    "key": "KAITO-USDT-SWAP|1796774400000"
   },
@@ -182,7 +168,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.002622966635314152,
+   "dist": 0.0026229666353102324,
    "best": 0.00698,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -194,7 +180,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.002622966635314152,
+   "trail_unit": 0.0026229666353102324,
    "key": "ACT-USDT-SWAP|1797292800000"
   },
   {
@@ -203,13 +189,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "34297",
-   "stop": 0.07515850022308579,
+   "stop": 0.07445850022308578,
    "target": 0.052909806321685696,
    "leverage": 8,
    "entry": 0.0736,
    "init_stop": 0.08000957466108338,
    "dist": 0.007344110661083383,
-   "best": 0.068,
+   "best": 0.0673,
    "clOrdId": "evimx1797382800",
    "opened_at": 1797392747304,
    "status": "open",
@@ -222,31 +208,6 @@
    "trail_unit": 0.007158500223085784,
    "trailing": true,
    "key": "IMX-USDT-SWAP|1797382800000"
-  },
-  {
-   "inst": "H-USDT-SWAP",
-   "side": -1,
-   "posSide": "short",
-   "strategy": "evolved",
-   "contracts": "13384.7",
-   "stop": 0.00660090526212837,
-   "target": 0.0005341965833175859,
-   "leverage": 7,
-   "entry": 0.00441,
-   "init_stop": 0.00660090526212837,
-   "dist": 0.00189584646212837,
-   "best": 0.004,
-   "clOrdId": "evh1796774400",
-   "opened_at": 1797392747304,
-   "status": "open",
-   "leader": false,
-   "mgnMode": "cross",
-   "champion": "s49005",
-   "live_dist": 0.00219090526212837,
-   "risk_factor": 1.0,
-   "ordId": "4190624823901667328",
-   "trail_unit": 0.00189584646212837,
-   "key": "H-USDT-SWAP|1796774400000"
   }
  ],
  "start_equity": 5000.0,
@@ -1258,9 +1219,13 @@
   [
    1797462277516,
    7417.28
+  ],
+  [
+   1797486870873,
+   7021.39
   ]
  ],
- "closed_trades": 58,
+ "closed_trades": 59,
  "strategy_updated_at": "2026-11-04T19:29:04Z",
  "strategy_decisions": [
   {
@@ -1666,6 +1631,58 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-17T05:54:30Z",
+   "action": "amend_stop",
+   "inst": "IMX-USDT-SWAP",
+   "dry_run": false,
+   "old": 0.07515850022308579,
+   "new": 0.07445850022308578
+  },
+  {
+   "ts": "2026-12-17T05:54:30Z",
+   "action": "closed_on_exchange",
+   "inst": "H-USDT-SWAP",
+   "dry_run": false,
+   "strategy": "evolved",
+   "reason": "stop_loss",
+   "pnl": -309.26638963314673,
+   "price_pnl": -307.37518999984985,
+   "funding": -1.4898178382969096,
+   "close_price": 0.0066,
+   "fee": -0.401381795,
+   "outcome": "stop"
+  },
+  {
+   "ts": "2026-12-17T05:54:30Z",
+   "action": "skip",
+   "inst": "ENA-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
+   "ts": "2026-12-17T05:54:30Z",
+   "action": "skip",
+   "inst": "AAVE-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
+   "ts": "2026-12-17T05:54:30Z",
+   "action": "skip",
+   "inst": "ZRO-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
+   "ts": "2026-12-17T05:54:30Z",
+   "action": "skip",
+   "inst": "ATOM-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": -1,
+   "bars": 168
+  },
+  {
    "ts": "2026-12-16T23:04:37Z",
    "action": "amend_stop",
    "inst": "KAITO-USDT-SWAP",
@@ -1851,42 +1868,6 @@
   },
   {
    "ts": "2026-12-15T05:10:23Z",
-   "action": "amend_stop",
-   "inst": "KAITO-USDT-SWAP",
-   "dry_run": false,
-   "old": 0.12253296915542645,
-   "new": 0.11753296915536218
-  },
-  {
-   "ts": "2026-12-15T05:10:23Z",
-   "action": "closed_on_exchange",
-   "inst": "ETH-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "trailing_stop",
-   "pnl": -16.11610435311545,
-   "price_pnl": -13.87414,
-   "funding": -0.3843142831154508,
-   "close_price": 1447.0,
-   "fee": -1.85765007,
-   "outcome": "stop"
-  },
-  {
-   "ts": "2026-12-15T05:10:23Z",
-   "action": "closed_on_exchange",
-   "inst": "ETC-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "stop_loss",
-   "pnl": -217.78273524650015,
-   "price_pnl": -214.10808000000014,
-   "funding": -0.4581079965,
-   "close_price": 4.651768364600027,
-   "fee": -3.21654725,
-   "outcome": "stop"
-  },
-  {
-   "ts": "2026-12-15T05:10:23Z",
    "action": "skip",
    "inst": "BTC-USDT-SWAP",
    "dry_run": false,
@@ -1950,38 +1931,6 @@
    "step": "order",
    "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.",
    "size": "111030.2"
-  },
-  {
-   "ts": "2026-12-14T06:28:11Z",
-   "action": "skip",
-   "inst": "H-USDT-SWAP",
-   "dry_run": false,
-   "reason": "demo_price_off",
-   "price": 0.00488,
-   "real_price": 0.004829
-  },
-  {
-   "ts": "2026-12-14T06:28:11Z",
-   "action": "open",
-   "inst": "ETC-USDT-SWAP",
-   "dry_run": false,
-   "side": 1,
-   "strategy": "evolved",
-   "contracts": "95.469",
-   "price": 4.88,
-   "stop": "4.661",
-   "target": "5.569",
-   "leverage": 7,
-   "risk_usdt": 208.67
-  },
-  {
-   "ts": "2026-12-13T13:30:24Z",
-   "action": "error",
-   "inst": "H-USDT-SWAP",
-   "dry_run": false,
-   "step": "order",
-   "detail": "1 All operations failed 51202 Market order amount exceeds the maximum amount.",
-   "size": "104429.8"
   }
  ],
  "largest_close": {

@@ -1010,6 +1010,10 @@
   [
    1797462277516,
    7417.28
+  ],
+  [
+   1797486870873,
+   7021.39
   ]
  ],
  "mirrored": {
@@ -2213,7 +2217,7 @@
    "leverage": 13,
    "entry": 0.1118,
    "init_stop": 0.13100934915540988,
-   "dist": 0.012932969155449961,
+   "dist": 0.012932969155448289,
    "best": 0.0983,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
@@ -2224,8 +2228,8 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 698.4711000000037,
-   "trail_unit": 0.012932969155449961,
+   "last_upl": 535.1151000000036,
+   "trail_unit": 0.012932969155448289,
    "trailing": true
   },
   "ENA-USDT-SWAP|1796860800000": {
@@ -2378,7 +2382,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.002622966635314152,
+   "dist": 0.0026229666353102324,
    "best": 0.00698,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -2390,7 +2394,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.002622966635314152
+   "trail_unit": 0.0026229666353102324
   },
   "MAGIC-USDT-SWAP|1797278400000": {
    "inst": "MAGIC-USDT-SWAP",
@@ -2423,13 +2427,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "34297",
-   "stop": 0.07515850022308579,
+   "stop": 0.07445850022308578,
    "target": 0.052909806321685696,
    "leverage": 8,
    "entry": 0.0736,
    "init_stop": 0.08000957466108338,
    "dist": 0.007344110661083383,
-   "best": 0.068,
+   "best": 0.0673,
    "clOrdId": "evimx1797382800",
    "opened_at": 1797392747304,
    "status": "open",
@@ -2457,14 +2461,16 @@
    "best": 0.004,
    "clOrdId": "evh1796774400",
    "opened_at": 1797392747304,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s49005",
    "live_dist": 0.00219090526212837,
    "risk_factor": 1.0,
    "ordId": "4190624823901667328",
-   "trail_unit": 0.00189584646212837
+   "trail_unit": 0.00189584646212837,
+   "closed_reason": "stop_loss",
+   "realized_pnl": -309.26638963314673
   },
   "ETH-USDT-SWAP|1797433200000": {
    "inst": "ETH-USDT-SWAP",
@@ -2501,6 +2507,27 @@
    "inst": "ICP-USDT-SWAP",
    "status": "skipped",
    "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "ENA-USDT-SWAP|1797447600000": {
+   "inst": "ENA-USDT-SWAP",
+   "status": "skipped",
+   "side": 1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "AAVE-USDT-SWAP|1797447600000": {
+   "inst": "AAVE-USDT-SWAP",
+   "status": "skipped",
+   "side": 1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "ZRO-USDT-SWAP|1797447600000": {
+   "inst": "ZRO-USDT-SWAP",
+   "status": "skipped",
+   "side": 1,
    "posSide": "net",
    "reason": "too_old"
   }
