@@ -725,6 +725,10 @@
    [
     1797469200000,
     1797490800000
+   ],
+   [
+    1797526800000,
+    null
    ]
   ],
   "YGG-USDT-SWAP": [
@@ -1183,6 +1187,10 @@
    [
     1797318000000,
     1797469200000
+   ],
+   [
+    1797526800000,
+    null
    ]
   ],
   "NOT-USDT-SWAP": [
@@ -1394,7 +1402,7 @@
    ],
    [
     1797490800000,
-    null
+    1797526800000
    ]
   ],
   "ZIL-USDT-SWAP": [
@@ -1611,11 +1619,12 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.056,
-  "ASTER-USDT-SWAP": -0.1247,
-  "BARD-USDT-SWAP": -0.1797,
-  "HOME-USDT-SWAP": -0.0565,
-  "2Z-USDT-SWAP": -0.0156
+  "ARB-USDT-SWAP": -0.1525,
+  "ASTER-USDT-SWAP": -0.0488,
+  "H-USDT-SWAP": -0.0144,
+  "ALGO-USDT-SWAP": -0.1906,
+  "BARD-USDT-SWAP": -0.1491,
+  "HOME-USDT-SWAP": -0.0282
  },
  "trimmed_at": 1794761546503
 }

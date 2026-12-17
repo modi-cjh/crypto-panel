@@ -1014,6 +1014,10 @@
   [
    1797486870873,
    7021.39
+  ],
+  [
+   1797519997086,
+   6645.29
   ]
  ],
  "mirrored": {
@@ -2228,7 +2232,7 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 535.1151000000036,
+   "last_upl": 290.08110000000454,
    "trail_unit": 0.012932969155448289,
    "trailing": true
   },
@@ -2526,6 +2530,13 @@
   },
   "ZRO-USDT-SWAP|1797447600000": {
    "inst": "ZRO-USDT-SWAP",
+   "status": "skipped",
+   "side": 1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "ATOM-USDT-SWAP|1797447600000": {
+   "inst": "ATOM-USDT-SWAP",
    "status": "skipped",
    "side": 1,
    "posSide": "net",

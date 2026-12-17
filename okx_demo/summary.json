@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-17T05:54:30Z",
- "equity": 7021.3919131284965,
- "available": 5714.508228128497,
+ "updated_at": "2026-12-17T15:06:37Z",
+ "equity": 6645.289515043169,
+ "available": 5301.911952240971,
  "day_start": 7408.3781245076725,
  "paused": false,
  "halted": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "34297",
    "avgPx": "0.0728510744379976",
-   "markPx": "0.0698",
-   "upl": "104.6427000000036",
-   "uplRatio": "0.3350478451042553",
+   "markPx": "0.073",
+   "upl": "-5.107699999996215",
+   "uplRatio": "-0.0163539728852342",
    "lever": "8",
-   "margin": "299.241325",
+   "margin": "312.960125",
    "mgnMode": "cross",
    "ctVal": 1.0,
    "ours": true
@@ -26,11 +26,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007756",
-   "upl": "-242.5570699999666",
-   "uplRatio": "-0.7789255636366941",
+   "markPx": "0.007844",
+   "upl": "-270.04122999996673",
+   "uplRatio": "-0.8671856783349963",
    "lever": "7",
-   "margin": "346.05056",
+   "margin": "349.97686857142855",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -40,11 +40,11 @@
    "side": "short",
    "contracts": "81678",
    "avgPx": "0.1118515206053038",
-   "markPx": "0.1053",
-   "upl": "535.1151000000036",
-   "uplRatio": "0.7614538220673134",
+   "markPx": "0.1083",
+   "upl": "290.08110000000454",
+   "uplRatio": "0.4127772927814829",
    "lever": "13",
-   "margin": "661.5918",
+   "margin": "680.4405692307693",
    "mgnMode": "cross",
    "ctVal": 1.0,
    "ours": true
@@ -152,7 +152,7 @@
    "live_dist": 0.01920934915540988,
    "risk_factor": 1.0,
    "ordId": "4171256005576355841",
-   "last_upl": 535.1151000000036,
+   "last_upl": 290.08110000000454,
    "trail_unit": 0.012932969155448289,
    "trailing": true,
    "key": "KAITO-USDT-SWAP|1796774400000"
@@ -1223,6 +1223,10 @@
   [
    1797486870873,
    7021.39
+  ],
+  [
+   1797519997086,
+   6645.29
   ]
  ],
  "closed_trades": 59,
@@ -1631,6 +1635,40 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-17T15:06:37Z",
+   "action": "skip",
+   "inst": "BTC-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": -1,
+   "bars": 168
+  },
+  {
+   "ts": "2026-12-17T15:06:37Z",
+   "action": "skip",
+   "inst": "PEPE-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": -1,
+   "bars": 168
+  },
+  {
+   "ts": "2026-12-17T15:06:37Z",
+   "action": "skip",
+   "inst": "SOL-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": -1,
+   "bars": 168
+  },
+  {
+   "ts": "2026-12-17T15:06:37Z",
+   "action": "skip",
+   "inst": "ATOM-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
    "ts": "2026-12-17T05:54:30Z",
    "action": "amend_stop",
    "inst": "IMX-USDT-SWAP",
@@ -1865,49 +1903,6 @@
    "leverage": 7,
    "risk_usdt": 293.25,
    "loss_capped": 0.04
-  },
-  {
-   "ts": "2026-12-15T05:10:23Z",
-   "action": "skip",
-   "inst": "BTC-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-12-15T05:10:23Z",
-   "action": "skip",
-   "inst": "LTC-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-12-15T05:10:23Z",
-   "action": "open",
-   "inst": "CFX-USDT-SWAP",
-   "dry_run": false,
-   "side": -1,
-   "strategy": "evolved",
-   "contracts": "9933.5",
-   "price": 0.02788,
-   "stop": "0.02994",
-   "target": "0.02211",
-   "leverage": 8,
-   "risk_usdt": 204.75
-  },
-  {
-   "ts": "2026-12-15T05:10:23Z",
-   "action": "open",
-   "inst": "ACT-USDT-SWAP",
-   "dry_run": false,
-   "side": -1,
-   "strategy": "evolved",
-   "contracts": "31232",
-   "price": 0.00698,
-   "stop": "0.00992",
-   "target": null,
-   "leverage": 7,
-   "risk_usdt": 918.69,
-   "no_target": true
   },
   {
    "ts": "2026-12-15T05:10:23Z",

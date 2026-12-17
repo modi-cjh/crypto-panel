@@ -323,3 +323,7 @@
 {"ts": "2026-12-17T05:54:30Z", "action": "skip", "inst": "AAVE-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-17T05:54:30Z", "action": "skip", "inst": "ZRO-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-17T05:54:30Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-17T15:06:37Z", "action": "skip", "inst": "BTC-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-17T15:06:37Z", "action": "skip", "inst": "PEPE-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-17T15:06:37Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-17T15:06:37Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
