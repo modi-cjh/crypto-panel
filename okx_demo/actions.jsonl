@@ -327,3 +327,7 @@
 {"ts": "2026-12-17T15:06:37Z", "action": "skip", "inst": "PEPE-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
 {"ts": "2026-12-17T15:06:37Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
 {"ts": "2026-12-17T15:06:37Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-17T20:35:08Z", "action": "closed_on_exchange", "inst": "KAITO-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "trailing_stop", "pnl": -36.42162092113701, "price_pnl": 38.24820000000136, "funding": -65.55313652113838, "close_price": 0.1113832402850217, "fee": -9.1166844, "outcome": "stop"}
+{"ts": "2026-12-17T20:35:08Z", "action": "skip", "inst": "BTC-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-17T20:35:08Z", "action": "skip", "inst": "PEPE-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-17T20:35:08Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}

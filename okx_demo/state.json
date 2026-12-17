@@ -1,6 +1,6 @@
 {
- "day": "2026-12-17",
- "day_start": 7408.3781245076725,
+ "day": "2026-12-18",
+ "day_start": 6369.137396996536,
  "halted": false,
  "history": [
   [
@@ -1018,6 +1018,10 @@
   [
    1797519997086,
    6645.29
+  ],
+  [
+   1797539708109,
+   6369.14
   ]
  ],
  "mirrored": {
@@ -2225,7 +2229,7 @@
    "best": 0.0983,
    "clOrdId": "evkaito1796774400",
    "opened_at": 1796815512482,
-   "status": "open",
+   "status": "done",
    "leader": true,
    "mgnMode": "cross",
    "champion": "s36419",
@@ -2234,7 +2238,9 @@
    "ordId": "4171256005576355841",
    "last_upl": 290.08110000000454,
    "trail_unit": 0.012932969155448289,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "trailing_stop",
+   "realized_pnl": -36.42162092113701
   },
   "ENA-USDT-SWAP|1796860800000": {
    "inst": "ENA-USDT-SWAP",
@@ -2727,6 +2733,6 @@
   "inst": "XRP-USDT-SWAP",
   "pnl": 2878.799155673374
  },
- "leader_realized": 0.0,
- "leader_upl_start": 698.4711000000037
+ "leader_realized": -36.42162092113701,
+ "leader_upl_start": 0.0
 }
