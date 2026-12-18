@@ -331,3 +331,8 @@
 {"ts": "2026-12-17T20:35:08Z", "action": "skip", "inst": "BTC-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
 {"ts": "2026-12-17T20:35:08Z", "action": "skip", "inst": "PEPE-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
 {"ts": "2026-12-17T20:35:08Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": -1, "bars": 168}
+{"ts": "2026-12-18T05:25:13Z", "action": "closed_on_exchange", "inst": "IMX-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "trailing_stop", "pnl": -29.454919959996314, "price_pnl": -29.115599999996313, "funding": 1.46859754, "close_price": 0.0737, "fee": -1.8079175, "outcome": "stop"}
+{"ts": "2026-12-18T05:25:13Z", "action": "open", "inst": "ETH-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "31.11", "price": 1423.25, "stop": "1494.11", "target": "1282.65", "leverage": 8, "risk_usdt": 220.44}
+{"ts": "2026-12-18T05:25:13Z", "action": "skip", "inst": "PEPE-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-18T05:25:13Z", "action": "open", "inst": "SOL-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "80", "price": 55.36, "stop": "58.14", "target": "50.47", "leverage": 8, "risk_usdt": 222.01}
+{"ts": "2026-12-18T05:25:13Z", "action": "open", "inst": "XRP-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "58.37", "price": 0.7587, "stop": "0.7889", "target": "0.6886", "leverage": 8, "risk_usdt": 176.43}
