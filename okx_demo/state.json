@@ -1,6 +1,6 @@
 {
- "day": "2026-12-18",
- "day_start": 6369.137396996536,
+ "day": "2026-12-19",
+ "day_start": 5908.000414919247,
  "halted": false,
  "history": [
   [
@@ -1026,6 +1026,10 @@
   [
    1797571513230,
    6424.87
+  ],
+  [
+   1797625989614,
+   5910.18
   ]
  ],
  "mirrored": {
@@ -2569,13 +2573,15 @@
    "best": 1423.25,
    "clOrdId": "eveth1797552000",
    "opened_at": 1797571513230,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51001",
    "live_dist": 70.85875874817839,
    "risk_factor": 1.0,
-   "ordId": "4196623175227265024"
+   "ordId": "4196623175227265024",
+   "closed_reason": "stop_loss",
+   "realized_pnl": -228.07949712718147
   },
   "PEPE-USDT-SWAP|1797508800000": {
    "inst": "PEPE-USDT-SWAP",
@@ -2599,13 +2605,15 @@
    "best": 55.36,
    "clOrdId": "evsol1797552000",
    "opened_at": 1797571513230,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51086",
    "live_dist": 2.775110552318772,
    "risk_factor": 1.0,
-   "ordId": "4196623229786771456"
+   "ordId": "4196623229786771456",
+   "closed_reason": "stop_loss",
+   "realized_pnl": -113.18608
   },
   "XRP-USDT-SWAP|1797552000000": {
    "inst": "XRP-USDT-SWAP",
@@ -2613,13 +2621,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "58.37",
-   "stop": 0.7889261509252492,
+   "stop": 0.7748785309252492,
    "target": 0.6886373718110799,
    "leverage": 8,
    "entry": 0.7587,
    "init_stop": 0.7889261509252492,
    "dist": 0.02717853092524917,
-   "best": 0.7587,
+   "best": 0.7479,
    "clOrdId": "evxrp1797552000",
    "opened_at": 1797571513230,
    "status": "open",
@@ -2628,7 +2636,15 @@
    "champion": "s51086",
    "live_dist": 0.030226150925249162,
    "risk_factor": 1.0,
-   "ordId": "4196623285654900736"
+   "ordId": "4196623285654900736",
+   "trail_unit": 0.02717853092524917,
+   "trailing": true
+  },
+  "ENA-USDT-SWAP|1797606000000": {
+   "inst": "ENA-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net"
   }
  },
  "paused": false,
@@ -2815,6 +2831,6 @@
   "inst": "XRP-USDT-SWAP",
   "pnl": 2878.799155673374
  },
- "leader_realized": -36.42162092113701,
+ "leader_realized": 0.0,
  "leader_upl_start": 0.0
 }

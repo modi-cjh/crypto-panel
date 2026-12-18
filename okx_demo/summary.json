@@ -1,52 +1,38 @@
 {
- "updated_at": "2026-12-18T05:25:13Z",
- "equity": 6424.866297544664,
- "available": 4421.553711651806,
- "day_start": 6369.137396996536,
+ "updated_at": "2026-12-18T20:33:09Z",
+ "equity": 5910.182734919247,
+ "available": 4722.43573527639,
+ "day_start": 5908.000414919247,
  "paused": false,
  "halted": false,
  "dry_run": false,
  "positions": [
   {
+   "inst": "ENA-USDT-SWAP",
+   "side": "short",
+   "contracts": "1870",
+   "avgPx": "0.113566363636364",
+   "markPx": "0.1177",
+   "upl": "-77.29899999999306",
+   "uplRatio": "-0.2911873714207687",
+   "lever": "8",
+   "margin": "275.12375",
+   "mgnMode": "cross",
+   "ctVal": 10.0,
+   "ours": false
+  },
+  {
    "inst": "XRP-USDT-SWAP",
    "side": "short",
    "contracts": "58.37",
    "avgPx": "0.7587",
-   "markPx": "0.7587",
-   "upl": "0",
-   "uplRatio": "0",
+   "markPx": "0.7709",
+   "upl": "-71.21139999999993",
+   "uplRatio": "-0.1286410966126272",
    "lever": "8",
-   "margin": "553.5664875",
+   "margin": "562.4679125",
    "mgnMode": "cross",
    "ctVal": 100.0,
-   "ours": true
-  },
-  {
-   "inst": "SOL-USDT-SWAP",
-   "side": "short",
-   "contracts": "80",
-   "avgPx": "55.33",
-   "markPx": "55.33",
-   "upl": "0",
-   "uplRatio": "0",
-   "lever": "8",
-   "margin": "553.3",
-   "mgnMode": "cross",
-   "ctVal": 1.0,
-   "ours": true
-  },
-  {
-   "inst": "ETH-USDT-SWAP",
-   "side": "short",
-   "contracts": "31.11",
-   "avgPx": "1423.32",
-   "markPx": "1423.27",
-   "upl": "0.1555499999998585",
-   "uplRatio": "0.0002810330775933",
-   "lever": "8",
-   "margin": "553.47412125",
-   "mgnMode": "cross",
-   "ctVal": 0.1,
    "ours": true
   },
   {
@@ -54,11 +40,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007687",
-   "upl": "-221.0069899999667",
-   "uplRatio": "-0.7097216100664352",
+   "markPx": "0.007848",
+   "upl": "-271.2905099999669",
+   "uplRatio": "-0.8711975017303741",
    "lever": "7",
-   "margin": "342.97197714285716",
+   "margin": "350.1553371428572",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -171,66 +157,18 @@
    "key": "ACT-USDT-SWAP|1797292800000"
   },
   {
-   "inst": "ETH-USDT-SWAP",
-   "side": -1,
-   "posSide": "short",
-   "strategy": "evolved",
-   "contracts": "31.11",
-   "stop": 1494.1087587481784,
-   "target": 1282.6489665474003,
-   "leverage": 8,
-   "entry": 1423.25,
-   "init_stop": 1494.1087587481784,
-   "dist": 57.30617674817833,
-   "best": 1423.25,
-   "clOrdId": "eveth1797552000",
-   "opened_at": 1797571513230,
-   "status": "open",
-   "leader": false,
-   "mgnMode": "cross",
-   "champion": "s51001",
-   "live_dist": 70.85875874817839,
-   "risk_factor": 1.0,
-   "ordId": "4196623175227265024",
-   "key": "ETH-USDT-SWAP|1797552000000"
-  },
-  {
-   "inst": "SOL-USDT-SWAP",
-   "side": -1,
-   "posSide": "short",
-   "strategy": "evolved",
-   "contracts": "80",
-   "stop": 58.13511055231877,
-   "target": 50.473472954262526,
-   "leverage": 8,
-   "entry": 55.36,
-   "init_stop": 58.13511055231877,
-   "dist": 2.076324552318766,
-   "best": 55.36,
-   "clOrdId": "evsol1797552000",
-   "opened_at": 1797571513230,
-   "status": "open",
-   "leader": false,
-   "mgnMode": "cross",
-   "champion": "s51086",
-   "live_dist": 2.775110552318772,
-   "risk_factor": 1.0,
-   "ordId": "4196623229786771456",
-   "key": "SOL-USDT-SWAP|1797552000000"
-  },
-  {
    "inst": "XRP-USDT-SWAP",
    "side": -1,
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "58.37",
-   "stop": 0.7889261509252492,
+   "stop": 0.7748785309252492,
    "target": 0.6886373718110799,
    "leverage": 8,
    "entry": 0.7587,
    "init_stop": 0.7889261509252492,
    "dist": 0.02717853092524917,
-   "best": 0.7587,
+   "best": 0.7479,
    "clOrdId": "evxrp1797552000",
    "opened_at": 1797571513230,
    "status": "open",
@@ -240,6 +178,8 @@
    "live_dist": 0.030226150925249162,
    "risk_factor": 1.0,
    "ordId": "4196623285654900736",
+   "trail_unit": 0.02717853092524917,
+   "trailing": true,
    "key": "XRP-USDT-SWAP|1797552000000"
   }
  ],
@@ -1268,9 +1208,13 @@
   [
    1797571513230,
    6424.87
+  ],
+  [
+   1797625989614,
+   5910.18
   ]
  ],
- "closed_trades": 61,
+ "closed_trades": 63,
  "strategy_updated_at": "2026-11-04T19:29:04Z",
  "strategy_decisions": [
   {
@@ -1676,6 +1620,67 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-18T20:33:09Z",
+   "action": "closed_on_exchange",
+   "inst": "ETH-USDT-SWAP",
+   "dry_run": false,
+   "strategy": "evolved",
+   "reason": "stop_loss",
+   "pnl": -228.07949712718147,
+   "price_pnl": -223.45261,
+   "funding": -0.0872123021814811,
+   "close_price": 1495.146618450659,
+   "fee": -4.539674825,
+   "outcome": "stop"
+  },
+  {
+   "ts": "2026-12-18T20:33:09Z",
+   "action": "closed_on_exchange",
+   "inst": "SOL-USDT-SWAP",
+   "dry_run": false,
+   "strategy": "evolved",
+   "reason": "stop_loss",
+   "pnl": -113.18608,
+   "price_pnl": -109.6,
+   "funding": 0.89512,
+   "close_price": 56.7,
+   "fee": -4.4812,
+   "outcome": "stop"
+  },
+  {
+   "ts": "2026-12-18T20:33:09Z",
+   "action": "amend_stop",
+   "inst": "XRP-USDT-SWAP",
+   "dry_run": false,
+   "old": 0.7889261509252492,
+   "new": 0.7748785309252492
+  },
+  {
+   "ts": "2026-12-18T20:33:09Z",
+   "action": "skip",
+   "inst": "ENA-USDT-SWAP",
+   "dry_run": false,
+   "reason": "exchange_position_exists_not_ours"
+  },
+  {
+   "ts": "2026-12-18T20:33:09Z",
+   "action": "skip",
+   "inst": "AAVE-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": -1,
+   "bars": 168
+  },
+  {
+   "ts": "2026-12-18T20:33:09Z",
+   "action": "skip",
+   "inst": "GRASS-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": -1,
+   "bars": 168
+  },
+  {
    "ts": "2026-12-18T05:25:13Z",
    "action": "closed_on_exchange",
    "inst": "IMX-USDT-SWAP",
@@ -1867,53 +1872,6 @@
   },
   {
    "ts": "2026-12-16T23:04:37Z",
-   "action": "amend_stop",
-   "inst": "KAITO-USDT-SWAP",
-   "dry_run": false,
-   "old": 0.11253296915544996,
-   "new": 0.11123296915544996
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
-   "action": "amend_stop",
-   "inst": "IMX-USDT-SWAP",
-   "dry_run": false,
-   "old": 0.08000957466108338,
-   "new": 0.07515850022308579
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
-   "action": "amend_target",
-   "inst": "H-USDT-SWAP",
-   "dry_run": false,
-   "old": 0.00053,
-   "new": 0.0005341965833175859
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
-   "action": "close",
-   "inst": "ETH-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "trailing_stop",
-   "paper_reason": "trailing_stop",
-   "pnl": -152.125643335,
-   "price_pnl": -147.20157,
-   "funding": 0.53636583,
-   "close_price": 1356.049975496202,
-   "fee": -5.460439165
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
-   "action": "skip",
-   "inst": "ENA-USDT-SWAP",
-   "dry_run": false,
-   "reason": "against_btc_trend",
-   "btc_trend": -1,
-   "bars": 168
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
    "action": "skip",
    "inst": "AAVE-USDT-SWAP",
    "dry_run": false,
@@ -1952,20 +1910,6 @@
    "inst": "ICP-USDT-SWAP",
    "dry_run": false,
    "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-12-16T15:25:29Z",
-   "action": "open",
-   "inst": "ETH-USDT-SWAP",
-   "dry_run": false,
-   "side": -1,
-   "strategy": "evolved",
-   "contracts": "40.81",
-   "price": 1319.84,
-   "stop": "1388.09",
-   "target": "1202.52",
-   "leverage": 8,
-   "risk_usdt": 278.53
   }
  ],
  "largest_close": {
