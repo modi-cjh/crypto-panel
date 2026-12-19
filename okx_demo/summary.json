@@ -1,50 +1,22 @@
 {
- "updated_at": "2026-12-18T20:33:09Z",
- "equity": 5910.182734919247,
- "available": 4722.43573527639,
+ "updated_at": "2026-12-19T05:15:24Z",
+ "equity": 5815.170627505857,
+ "available": 5460.598193220142,
  "day_start": 5908.000414919247,
  "paused": false,
  "halted": false,
  "dry_run": false,
  "positions": [
   {
-   "inst": "ENA-USDT-SWAP",
-   "side": "short",
-   "contracts": "1870",
-   "avgPx": "0.113566363636364",
-   "markPx": "0.1177",
-   "upl": "-77.29899999999306",
-   "uplRatio": "-0.2911873714207687",
-   "lever": "8",
-   "margin": "275.12375",
-   "mgnMode": "cross",
-   "ctVal": 10.0,
-   "ours": false
-  },
-  {
-   "inst": "XRP-USDT-SWAP",
-   "side": "short",
-   "contracts": "58.37",
-   "avgPx": "0.7587",
-   "markPx": "0.7709",
-   "upl": "-71.21139999999993",
-   "uplRatio": "-0.1286410966126272",
-   "lever": "8",
-   "margin": "562.4679125",
-   "mgnMode": "cross",
-   "ctVal": 100.0,
-   "ours": true
-  },
-  {
    "inst": "ACT-USDT-SWAP",
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007848",
-   "upl": "-271.2905099999669",
-   "uplRatio": "-0.8711975017303741",
+   "markPx": "0.007947",
+   "upl": "-302.21018999996636",
+   "uplRatio": "-0.9704901307659624",
    "lever": "7",
-   "margin": "350.1553371428572",
+   "margin": "354.5724342857143",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -141,7 +113,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.002622966635305418,
+   "dist": 0.0026229666353440057,
    "best": 0.00698,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -153,34 +125,8 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.002622966635305418,
+   "trail_unit": 0.0026229666353440057,
    "key": "ACT-USDT-SWAP|1797292800000"
-  },
-  {
-   "inst": "XRP-USDT-SWAP",
-   "side": -1,
-   "posSide": "short",
-   "strategy": "evolved",
-   "contracts": "58.37",
-   "stop": 0.7748785309252492,
-   "target": 0.6886373718110799,
-   "leverage": 8,
-   "entry": 0.7587,
-   "init_stop": 0.7889261509252492,
-   "dist": 0.02717853092524917,
-   "best": 0.7479,
-   "clOrdId": "evxrp1797552000",
-   "opened_at": 1797571513230,
-   "status": "open",
-   "leader": false,
-   "mgnMode": "cross",
-   "champion": "s51086",
-   "live_dist": 0.030226150925249162,
-   "risk_factor": 1.0,
-   "ordId": "4196623285654900736",
-   "trail_unit": 0.02717853092524917,
-   "trailing": true,
-   "key": "XRP-USDT-SWAP|1797552000000"
   }
  ],
  "start_equity": 5000.0,
@@ -1212,9 +1158,13 @@
   [
    1797625989614,
    5910.18
+  ],
+  [
+   1797657324512,
+   5815.17
   ]
  ],
- "closed_trades": 63,
+ "closed_trades": 64,
  "strategy_updated_at": "2026-11-04T19:29:04Z",
  "strategy_decisions": [
   {
@@ -1620,6 +1570,27 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-19T05:15:24Z",
+   "action": "closed_on_exchange",
+   "inst": "XRP-USDT-SWAP",
+   "dry_run": false,
+   "strategy": "evolved",
+   "reason": "trailing_stop",
+   "pnl": -103.96237621000026,
+   "price_pnl": -100.37450000000027,
+   "funding": 0.89084294,
+   "close_price": 0.7758962480726401,
+   "fee": -4.47871915,
+   "outcome": "stop"
+  },
+  {
+   "ts": "2026-12-19T05:15:24Z",
+   "action": "skip",
+   "inst": "GRASS-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
    "ts": "2026-12-18T20:33:09Z",
    "action": "closed_on_exchange",
    "inst": "ETH-USDT-SWAP",
@@ -1865,24 +1836,6 @@
    "ts": "2026-12-17T05:54:30Z",
    "action": "skip",
    "inst": "ATOM-USDT-SWAP",
-   "dry_run": false,
-   "reason": "against_btc_trend",
-   "btc_trend": -1,
-   "bars": 168
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
-   "action": "skip",
-   "inst": "AAVE-USDT-SWAP",
-   "dry_run": false,
-   "reason": "against_btc_trend",
-   "btc_trend": -1,
-   "bars": 168
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
-   "action": "skip",
-   "inst": "ZRO-USDT-SWAP",
    "dry_run": false,
    "reason": "against_btc_trend",
    "btc_trend": -1,

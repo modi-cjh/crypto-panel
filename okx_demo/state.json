@@ -1030,6 +1030,10 @@
   [
    1797625989614,
    5910.18
+  ],
+  [
+   1797657324512,
+   5815.17
   ]
  ],
  "mirrored": {
@@ -2400,7 +2404,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.002622966635305418,
+   "dist": 0.0026229666353440057,
    "best": 0.00698,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -2412,7 +2416,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.002622966635305418
+   "trail_unit": 0.0026229666353440057
   },
   "MAGIC-USDT-SWAP|1797278400000": {
    "inst": "MAGIC-USDT-SWAP",
@@ -2630,7 +2634,7 @@
    "best": 0.7479,
    "clOrdId": "evxrp1797552000",
    "opened_at": 1797571513230,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51086",
@@ -2638,13 +2642,22 @@
    "risk_factor": 1.0,
    "ordId": "4196623285654900736",
    "trail_unit": 0.02717853092524917,
-   "trailing": true
+   "trailing": true,
+   "closed_reason": "trailing_stop",
+   "realized_pnl": -103.96237621000026
   },
   "ENA-USDT-SWAP|1797606000000": {
    "inst": "ENA-USDT-SWAP",
    "status": "skipped",
    "side": -1,
    "posSide": "net"
+  },
+  "GRASS-USDT-SWAP|1797616800000": {
+   "inst": "GRASS-USDT-SWAP",
+   "status": "skipped",
+   "side": 1,
+   "posSide": "net",
+   "reason": "too_old"
   }
  },
  "paused": false,
