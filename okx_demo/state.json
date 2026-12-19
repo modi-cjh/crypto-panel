@@ -1042,6 +1042,10 @@
   [
    1797709896027,
    5925.33
+  ],
+  [
+   1797721415534,
+   5925.26
   ]
  ],
  "mirrored": {
@@ -2666,6 +2670,29 @@
    "side": 1,
    "posSide": "net",
    "reason": "too_old"
+  },
+  "ENA-USDT-SWAP|1797717600000": {
+   "inst": "ENA-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "897",
+   "stop": 0.13182670480883357,
+   "target": 0.15425888030982773,
+   "leverage": 8,
+   "entry": 0.1352,
+   "init_stop": 0.13182670480883357,
+   "dist": 0.006390933191166429,
+   "best": 0.1352,
+   "clOrdId": "evena1797717600",
+   "opened_at": 1797721415534,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s51343",
+   "live_dist": 0.0033732951911664144,
+   "risk_factor": 0.5,
+   "ordId": "4201653023440093184"
   }
  },
  "paused": false,

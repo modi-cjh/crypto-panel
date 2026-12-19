@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-19T19:50:49Z",
+ "updated_at": "2026-12-19T23:02:32Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -112,18 +112,34 @@
    "opened": 1797292800000,
    "strategy": "evolved",
    "champion": "s23387",
-   "rank": 5,
+   "rank": 6,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
    "winding": false,
    "risk": 0.0617,
    "leverage": 7,
    "sizing": "margin"
+  },
+  "ENA-USDT-SWAP": {
+   "side": 1,
+   "entry": 0.138217638,
+   "stop": 0.13182670480883357,
+   "tp": 0.15425888030982773,
+   "dist": 0.006390933191166429,
+   "trailing": false,
+   "opened": 1797717600000,
+   "strategy": "evolved",
+   "champion": "s51343",
+   "rank": 5,
+   "risk_factor": 0.5,
+   "seat_from": 1797660000000,
+   "winding": false,
+   "risk": 0.0695,
+   "leverage": 8,
+   "sizing": "margin"
   }
  },
  "exits": {
-  "XRP-USDT-SWAP|1797552000000": "trailing_stop",
-  "ENA-USDT-SWAP|1797606000000": "stop",
   "IMX-USDT-SWAP|1797382800000": "trailing_stop",
   "AAVE-USDT-SWAP|1797613200000": "trailing_stop",
   "PEPE-USDT-SWAP|1797508800000": "trailing_stop",
