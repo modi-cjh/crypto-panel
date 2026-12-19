@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-19T05:14:13Z",
+ "updated_at": "2026-12-19T14:11:51Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -123,7 +123,7 @@
   "PEPE-USDT-SWAP": {
    "side": 1,
    "entry": 3.89667918e-06,
-   "stop": 4.015465237038082e-06,
+   "stop": 4.077365237038082e-06,
    "tp": 4.479426692367559e-06,
    "dist": 2.1663476296191787e-07,
    "trailing": true,
@@ -158,7 +158,6 @@
   }
  },
  "exits": {
-  "ATOM-USDT-SWAP|1797447600000": "trailing_stop",
   "ETH-USDT-SWAP|1797552000000": "stop",
   "SOL-USDT-SWAP|1797552000000": "trailing_stop",
   "XRP-USDT-SWAP|1797552000000": "trailing_stop",
