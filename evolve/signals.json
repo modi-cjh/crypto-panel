@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-19T14:11:51Z",
+ "updated_at": "2026-12-19T19:50:49Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -119,51 +119,15 @@
    "risk": 0.0617,
    "leverage": 7,
    "sizing": "margin"
-  },
-  "PEPE-USDT-SWAP": {
-   "side": 1,
-   "entry": 3.89667918e-06,
-   "stop": 4.077365237038082e-06,
-   "tp": 4.479426692367559e-06,
-   "dist": 2.1663476296191787e-07,
-   "trailing": true,
-   "opened": 1797508800000,
-   "strategy": "evolved",
-   "champion": "s51001",
-   "rank": 100,
-   "risk_factor": 1.0,
-   "seat_from": 1796986800000,
-   "winding": true,
-   "risk": 0.0644,
-   "leverage": 8,
-   "sizing": "margin"
-  },
-  "GRASS-USDT-SWAP": {
-   "side": 1,
-   "entry": 0.31876373999999996,
-   "stop": 0.31266729025245704,
-   "tp": 0.3635057292208904,
-   "dist": 0.016632709747542926,
-   "trailing": true,
-   "opened": 1797616800000,
-   "strategy": "evolved",
-   "champion": "s51086",
-   "rank": 100,
-   "risk_factor": 1.0,
-   "seat_from": 1797436800000,
-   "winding": true,
-   "risk": 0.0644,
-   "leverage": 8,
-   "sizing": "margin"
   }
  },
  "exits": {
-  "ETH-USDT-SWAP|1797552000000": "stop",
-  "SOL-USDT-SWAP|1797552000000": "trailing_stop",
   "XRP-USDT-SWAP|1797552000000": "trailing_stop",
   "ENA-USDT-SWAP|1797606000000": "stop",
   "IMX-USDT-SWAP|1797382800000": "trailing_stop",
-  "AAVE-USDT-SWAP|1797613200000": "trailing_stop"
+  "AAVE-USDT-SWAP|1797613200000": "trailing_stop",
+  "PEPE-USDT-SWAP|1797508800000": "trailing_stop",
+  "GRASS-USDT-SWAP|1797616800000": "trailing_stop"
  },
  "price_off_live": {},
  "price_off_live_exits": {}
