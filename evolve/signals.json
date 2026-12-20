@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-19T23:02:32Z",
+ "updated_at": "2026-12-20T05:02:01Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.548477832391299,
+   "stop": 6.548477832393103,
    "tp": null,
    "no_target": true,
-   "dist": 1.4484980323912993,
+   "dist": 1.448498032393103,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -86,9 +86,9 @@
   "H-USDT-SWAP": {
    "side": -1,
    "entry": 0.0047050588,
-   "stop": 0.006600905262069302,
-   "tp": 0.0005341965834475357,
-   "dist": 0.001895846462069302,
+   "stop": 0.0066009052621218535,
+   "tp": 0.0005341965833319216,
+   "dist": 0.0018958464621218537,
    "trailing": false,
    "opened": 1796774400000,
    "strategy": "evolved",
@@ -104,10 +104,10 @@
   "ACT-USDT-SWAP": {
    "side": -1,
    "entry": 0.00729854,
-   "stop": 0.009921506635344007,
+   "stop": 0.009921506635319606,
    "tp": null,
    "no_target": true,
-   "dist": 0.0026229666353440057,
+   "dist": 0.0026229666353196064,
    "trailing": false,
    "opened": 1797292800000,
    "strategy": "evolved",
@@ -119,31 +119,13 @@
    "risk": 0.0617,
    "leverage": 7,
    "sizing": "margin"
-  },
-  "ENA-USDT-SWAP": {
-   "side": 1,
-   "entry": 0.138217638,
-   "stop": 0.13182670480883357,
-   "tp": 0.15425888030982773,
-   "dist": 0.006390933191166429,
-   "trailing": false,
-   "opened": 1797717600000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 5,
-   "risk_factor": 0.5,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "sizing": "margin"
   }
  },
  "exits": {
-  "IMX-USDT-SWAP|1797382800000": "trailing_stop",
   "AAVE-USDT-SWAP|1797613200000": "trailing_stop",
   "PEPE-USDT-SWAP|1797508800000": "trailing_stop",
-  "GRASS-USDT-SWAP|1797616800000": "trailing_stop"
+  "GRASS-USDT-SWAP|1797616800000": "trailing_stop",
+  "ENA-USDT-SWAP|1797717600000": "stop"
  },
  "price_off_live": {},
  "price_off_live_exits": {}
