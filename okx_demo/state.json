@@ -1,6 +1,6 @@
 {
- "day": "2026-12-20",
- "day_start": 5925.329265740798,
+ "day": "2026-12-21",
+ "day_start": 5984.053973164852,
  "halted": false,
  "history": [
   [
@@ -1054,6 +1054,10 @@
   [
    1797777263208,
    5955.35
+  ],
+  [
+   1797797212067,
+   5984.05
   ]
  ],
  "mirrored": {
@@ -2703,6 +2707,13 @@
    "ordId": "4201653023440093184",
    "closed_reason": "stop_loss",
    "realized_pnl": -31.94185790000311
+  },
+  "ETH-USDT-SWAP|1797778800000": {
+   "inst": "ETH-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
   }
  },
  "paused": false,

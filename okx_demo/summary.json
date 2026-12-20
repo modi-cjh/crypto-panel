@@ -1,8 +1,8 @@
 {
- "updated_at": "2026-12-20T14:34:23Z",
- "equity": 5955.345361410407,
- "available": 5621.0737271246935,
- "day_start": 5925.329265740798,
+ "updated_at": "2026-12-20T20:06:52Z",
+ "equity": 5984.053973164852,
+ "available": 5652.905538879138,
+ "day_start": 5984.053973164852,
  "paused": false,
  "halted": false,
  "dry_run": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007492",
-   "upl": "-160.10458999996675",
-   "uplRatio": "-0.514145219541789",
+   "markPx": "0.007422",
+   "upl": "-138.24218999996654",
+   "uplRatio": "-0.4439383101226841",
    "lever": "7",
-   "margin": "334.2716342857143",
+   "margin": "331.1484342857143",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -1182,6 +1182,10 @@
   [
    1797777263208,
    5955.35
+  ],
+  [
+   1797797212067,
+   5984.05
   ]
  ],
  "closed_trades": 65,
@@ -1590,6 +1594,31 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-20T20:06:52Z",
+   "action": "skip",
+   "inst": "ETH-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
+   "ts": "2026-12-20T20:06:52Z",
+   "action": "skip",
+   "inst": "SOL-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": 1,
+   "bars": 168
+  },
+  {
+   "ts": "2026-12-20T20:06:52Z",
+   "action": "skip",
+   "inst": "DOGE-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": 1,
+   "bars": 168
+  },
+  {
    "ts": "2026-12-20T05:02:53Z",
    "action": "closed_on_exchange",
    "inst": "ENA-USDT-SWAP",
@@ -1840,28 +1869,6 @@
   },
   {
    "ts": "2026-12-17T05:54:30Z",
-   "action": "amend_stop",
-   "inst": "IMX-USDT-SWAP",
-   "dry_run": false,
-   "old": 0.07515850022308579,
-   "new": 0.07445850022308578
-  },
-  {
-   "ts": "2026-12-17T05:54:30Z",
-   "action": "closed_on_exchange",
-   "inst": "H-USDT-SWAP",
-   "dry_run": false,
-   "strategy": "evolved",
-   "reason": "stop_loss",
-   "pnl": -309.26638963314673,
-   "price_pnl": -307.37518999984985,
-   "funding": -1.4898178382969096,
-   "close_price": 0.0066,
-   "fee": -0.401381795,
-   "outcome": "stop"
-  },
-  {
-   "ts": "2026-12-17T05:54:30Z",
    "action": "skip",
    "inst": "ENA-USDT-SWAP",
    "dry_run": false,
@@ -1889,13 +1896,6 @@
    "reason": "against_btc_trend",
    "btc_trend": -1,
    "bars": 168
-  },
-  {
-   "ts": "2026-12-16T23:04:37Z",
-   "action": "skip",
-   "inst": "ICP-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
   }
  ],
  "largest_close": {

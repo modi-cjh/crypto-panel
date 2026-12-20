@@ -421,6 +421,10 @@
    [
     1797577200000,
     1797782400000
+   ],
+   [
+    1797804000000,
+    null
    ]
   ],
   "BARD-USDT-SWAP": [
@@ -1667,10 +1671,11 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.0771,
-  "ALGO-USDT-SWAP": -0.3053,
-  "BARD-USDT-SWAP": -0.2718,
-  "HOME-USDT-SWAP": -0.0407
+  "ARB-USDT-SWAP": -0.0245,
+  "ASTER-USDT-SWAP": 0.1011,
+  "ALGO-USDT-SWAP": -0.3366,
+  "BARD-USDT-SWAP": -0.2447,
+  "HOME-USDT-SWAP": -0.0293
  },
  "trimmed_at": 1794761546503
 }

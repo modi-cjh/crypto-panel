@@ -346,3 +346,6 @@
 {"ts": "2026-12-19T05:15:24Z", "action": "skip", "inst": "GRASS-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-19T23:03:35Z", "action": "open", "inst": "ENA-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "897", "price": 0.1352, "stop": "0.1318", "target": "0.1543", "leverage": 8, "risk_usdt": 30.26, "risk_factor": 0.5}
 {"ts": "2026-12-20T05:02:53Z", "action": "closed_on_exchange", "inst": "ENA-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "stop_loss", "pnl": -31.94185790000311, "price_pnl": -30.62500000000311, "funding": -0.1194804, "close_price": 0.1317798216276477, "fee": -1.1973775, "outcome": "stop"}
+{"ts": "2026-12-20T20:06:52Z", "action": "skip", "inst": "ETH-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-20T20:06:52Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
+{"ts": "2026-12-20T20:06:52Z", "action": "skip", "inst": "DOGE-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
