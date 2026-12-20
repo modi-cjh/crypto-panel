@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-20T20:06:52Z",
- "equity": 5984.053973164852,
- "available": 5652.905538879138,
+ "updated_at": "2026-12-20T23:35:58Z",
+ "equity": 6010.601173164852,
+ "available": 5683.245196021995,
  "day_start": 5984.053973164852,
  "paused": false,
  "halted": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007422",
-   "upl": "-138.24218999996654",
-   "uplRatio": "-0.4439383101226841",
+   "markPx": "0.007337",
+   "upl": "-111.69498999996655",
+   "uplRatio": "-0.3586870629709154",
    "lever": "7",
-   "margin": "331.1484342857143",
+   "margin": "327.35597714285717",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -1186,6 +1186,10 @@
   [
    1797797212067,
    5984.05
+  ],
+  [
+   1797809758084,
+   6010.6
   ]
  ],
  "closed_trades": 65,
@@ -1594,6 +1598,20 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-20T23:35:58Z",
+   "action": "skip",
+   "inst": "SOL-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
+   "ts": "2026-12-20T23:35:58Z",
+   "action": "skip",
+   "inst": "DOGE-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
    "ts": "2026-12-20T20:06:52Z",
    "action": "skip",
    "inst": "ETH-USDT-SWAP",
@@ -1864,20 +1882,6 @@
    "ts": "2026-12-17T15:06:37Z",
    "action": "skip",
    "inst": "ATOM-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-12-17T05:54:30Z",
-   "action": "skip",
-   "inst": "ENA-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
-  },
-  {
-   "ts": "2026-12-17T05:54:30Z",
-   "action": "skip",
-   "inst": "AAVE-USDT-SWAP",
    "dry_run": false,
    "reason": "paper_entry_too_old"
   },

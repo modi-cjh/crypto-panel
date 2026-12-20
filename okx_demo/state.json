@@ -1058,6 +1058,10 @@
   [
    1797797212067,
    5984.05
+  ],
+  [
+   1797809758084,
+   6010.6
   ]
  ],
  "mirrored": {
@@ -2710,6 +2714,20 @@
   },
   "ETH-USDT-SWAP|1797778800000": {
    "inst": "ETH-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "SOL-USDT-SWAP|1797778800000": {
+   "inst": "SOL-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "DOGE-USDT-SWAP|1797778800000": {
+   "inst": "DOGE-USDT-SWAP",
    "status": "skipped",
    "side": -1,
    "posSide": "net",

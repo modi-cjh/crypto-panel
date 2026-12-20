@@ -349,3 +349,5 @@
 {"ts": "2026-12-20T20:06:52Z", "action": "skip", "inst": "ETH-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-20T20:06:52Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-20T20:06:52Z", "action": "skip", "inst": "DOGE-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
+{"ts": "2026-12-20T23:35:58Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-20T23:35:58Z", "action": "skip", "inst": "DOGE-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
