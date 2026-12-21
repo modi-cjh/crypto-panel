@@ -225,7 +225,10 @@ function deliveryLine(d){
 }
 export function newsEarlierMarkup(info, current, open=false){
   const cur=judgmentKey(current);
-  const rows=(Array.isArray(info?.web)?info.web:[]).filter(d=>d && d.kind==='news' && d.summary && !(cur && judgmentKey(d.summary)===cur));
+  // UG-145: hourly "新闻已更新 N 条（AI 摘要暂不可用）" rows are fetch-failure placeholders, not judgments.
+  // There is no local Chinese summary for those hours, so they are not shown under 此前的判断.
+  const failedPlaceholder=t=>/AI\s*摘要暂不可用/.test(String(t||''));
+  const rows=(Array.isArray(info?.web)?info.web:[]).filter(d=>d && d.kind==='news' && d.summary && !failedPlaceholder(d.summary) && !(cur && judgmentKey(d.summary)===cur));
   if(!rows.length) return '';
   const shown=rows.slice(0,EARLIER_SHOWN), rest=rows.slice(EARLIER_SHOWN);
   return '<div class="news-earlier"><p class="news-earlier-head muted">此前的判断</p><ol class="news-earlier-list">'+shown.map(deliveryLine).join('')+'</ol>'

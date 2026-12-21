@@ -160,3 +160,16 @@ test('UG-145: unavailable or stale summary warns clearly, hides fake 今日无�
   assert.match(html, /news-warn/);
   assert.match(html, /data-node="grok" data-state="bad"/);
 });
+
+test('UG-145: earlier judgments hide OpenRouter failure placeholders and keep real earlier judgments', async () => {
+  const base = grokMascot(snap(feed), NOW);
+  const web = [
+    { id: 'f00000000001', kind: 'news', delivered_at: '2026-12-15T05:20:00Z', mood: 'info', summary: '新闻已更新 39 条（AI 摘要暂不可用），最新：Here’s what happened in crypto today' },
+    { id: 'r00000000001', kind: 'news', delivered_at: '2026-12-15T04:20:00Z', mood: 'bearish', summary: '新闻摘要：此前真实判断，整体偏空。' },
+    { id: 'f00000000002', kind: 'news', delivered_at: '2026-12-15T03:20:00Z', mood: 'info', summary: '新闻已更新 38 条（AI 摘要暂不可用），最新：Ethereum Reserves on Binance Jump' },
+  ];
+  const html = grokDrawerMarkup({ ...base, web }, [], NOW).split('data-section="news"')[1].split('</section>')[0];
+  assert.doesNotMatch(html, /AI 摘要暂不可用/);
+  assert.match(html, /此前真实判断，整体偏空/);
+  assert.match(html, /此前的判断/);
+});
