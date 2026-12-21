@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-20T23:35:08Z",
+ "updated_at": "2026-12-21T05:41:43Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.548477832393103,
+   "stop": 6.548477832392617,
    "tp": null,
    "no_target": true,
-   "dist": 1.448498032393103,
+   "dist": 1.448498032392617,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -86,9 +86,9 @@
   "H-USDT-SWAP": {
    "side": -1,
    "entry": 0.0047050588,
-   "stop": 0.005605846462121854,
-   "tp": 0.0005341965833319216,
-   "dist": 0.0018958464621218537,
+   "stop": 0.005605846462277384,
+   "tp": 0.0005341965829897552,
+   "dist": 0.0018958464622773838,
    "trailing": true,
    "opened": 1796774400000,
    "strategy": "evolved",
@@ -104,15 +104,15 @@
   "ACT-USDT-SWAP": {
    "side": -1,
    "entry": 0.00729854,
-   "stop": 0.009921506635319606,
+   "stop": 0.00992150663531673,
    "tp": null,
    "no_target": true,
-   "dist": 0.0026229666353196064,
+   "dist": 0.0026229666353167302,
    "trailing": false,
    "opened": 1797292800000,
    "strategy": "evolved",
    "champion": "s23387",
-   "rank": 6,
+   "rank": 5,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
    "winding": false,
@@ -123,14 +123,14 @@
   "ETH-USDT-SWAP": {
    "side": -1,
    "entry": 1523.475244,
-   "stop": 1559.658449074298,
+   "stop": 1528.3132050742981,
    "tp": 1432.6553992635118,
    "dist": 36.183205074298094,
-   "trailing": false,
+   "trailing": true,
    "opened": 1797778800000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 5,
+   "rank": 4,
    "risk_factor": 0.333333,
    "seat_from": 1797660000000,
    "winding": false,
@@ -148,7 +148,7 @@
    "opened": 1797778800000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 5,
+   "rank": 4,
    "risk_factor": 0.333333,
    "seat_from": 1797660000000,
    "winding": false,
@@ -159,14 +159,14 @@
   "DOGE-USDT-SWAP": {
    "side": -1,
    "entry": 0.049050188,
-   "stop": 0.04926635210077798,
+   "stop": 0.04917635210077798,
    "tp": 0.04574614422704727,
    "dist": 0.0013163521007779806,
    "trailing": true,
    "opened": 1797778800000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 5,
+   "rank": 4,
    "risk_factor": 0.333333,
    "seat_from": 1797660000000,
    "winding": false,
@@ -175,9 +175,7 @@
    "sizing": "margin"
   }
  },
- "exits": {
-  "ENA-USDT-SWAP|1797717600000": "stop"
- },
+ "exits": {},
  "price_off_live": {},
  "price_off_live_exits": {}
 }
