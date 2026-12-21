@@ -425,13 +425,15 @@ export function aiNodes(snapshot, now = Date.now()) {
     const latest = grokDeliveries(snapshot)[0] || null;
     const delivered = latest ? latest.delivered_at : stamp(g.last_delivery_at) ? g.last_delivery_at : null;
     const fresh = delivered && ago(delivered, now) <= GROK_FRESH;
-    const ok = g.ok === true && fresh && g.web_ok === true;
+    const nf = snapshot && typeof snapshot.news_feed === 'object' ? snapshot.news_feed : null;
+    const newsBad = Boolean(nf && (nf.ai_ok === false || nf.summary_stale === true));
+    const ok = g.ok === true && fresh && g.web_ok === true && !newsBad;
     const evo = g.evolution && typeof g.evolution === 'object' ? g.evolution : null;
     nodes.push({
       id: 'grok', name: 'Grok 智能体 · 已接入', role: '新闻情绪分析 · 信号复核 · 策略进化复盘 / 提案', ok,
       checked: stamp(g.checked_at) ? g.checked_at : delivered,
       line: latest ? deliveryText(latest) : g.summary || '暂无交付',
-      reason: ok ? null : !delivered ? (g.reason || '暂无心跳') : !fresh ? '超过 24 小时未交付' : g.web_ok !== true ? '联网检查未通过' : g.reason || '状态异常',
+      reason: ok ? null : newsBad ? (nf.ai_error || (nf.summary_stale ? '新闻摘要已过时（等待本地助手更新）' : '新闻 AI 摘要暂不可用')) : !delivered ? (g.reason || '暂无心跳') : !fresh ? '超过 24 小时未交付' : g.web_ok !== true ? '联网检查未通过' : g.reason || '状态异常',
       meta: [delivered ? `最近交付 ${time(delivered)}` : null, g.web_ok === true ? '联网正常' : g.web_ok === false ? '联网异常' : null,
         evo && (stamp(evo.last_reviewed_at) || finite(num(evo.pending_proposals)))
           ? `策略进化复盘 ${stamp(evo.last_reviewed_at) ? time(evo.last_reviewed_at) : '—'}${finite(num(evo.pending_proposals)) ? ` · 待定提案 ${num(evo.pending_proposals)}` : ''}` : null,

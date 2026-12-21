@@ -548,6 +548,7 @@ html,body{font-variant-numeric:tabular-nums}
 .news-shock-meta{margin:2px 0 0;font-size:12px}
 .news-shock-item[data-direction="up"] .news-shock-event{color:#1a9f5c}
 .news-shock-none{margin:0 0 6px;font-size:12px}
+.news-warn{margin:0 0 6px;padding:6px 9px;border-radius:8px;border:1px solid #d97706aa;background:#d977061a;color:#d97706;font-size:12px;line-height:1.45}
 .news-stats{padding:6px 10px;border-radius:10px;background:#8881;margin-bottom:8px;font-size:12px}
 .news-stats p{margin:2px 0}
 .news-stats .down,.news-probs .down{color:#e5484d}.news-stats .up,.news-probs .up{color:#1a9f5c}

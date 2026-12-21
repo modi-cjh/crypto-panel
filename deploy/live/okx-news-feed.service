@@ -1,17 +1,15 @@
-# 每小时加密新闻（tools/news_feed.py run）：免费 RSS → 去重 / 币种标注 → 一次 OpenRouter 调用（Grok 优先，DeepSeek 备用）
-# 写中文摘要 → okx_live/news.json，并记录一条 Grok 心跳（kind news）。不读写交易状态、总开关、订单或参数。
+# 每小时加密新闻（tools/news_feed.py run）：免费 RSS → 去重 / 币种标注 → 读取本地摘要文件（okx_live/news_local_summary.json，不再调用 OpenRouter）
+# 写 okx_live/news.json；仅当本地摘要新鲜有效时记录 Grok 心跳（kind news）。不读写交易状态、总开关、订单或参数。
 [Unit]
-Description=MODI hourly crypto news feed (news.json for the Grok drawer and the AI entry gate)
+Description=MODI hourly crypto news feed (news.json for the Grok drawer; local summary, no OpenRouter)
 After=network-online.target
 Wants=network-online.target
-ConditionPathExists=/etc/modi-okx-live/ai-supervisor.env
 
 [Service]
 Type=oneshot
 User=modi-live
 Group=modi-live
 WorkingDirectory=/opt/modi-okx-live
-EnvironmentFile=/etc/modi-okx-live/ai-supervisor.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 tools/news_feed.py --data /var/lib/modi-okx-live run
 TimeoutStartSec=240

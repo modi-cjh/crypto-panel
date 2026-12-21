@@ -199,6 +199,10 @@ export function newsStatsMarkup(items){
     +'<p class="news-method muted">概率按条数计算：做空 = 利空 ÷（利空 + 利多），做多 = 利多 ÷（利空 + 利多）；偏空概率 = 做空概率；中性不计入</p>';
 }
 export function newsShocksMarkup(feed, items){
+  if(feed?.ai_ok===false || feed?.summary_stale===true){
+    const msg=feed?.ai_error || (feed?.summary_stale ? '摘要已过时，未完成最新重大冲击检查' : 'AI 摘要暂不可用，无法评估今日重大冲击');
+    return '<p class="news-shock-none news-warn" role="status">⚠ 重大冲击未检查：'+esc(msg)+'</p>';
+  }
   const ids=new Set(items.map(it=>it.id));
   const shocks=(Array.isArray(feed?.shocks)?feed.shocks:[]).filter(x=>x && typeof x.event==='string' && x.event && ids.has(x.id) && (x.direction==='up'||x.direction==='down'));
   if(!shocks.length) return feed?.shocks_checked ? '<p class="news-shock-none muted">今日无重大冲击</p>' : '';
@@ -240,9 +244,12 @@ export function newsFeedMarkup(feed, info, now=Date.now(), moreOpen=false){
   const shockIds=new Set((Array.isArray(feed?.shocks)?feed.shocks:[]).filter(x=>x&&x.id).map(x=>x.id));
   const listed=items.filter(it=>!shockIds.has(it.id));   // shock items are shown once, in the 重大冲击 section
   // UG-116c: one combined block — bar → counts → probabilities → current judgment → earlier hourly judgments
+  const unavailable=feed?.ai_ok===false || feed?.summary_stale===true;
+  const warnText=feed?.ai_error || (feed?.summary_stale ? '新闻摘要已过时，以下仅保留上次摘要' : 'AI 摘要暂不可用，以下为原始标题');
+  const warnBanner=unavailable ? '<p class="news-warn" role="status">⚠ '+esc(warnText)+'</p>' : '';
   const judge=feed?.summary
-    ? '<p class="grok-meta"><time>'+esc(when(at))+'</time>'+moodTag(mood)+(feed.summary_stale?'<span class="news-note">上次 AI 摘要</span>':'')+'</p><p class="grok-sum">'+esc(feed.summary)+'</p>'
-    : '<p class="grok-meta"><time>'+esc(when(feed?.generated_at))+'</time><span class="news-note">AI 摘要暂不可用，以下为原始标题</span></p>';
+    ? warnBanner+'<p class="grok-meta"><time>'+esc(when(at))+'</time>'+moodTag(mood)+(feed.summary_stale?'<span class="news-note">上次摘要（已过时）</span>':'')+'</p><p class="grok-sum">'+esc(feed.summary)+'</p>'
+    : '<p class="grok-meta"><time>'+esc(when(feed?.generated_at))+'</time><span class="news-note">AI 摘要暂不可用，以下为原始标题</span></p>'+warnBanner;
   const head='<div class="news-summary news-combined">'+newsProbBarMarkup(items)+newsStatsMarkup(items)+'<div class="news-judgment">'+judge+'</div>'+newsEarlierMarkup(info, feed?.summary, moreOpen)+'</div>';
   const top=listed.slice(0,NEWS_TOP).map(it=>newsRow(it,now)).join('');
   const rest=listed.slice(NEWS_TOP);

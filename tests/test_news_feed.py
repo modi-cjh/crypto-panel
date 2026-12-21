@@ -61,49 +61,85 @@ class FeedTests(unittest.TestCase):
         self.assertEqual([s['ok'] for s in doc['sources']], [True, True, False])
         self.assertEqual((self.data / 'okx_live' / 'news.json').stat().st_mode & 0o777, 0o600)
 
-    def test_ai_summary_translation_and_heartbeat(self):
+    def test_local_summary_translation_and_heartbeat_no_openrouter(self):
         calls = []
 
-        def caller(messages, key, model, base):
-            calls.append(model)
-            payload = json.loads(messages[1]['content'].split('<headlines>')[1].split('</headlines>')[0])
-            return json.dumps({'summary': 'BTC 跌破 4.7 万，市场偏空', 'mood': 'bearish',
-                               'items': [{'i': p['i'], 'zh': '中文' + str(p['i']), 's': 'bearish'} for p in payload]}), {'cost': 0.004}, model
+        def caller(*a, **k):
+            calls.append(a)
+            raise AssertionError('OpenRouter must never be called')
         fetch = self.fetch({'ua': A, 'ub': B, 'uc': A})
+        # First pass without local summary to obtain item ids; OpenRouter is not called and no fake Grok heartbeat is written
+        first = nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k'}, now=NOW, fetch=fetch, caller=caller, feeds=self.feeds())
+        self.assertEqual(calls, [])
+        self.assertFalse(first['ai']['ok'])
+        self.assertFalse(first['shocks_checked'])
+        self.assertFalse((self.data / 'okx_live' / 'grok_status.json').exists())
+
+        # Write a fresh local summary file
+        local_doc = {
+            'schema_version': 1,
+            'generated_at': nf.iso(NOW),
+            'by': 'local-grok-agent',
+            'summary': '整体偏空，资金流出主导短线情绪。',
+            'mood': 'bearish',
+            'items': {it['id']: {'zh': '中文' + str(i), 's': 'bearish'} for i, it in enumerate(first['items'])},
+            'shocks': [],
+        }
+        (self.data / 'okx_live' / nf.LOCAL_SUMMARY_FILE).write_text(json.dumps(local_doc, ensure_ascii=False), encoding='utf-8')
         doc = nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k'}, now=NOW, fetch=fetch, caller=caller, feeds=self.feeds())
-        self.assertEqual(calls, ['x-ai/grok-4.7'])
-        self.assertEqual((doc['summary'], doc['mood'], doc['ai']['ok'], doc['ai']['cost_usd']), ('BTC 跌破 4.7 万，市场偏空', 'bearish', True, 0.004))
+        self.assertEqual(calls, [])
+        self.assertEqual((doc['summary'], doc['mood'], doc['ai']['ok'], doc['ai']['mode'], doc['ai']['cost_usd']),
+                         ('整体偏空，资金流出主导短线情绪。', 'bearish', True, 'local', 0.0))
+        self.assertFalse(doc['summary_stale'])
+        self.assertTrue(doc['shocks_checked'])
         self.assertTrue(all(it['title_zh'].startswith('中文') for it in doc['items']))
         g = json.loads((self.data / 'okx_live' / 'grok_status.json').read_text())
         self.assertEqual((g['kind'], g['mood']), ('news', 'bearish'))
-        self.assertIn('BTC 跌破', g['summary'])
-        # next hour: translations are reused, only new headlines go to the model
-        seen = []
+        self.assertIn('整体偏空', g['summary'])
 
-        def caller2(messages, key, model, base):
-            seen.append(messages[1]['content'])
-            return json.dumps({'summary': 's', 'mood': 'neutral', 'items': []}), {}, model
-        nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k'}, now=NOW + dt.timedelta(hours=1), fetch=fetch, caller=caller2, feeds=self.feeds())
-        self.assertIn('Solana ETF sees outflows', seen[0])          # newest few always resent so the summary is current
-        again = json.loads((self.data / 'okx_live' / 'news.json').read_text())
-        self.assertTrue(all(it['title_zh'].startswith('中文') for it in again['items']))   # earlier translations kept
+        # Next hour (within LOCAL_SUMMARY_MAX_AGE_H): still fresh, translations kept
+        again = nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k'}, now=NOW + dt.timedelta(hours=1), fetch=fetch, caller=caller, feeds=self.feeds())
+        self.assertTrue(again['ai']['ok'])
+        self.assertFalse(again['summary_stale'])
+        self.assertTrue(all(it['title_zh'].startswith('中文') for it in again['items']))
 
-    def test_ai_failure_falls_back_to_deepseek_then_raw_headlines(self):
-        models = []
+    def test_missing_or_stale_local_summary_marks_unhealthy_and_shocks_unchecked(self):
+        calls = []
 
-        def caller(messages, key, model, base):
-            models.append(model)
-            raise nf.ModelError(model + ': HTTP 500')
+        def caller(*a, **k):
+            calls.append(a)
+            raise AssertionError('OpenRouter must never be called')
         fetch = self.fetch({'ua': A, 'ub': B, 'uc': A})
-        doc = nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k', 'DEEPSEEK_MODEL': 'deepseek/deepseek-v4-flash'}, now=NOW,
-                     fetch=fetch, caller=caller, feeds=self.feeds())
-        self.assertEqual(models, ['x-ai/grok-4.7', 'deepseek/deepseek-v4-flash'])
+        # Missing local summary -> raw headlines, ai_ok=False, shocks_checked=False, no heartbeat
+        doc = nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k'}, now=NOW, fetch=fetch, caller=caller, feeds=self.feeds())
+        self.assertEqual(calls, [])
         self.assertFalse(doc['ai']['ok'])
         self.assertEqual(len(doc['items']), 3)
         self.assertNotIn('title_zh', doc['items'][0])
         view = nf.public_view(doc)
         self.assertEqual(len(view['items']), 3)
         self.assertFalse(view['ai_ok'])
+        self.assertFalse(view['shocks_checked'])
+        self.assertTrue(view['ai_error'])
+
+        # Stale local summary (> 12h old) -> summary_stale=True, shocks_checked=False
+        stale_doc = {
+            'schema_version': 1,
+            'generated_at': nf.iso(NOW - dt.timedelta(hours=nf.LOCAL_SUMMARY_MAX_AGE_H + 1)),
+            'by': 'local-grok-agent',
+            'summary': '旧摘要',
+            'mood': 'neutral',
+            'items': {},
+            'shocks': [],
+        }
+        (self.data / 'okx_live' / nf.LOCAL_SUMMARY_FILE).write_text(json.dumps(stale_doc, ensure_ascii=False), encoding='utf-8')
+        doc2 = nf.run(self.data, env={}, now=NOW, fetch=fetch, caller=caller, feeds=self.feeds())
+        self.assertFalse(doc2['ai']['ok'])
+        self.assertFalse(doc2['shocks_checked'])
+        self.assertIn('过时', doc2['ai']['error'])
+        view2 = nf.public_view(doc2)
+        self.assertFalse(view2['ai_ok'])
+        self.assertFalse(view2['shocks_checked'])
 
     def test_all_feeds_failing_keeps_previous_list(self):
         fetch = self.fetch({'ua': A, 'ub': B, 'uc': A})
@@ -251,14 +287,21 @@ class Ug116SummaryTests(unittest.TestCase):
             {'instId': 'BTC-USDT-SWAP', 'last': '80', 'open24h': '100'},
             {'instId': 'ETH-USDT-SWAP', 'last': '81', 'open24h': '100'}]}).encode()
 
-        def caller(messages, key, model, base):
-            payload = json.loads(messages[1]['content'].split('<headlines>')[1].split('</headlines>')[0])
-            i = next(p['i'] for p in payload if 'cryptography' in p['title'])
-            sent = {'bearish' if 'crash' in p['title'] or 'outflows' in p['title'] else 'neutral' for p in payload}
-            return json.dumps({'summary': '整体偏空，安全事件主导。', 'mood': 'bearish',
-                               'items': [{'i': p['i'], 'zh': '测试标题' + str(p['i']), 's': 'bearish' if ('crash' in p['title'] or 'outflows' in p['title']) else 'neutral'} for p in payload],
-                               'shocks': [{'i': i, 'event': 'AI 破解比特币加密算法，BTC 与 ETH 暴跌', 'coins': ['BTC', 'ETH'], 'direction': 'down', 'est_move_pct': 20}]}), {}, model
-        doc = nf.run(self.data, env={'DEEPSEEK_API_KEY': 'k'}, now=NOW, fetch=fetch, caller=caller,
+        seed = nf.run(self.data, env={}, now=NOW, fetch=fetch, use_ai=False,
+                      feeds=(('T', 'https://t.example/rss'),), ticker_fetch=tick)
+        shock_item = next(it for it in seed['items'] if 'cryptography' in it['title'])
+        local_doc = {
+            'schema_version': 1,
+            'generated_at': nf.iso(NOW),
+            'by': 'local-grok-agent',
+            'summary': '整体偏空，安全事件主导。',
+            'mood': 'bearish',
+            'items': {it['id']: {'zh': '测试标题' + str(i), 's': 'bearish' if ('crash' in it['title'] or 'outflows' in it['title']) else 'neutral'}
+                      for i, it in enumerate(seed['items'])},
+            'shocks': [{'id': shock_item['id'], 'event': 'AI 破解比特币加密算法，BTC 与 ETH 暴跌', 'coins': ['BTC', 'ETH'], 'direction': 'down', 'est_move_pct': 20}],
+        }
+        (self.data / 'okx_live' / nf.LOCAL_SUMMARY_FILE).write_text(json.dumps(local_doc, ensure_ascii=False), encoding='utf-8')
+        doc = nf.run(self.data, env={}, now=NOW, fetch=fetch,
                      feeds=(('T', 'https://t.example/rss'),), ticker_fetch=tick)
         self.assertEqual(len(doc['shocks']), 1)
         sh = doc['shocks'][0]

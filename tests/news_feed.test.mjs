@@ -138,3 +138,25 @@ test('UG-116c: legend lists only the segments whose label did not fit', async ()
   assert.doesNotMatch(legend, /news-prob-key bear|news-prob-key neutral/);
   assert.doesNotMatch(newsProbBarMarkup(mk(20, 20, 20)), /news-prob-legend/);
 });
+
+test('UG-145: unavailable or stale summary warns clearly, hides fake 今日无重大冲击, and marks Grok node unhealthy', async () => {
+  const { aiNodes } = await import('../assets/live.mjs');
+  const staleFeed = {
+    ...feed,
+    ai_ok: false,
+    summary_stale: true,
+    shocks_checked: true,
+    shocks: [],
+    ai_error: '本地摘要已过时（超过 12 小时未更新，等待本地助手更新）',
+  };
+  const s = snap(staleFeed);
+  const nodes = aiNodes(s, NOW);
+  const grok = nodes.find(n => n.id === 'grok');
+  assert.equal(grok.ok, false);
+  assert.match(grok.reason, /本地摘要已过时/);
+  const html = grokDrawerMarkup({ ...grokMascot(s, NOW), nodes }, [], NOW);
+  assert.doesNotMatch(html, /今日无重大冲击/);
+  assert.match(html, /重大冲击未检查/);
+  assert.match(html, /news-warn/);
+  assert.match(html, /data-node="grok" data-state="bad"/);
+});
