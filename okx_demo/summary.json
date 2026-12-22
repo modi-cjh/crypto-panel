@@ -1,8 +1,8 @@
 {
- "updated_at": "2026-12-22T11:39:03Z",
- "equity": 6235.127744141658,
- "available": 5599.727771284515,
- "day_start": 6124.063410316728,
+ "updated_at": "2026-12-22T19:21:13Z",
+ "equity": 6308.188563357574,
+ "available": 5673.811507643288,
+ "day_start": 6308.188563357574,
  "paused": false,
  "halted": false,
  "dry_run": false,
@@ -12,11 +12,11 @@
    "side": "long",
    "contracts": "2471",
    "avgPx": "0.1035698502630515",
-   "markPx": "0.1034",
-   "upl": "-4.197000000002476",
-   "uplRatio": "-0.0131196685228456",
+   "markPx": "0.1046",
+   "upl": "25.454999999997344",
+   "uplRatio": "0.0795713991538722",
    "lever": "8",
-   "margin": "319.37675",
+   "margin": "323.08325",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -26,11 +26,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007083",
-   "upl": "-32.36570999996659",
-   "uplRatio": "-0.1039362773644534",
+   "markPx": "0.006977",
+   "upl": "0.7402100000334721",
+   "uplRatio": "0.0023770426130461",
    "lever": "7",
-   "margin": "316.0232228571428",
+   "margin": "311.29380571428567",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -148,13 +148,13 @@
    "posSide": "long",
    "strategy": "evolved",
    "contracts": "2471",
-   "stop": 0.09931462338101289,
+   "stop": 0.1029946233810129,
    "target": 0.11025353131365764,
    "leverage": 8,
    "entry": 0.1034,
    "init_stop": 0.09931462338101289,
    "dist": 0.004005376618987104,
-   "best": 0.1034,
+   "best": 0.107,
    "clOrdId": "evalgo1797930000",
    "opened_at": 1797939543489,
    "status": "open",
@@ -164,6 +164,8 @@
    "live_dist": 0.004085376618987113,
    "risk_factor": 1.0,
    "ordId": "4208972219681337345",
+   "trail_unit": 0.004005376618987104,
+   "trailing": true,
    "key": "ALGO-USDT-SWAP|1797930000000"
   }
  ],
@@ -1244,6 +1246,10 @@
   [
    1797939543489,
    6235.13
+  ],
+  [
+   1797967273479,
+   6308.19
   ]
  ],
  "closed_trades": 65,
@@ -1652,6 +1658,14 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-22T19:21:13Z",
+   "action": "amend_stop",
+   "inst": "ALGO-USDT-SWAP",
+   "dry_run": false,
+   "old": 0.09931462338101289,
+   "new": 0.1029946233810129
+  },
+  {
    "ts": "2026-12-22T11:39:03Z",
    "action": "skip",
    "inst": "FIL-USDT-SWAP",
@@ -1923,15 +1937,6 @@
    "ts": "2026-12-17T20:35:08Z",
    "action": "skip",
    "inst": "SOL-USDT-SWAP",
-   "dry_run": false,
-   "reason": "against_btc_trend",
-   "btc_trend": -1,
-   "bars": 168
-  },
-  {
-   "ts": "2026-12-17T15:06:37Z",
-   "action": "skip",
-   "inst": "BTC-USDT-SWAP",
    "dry_run": false,
    "reason": "against_btc_trend",
    "btc_trend": -1,

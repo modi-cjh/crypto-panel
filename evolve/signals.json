@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-22T11:37:53Z",
+ "updated_at": "2026-12-22T19:20:20Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -9,7 +9,7 @@
   "s40430",
   "s51343",
   "s23387",
-  "s52789"
+  "s58248"
  ],
  "instruments": [
   "BTC-USDT-SWAP",
@@ -120,35 +120,17 @@
    "leverage": 7,
    "sizing": "margin"
   },
-  "FIL-USDT-SWAP": {
-   "side": -1,
-   "entry": 0.42681462000000003,
-   "stop": 0.4397519701422333,
-   "tp": 0.3943418711429946,
-   "dist": 0.012937350142233234,
-   "trailing": false,
-   "opened": 1797919200000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 6,
-   "risk_factor": 1.0,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "sizing": "margin"
-  },
   "ALGO-USDT-SWAP": {
    "side": 1,
    "entry": 0.100200036,
-   "stop": 0.09931462338101289,
+   "stop": 0.10246462338101289,
    "tp": 0.11025353131365764,
    "dist": 0.004005376618987104,
    "trailing": true,
    "opened": 1797930000000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 6,
+   "rank": 7,
    "risk_factor": 1.0,
    "seat_from": 1797660000000,
    "winding": false,
@@ -160,7 +142,8 @@
  "exits": {
   "ETH-USDT-SWAP|1797778800000": "trailing_stop",
   "SOL-USDT-SWAP|1797778800000": "trailing_stop",
-  "DOGE-USDT-SWAP|1797778800000": "trailing_stop"
+  "DOGE-USDT-SWAP|1797778800000": "trailing_stop",
+  "FIL-USDT-SWAP|1797919200000": "trailing_stop"
  },
  "price_off_live": {},
  "price_off_live_exits": {}

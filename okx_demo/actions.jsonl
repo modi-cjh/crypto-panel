@@ -353,3 +353,4 @@
 {"ts": "2026-12-20T23:35:58Z", "action": "skip", "inst": "DOGE-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
 {"ts": "2026-12-22T11:39:03Z", "action": "skip", "inst": "FIL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-22T11:39:03Z", "action": "open", "inst": "ALGO-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "2471", "price": 0.1034, "stop": "0.0993", "target": "0.1103", "leverage": 8, "risk_usdt": 100.95}
+{"ts": "2026-12-22T19:21:13Z", "action": "amend_stop", "inst": "ALGO-USDT-SWAP", "dry_run": false, "old": 0.09931462338101289, "new": 0.1029946233810129}
