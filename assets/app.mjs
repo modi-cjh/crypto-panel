@@ -18,6 +18,7 @@ import { chartAvailable, createCandleCharts, createTradeChart } from './charts.m
 import { EVOLVE_URL, EVOLVE_NODES_URL, validNodeDetails, needsDetails, validEvolve, loopSVG, statsMarkup, fitnessSVG, graphSVG, detailMarkup, teamMarkup, homeCardMarkup, dataCaption, replayGenerations, replayState, replayDelays, updateSchedule, evolveIntroMarkup } from './evolve.mjs?v=20261115-evolve';
 import { GeneFx } from './evolve-fx.mjs';
 import { aiReviewMarkup } from './evolve-ai.mjs';
+import { initM2aPanel, refreshM2aPanel, renderM2aViews } from './m2a-panel.mjs';
 
 const $ = id => document.getElementById(id);
 configureMotion();
@@ -257,7 +258,7 @@ function renderLive() {
   renderPinned(v, fresh);
   updateCompanion(v);
   renderStatusPill();
-  renderHeaderMaster();
+  renderHeaderMaster(); renderM2aViews(live);
   if (route !== 'home') return;
   if (!live) { setText($('live-fresh'), fresh.text); return; }
   rollNumber($('live-equity'), v.equity, .01);
@@ -674,14 +675,14 @@ function navigate() {
   if (['#/paper', '#/sim'].includes(location.hash)) { location.replace('#/'); return; }   // retired pages (simulated account)
   const hash = location.hash || '#/';
   const match = /^#\/coin\/([A-Z0-9]+-USDT-SWAP)$/.exec(hash);
-  route = match ? 'coin' : hash === '#/market' ? 'market' : hash === '#/evolve' ? 'evolve' : 'home';
+  route = match ? 'coin' : hash === '#/market' ? 'market' : hash === '#/evolve' ? 'evolve' : hash === '#/control' ? 'control' : 'home';
   if (match) coin = match[1];
   candleCharts?.destroy(); candleCharts = null; $('chart-levels').replaceChildren();
-  for (const page of ['home', 'market', 'coin', 'evolve']) $(`${page}-page`).hidden = route !== page;
+  for (const page of ['home', 'control', 'market', 'coin', 'evolve']) $(`${page}-page`).hidden = route !== page;
   document.querySelectorAll('[data-nav]').forEach(a => { const active = a.dataset.nav === (route === 'coin' ? 'market' : route); a.classList.toggle('active', active); if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.querySelectorAll('[data-timeframe]').forEach(b => { const active = b.dataset.timeframe === timeframe; b.classList.toggle('active', active); b.setAttribute('aria-pressed', String(active)); });
   setError('candles', null);
-  document.title = route === 'coin' ? `${coin.split('-')[0]} · MODI 实盘看板` : route === 'market' ? '市场行情 · MODI 实盘看板' : route === 'evolve' ? '策略进化 · MODI 交易团队' : 'MODI · AI 交易团队 · OKX 实盘看板';
+  document.title = route === 'coin' ? `${coin.split('-')[0]} · MODI 实盘看板` : route === 'market' ? '市场行情 · MODI 实盘看板' : route === 'evolve' ? '策略进化 · MODI 交易团队' : route === 'control' ? '系统管控 · MODI 交易团队' : 'MODI · AI 交易团队 · OKX 实盘看板';
   document.documentElement.dataset.route = route;
   if (route === 'coin') {
     $('coin-title').textContent = coin.replace('-USDT-SWAP', '') + ' / USDT 永续'; renderQuote();
@@ -690,7 +691,7 @@ function navigate() {
     refreshCandles(); refreshSlow();
   } else if (route === 'market') { renderMarket(); refreshSlow(); }
   if (route === 'evolve') { refreshEvolve(); queueMicrotask(() => geneFx.kick()); }   // resume the gene-pool motion
-  renderEvolve(); renderLive(); syncStreams();
+  if (route === 'control') refreshM2aPanel(live); renderM2aViews(live); renderEvolve(); renderLive(); syncStreams();
 }
 $('search').addEventListener('input', renderMarket);
 $('market-table').addEventListener('click', event => {
@@ -725,7 +726,7 @@ document.addEventListener('visibilitychange', () => {
   btn.addEventListener('click', () => { const next = effective() === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); try { localStorage.setItem('modi-theme', next); } catch {} paint(); });
 })();
 navigate();
-refreshPrices(); refreshLive(); refreshNewsFeed(); refreshRtWatch();
+refreshPrices(); refreshLive(); refreshNewsFeed(); refreshRtWatch(); initM2aPanel();
 setInterval(() => { if (!document.hidden) { refreshPrices(); renderLive(); updateStreamStatus(); } }, 8000);
 setInterval(() => { if (!document.hidden) { if (route === 'coin') refreshCandles(); refreshLive(); refreshNewsFeed(); refreshRtWatch(); refreshSlow(); refreshEvolve();
   for (const stream of [quoteStream, candleStream]) if (stream?.state === '实时' && Date.now() - stream.lastData > 45000) stream.socket?.close(); } }, 60000);

@@ -65,7 +65,8 @@ ALLOWED_ORIGIN = 'https://modi-cjh.github.io'
 RATE_PER_MIN, RATE_BURST = 30, 15   # per client IP (Caddy passes the client address in X-Forwarded-For)
 MAX_CLIENTS = 5000
 PUBLIC_BASE = 'https://www.okx.com'
-ROUTES = ('/live.json', '/tickers.json', '/healthz', '/news.json', '/rt.json')
+ROUTES = ('/live.json', '/tickers.json', '/healthz', '/news.json', '/rt.json', '/m2a.json')
+M2A_DIR = '/var/lib/modi-okx-m2a'
 RT_DIR = '/var/lib/modi-okx-rt'   # real-time watcher status (tools/rt_watch.py); missing = {"error":"no rt"}
 CANDLE_BARS = frozenset(('1m', '3m', '5m', '15m', '30m', '1H', '2H', '4H', '6H', '12H', '1D', '2D', '3D', '1W', '1M',
                          '6Hutc', '12Hutc', '1Dutc', '2Dutc', '3Dutc', '1Wutc', '1Mutc'))
@@ -256,6 +257,7 @@ class Feed:
     def __init__(self, data_dir, client, public=public_get, clock=time.time, control_file=None, rt_dir=None):
         self.data, self.client, self.public, self.clock = Path(data_dir), client, public, clock
         self.rt_dir = Path(rt_dir or os.environ.get('OKX_RT_DIR') or RT_DIR)
+        self.m2a_dir = Path(os.environ.get('OKX_M2A_DIR') or M2A_DIR)
         self.control_file = Path(control_file or os.environ.get('OKX_MASTER_SWITCH_FILE') or master_switch.DEFAULT_FILE)
         self.lock = threading.Lock()
         self.live = self.tickers = None             # rendered bytes
@@ -421,6 +423,18 @@ class Feed:
             return b'{"error":"news not published"}'
         return text.encode()
 
+    def m2a_body(self):
+        """GET /m2a.json: M2a 24/7 read-only shadow status."""
+        try:
+            import m2a_shadow
+            view = m2a_shadow.public_view(json.loads((self.m2a_dir / "status.json").read_text(encoding="utf-8")))
+        except Exception:                      # noqa: BLE001
+            view = None
+        if not view:
+            return b'{"error":"no m2a"}'
+        text = json.dumps(view, ensure_ascii=False, separators=(",", ":"))
+        return text.encode("utf-8")
+
     def rt_body(self):
         """GET /rt.json: the real-time watcher's status (would-trigger count per UTC day, last event), whitelisted by
         rt_watch.public_view and checked like /live.json. Missing / bad file or module → {"error":"no rt"}."""
@@ -448,6 +462,8 @@ class Feed:
             return self.news_body()
         if path == '/rt.json':
             return self.rt_body()
+        if path == '/m2a.json':
+            return self.m2a_body()
         if path == '/live.json':
             return self.fresh_master(live)
         age = None if not self.live_at else round(self.clock() - self.live_at)

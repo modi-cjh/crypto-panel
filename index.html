@@ -18,16 +18,16 @@
   <meta name="apple-mobile-web-app-title" content="MODI">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="./assets/style.css?v=20261116-dash">
-  <link rel="stylesheet" href="./assets/apple.css?v=20261215-ug116c">
+  <link rel="stylesheet" href="./assets/apple.css?v=20261222-m2a">
   <script defer src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-  <script type="module" src="./assets/app.mjs?v=20261215-ug116c"></script>
+  <script type="module" src="./assets/app.mjs?v=20261222-m2a"></script>
 </head>
 <body>
   <div id="toasts" role="status" aria-live="polite"></div>
   <header class="header">
     <a class="brand" href="#/" aria-label="实盘账户首页"><span class="brand-icon" aria-hidden="true">M<span>✦</span></span><span><b>MODI</b> · AI 交易团队<small class="brand-sub">OKX 实盘 · 真实资金</small></span></a>
     <div class="header-status"><span id="day-number" class="day-number">DAY —</span><time id="utc-clock">— UTC+7</time></div>
-    <nav aria-label="主导航"><a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>实盘账户</a><a href="#/evolve" data-nav="evolve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19m0 3.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg>策略进化</a><a href="#/market" data-nav="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5 8.5 11l4 4 6.5-8.5 1.8 1.4-8.1 10.6-4-4-4.2 5z"/></svg>市场行情</a><button id="connection" class="connection" type="button" aria-haspopup="dialog" aria-controls="diag" title="点击查看连接诊断"><span id="connection-dot" class="dot"></span><span id="connection-text">正在连接</span></button></nav>
+    <nav aria-label="主导航"><a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>实盘账户</a><a href="#/control" data-nav="control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10v2H4zm0 8h16v2H4zm12-8h4v2h-4zm-6-3h2v8h-2zm6 8h2v8h-2z"/></svg>系统管控</a><a href="#/evolve" data-nav="evolve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19m0 3.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg>策略进化</a><a href="#/market" data-nav="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5 8.5 11l4 4 6.5-8.5 1.8 1.4-8.1 10.6-4-4-4.2 5z"/></svg>市场行情</a><button id="connection" class="connection" type="button" aria-haspopup="dialog" aria-controls="diag" title="点击查看连接诊断"><span id="connection-dot" class="dot"></span><span id="connection-text">正在连接</span></button></nav>
     <aside class="pinned-balance" aria-label="常驻实盘权益"><span id="live-light" class="live-light" data-state="wait" role="status" title="正在读取实盘快照"><i class="live-light-dot" aria-hidden="true"></i><b>等待数据</b></span><strong id="pinned-equity">—</strong><span id="pinned-pct">—</span>
       <span class="visually-hidden"><span id="pinned-label-text">OKX 实盘权益</span> <span id="pinned-mode" class="mode-tag">实盘</span><span id="pinned-daily">当日盈亏 · 等待数据</span><small id="pinned-source">OKX 实盘 · 约每小时同步</small><small id="pinned-time">— UTC+7</small></span></aside>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深色或浅色主题" title="浅色 / 深色">暗</button>
@@ -40,6 +40,7 @@
 
     <section id="home-page" class="page" aria-label="OKX 实盘账户">
       <div class="command-heading"><div><span class="eyebrow">MODI / 实盘指挥舱</span><h1>实盘账户<span class="heading-dot" aria-hidden="true"></span></h1><p>OKX 实盘 · 真实资金，风险自负，不构成投资建议。</p></div><span class="sector-label">真实资金 <i></i> 账户总览</span></div>
+      <div id="m2a-home-banner" class="m2a-home-banner" aria-live="polite"></div>
       <p id="live-error" class="alert" hidden></p>
       <section id="home-live" class="home-sim" aria-label="OKX 实盘账户">
         <section class="panel okx-hero"><span class="module-label">01 / 账户中枢</span><div class="okx-hero-top"><h1>OKX 实盘账户权益 <span class="mode-tag">真实资金</span></h1><span id="live-status" class="pill">等待数据</span></div><div class="equity-number"><strong id="live-equity">—</strong><small>USDT</small></div><p id="live-day" class="okx-ret">当日盈亏 —</p><p id="live-meta" class="muted">可用 — USDT</p><p id="live-fresh" class="muted" role="status">等待实盘快照</p><div class="panel-heading okx-curve-head"><h2>资金曲线</h2></div><div id="live-curve" class="sim-curve"><p class="skeleton" role="status">数据加载中</p></div></section>
@@ -80,6 +81,11 @@
       <p class="panel-caption" id="evolve-caption"></p>
     </section>
     <noscript><p class="note">请启用 JavaScript 以加载行情与实盘数据。</p></noscript>
+    <section id="control-page" class="page" aria-label="系统管控台" hidden>
+      <div class="command-heading"><div><span class="eyebrow">MODI / 系统管控台</span><h1>交易系统管控<span class="heading-dot" aria-hidden="true"></span></h1><p>统一查看实盘暂停保护、手动仓位隔离与 M2a 新策略 24/7 新加坡影子运行状态。</p></div><span class="sector-label">暂不开单 <i></i> 只读影子观察</span></div>
+      <div id="control-root"></div>
+    </section>
+
   </main>
   <dialog id="trade-chart" class="trade-chart" aria-labelledby="trade-chart-title"><div class="trade-chart-head"><h2 id="trade-chart-title">K 线</h2><button id="trade-chart-close" class="pill" type="button">关闭</button></div><p id="trade-chart-meta" class="muted"></p><div id="trade-chart-levels" class="chart-levels"></div><div id="trade-chart-box" class="trade-chart-box"></div><p id="trade-chart-note" class="muted trade-chart-note"></p></dialog>
   <dialog id="master-confirm" class="master-confirm" aria-labelledby="master-confirm-title" aria-describedby="master-confirm-text">

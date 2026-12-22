@@ -581,3 +581,77 @@ html,body{font-variant-numeric:tabular-nums}
 .news-earlier-more,.news-other{margin-top:4px}
 .news-earlier-more>summary,.news-other>summary{cursor:pointer;font-size:12px;padding:4px;color:var(--accent,#3b6cf6)}
 .news-other{margin-top:8px}
+
+
+/* ---- M2a 策略与系统管控台 (2026-12-22) ---- */
+.m2a-home-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px 18px; margin: 0 0 16px; border-radius: 16px;
+  background: var(--card, rgba(255,255,255,0.85)); border: 1px solid var(--border, rgba(128,128,128,0.18));
+  box-shadow: 0 4px 18px rgba(0,0,0,0.04);
+}
+.m2a-banner-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.m2a-pill {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.01em;
+}
+.m2a-pill-pause { background: rgba(255, 149, 0, 0.14); color: #c86a00; }
+.m2a-pill-shadow { background: rgba(0, 122, 255, 0.13); color: #0066d6; }
+.m2a-pill-warn { background: rgba(52, 199, 89, 0.15); color: #1f8a3c; }
+[data-theme="dark"] .m2a-pill-pause { background: rgba(255, 159, 10, 0.2); color: #ffb340; }
+[data-theme="dark"] .m2a-pill-shadow { background: rgba(10, 132, 255, 0.22); color: #5ac8fa; }
+.m2a-banner-meta { margin: 0; font-size: 13px; color: var(--muted, #6e6e73); }
+.m2a-banner-meta b { color: var(--text, inherit); }
+.m2a-banner-cta {
+  display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 10px;
+  background: var(--accent, #007aff); color: #fff !important; font-size: 13px; font-weight: 600;
+  text-decoration: none; white-space: nowrap;
+}
+.m2a-card {
+  background: var(--card, rgba(255,255,255,0.9)); border: 1px solid var(--border, rgba(128,128,128,0.18));
+  border-radius: 18px; padding: 18px 20px; margin-bottom: 16px;
+}
+.m2a-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.m2a-card-head h2 { margin: 2px 0 0; font-size: 18px; }
+.m2a-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.m2a-stat {
+  padding: 12px 14px; border-radius: 12px; background: var(--surface, rgba(128,128,128,0.06));
+  display: flex; flex-direction: column; gap: 4px;
+}
+.m2a-stat small { font-size: 12px; color: var(--muted, #6e6e73); }
+.m2a-stat strong { font-size: 16px; }
+.m2a-stat span { font-size: 12px; color: var(--muted, #6e6e73); line-height: 1.45; }
+.m2a-pause-txt { color: #c86a00; }
+[data-theme="dark"] .m2a-pause-txt { color: #ffb340; }
+.m2a-note { margin: 12px 0 0; font-size: 12px; color: var(--muted, #6e6e73); line-height: 1.5; }
+.m2a-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.m2a-kpi {
+  padding: 12px 14px; border-radius: 12px; background: var(--surface, rgba(128,128,128,0.06));
+  display: flex; flex-direction: column; gap: 4px;
+}
+.m2a-kpi small { font-size: 12px; color: var(--muted, #6e6e73); }
+.m2a-kpi strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.m2a-kpi span { font-size: 12px; }
+.m2a-table-wrap { overflow-x: auto; }
+.m2a-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.m2a-table th, .m2a-table td { padding: 10px 8px; border-bottom: 1px solid var(--border, rgba(128,128,128,0.14)); text-align: left; white-space: nowrap; }
+.m2a-table th { font-size: 12px; color: var(--muted, #6e6e73); font-weight: 600; }
+.m2a-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.m2a-sub { display: block; font-size: 11px; opacity: 0.8; }
+.m2a-side { font-weight: 700; }
+.m2a-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px;
+  font-size: 11px; background: rgba(0,122,255,0.12); color: #0066d6;
+}
+.m2a-two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.m2a-judges { display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; }
+.m2a-judge-row { padding: 10px 12px; border-radius: 10px; background: var(--surface, rgba(128,128,128,0.06)); font-size: 12px; }
+.m2a-judge-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.m2a-judge-body { display: flex; gap: 6px; flex-wrap: wrap; line-height: 1.5; }
+.m2a-rej { padding: 2px 7px; border-radius: 6px; background: rgba(128,128,128,0.12); }
+.m2a-rules { margin: 0 0 12px; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.m2a-coins { display: flex; gap: 6px; flex-wrap: wrap; }
+.m2a-coin-chip {
+  padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background: var(--surface, rgba(128,128,128,0.08));
+}
