@@ -1074,6 +1074,10 @@
   [
    1797905442187,
    6120.64
+  ],
+  [
+   1797939543489,
+   6235.13
   ]
  ],
  "mirrored": {
@@ -2744,6 +2748,29 @@
    "side": -1,
    "posSide": "net",
    "reason": "too_old"
+  },
+  "ALGO-USDT-SWAP|1797930000000": {
+   "inst": "ALGO-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "2471",
+   "stop": 0.09931462338101289,
+   "target": 0.11025353131365764,
+   "leverage": 8,
+   "entry": 0.1034,
+   "init_stop": 0.09931462338101289,
+   "dist": 0.004005376618987104,
+   "best": 0.1034,
+   "clOrdId": "evalgo1797930000",
+   "opened_at": 1797939543489,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s51343",
+   "live_dist": 0.004085376618987113,
+   "risk_factor": 1.0,
+   "ordId": "4208972219681337345"
   }
  },
  "paused": false,
