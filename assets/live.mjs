@@ -270,7 +270,7 @@ export function tradeStatsMarkup(doc, snapshot) {
     seeds.map(r => `<tr><td>${esc(r.key)}</td><td>${esc(r.trades)}</td><td>${finite(num(r.win_rate)) ? fmt(num(r.win_rate), 1) + '%' : '—'}</td>` +
       `<td class="${tone(num(r.pnl))}">${finite(num(r.pnl)) ? signed(num(r.pnl)) : '—'}</td><td>${ratio(num(r.payoff))}</td><td class="${tone(num(r.avg_r))}">${finite(num(r.avg_r)) ? signed(num(r.avg_r)) : '—'}</td></tr>`).join('') +
     '</tbody></table></div>' : '<p class="empty">按种子统计会在第一笔平仓后出现</p>';
-  return grid + `<h3 class="seed-title">各种子表现</h3>` + table;
+  return grid + (seeds.length ? `<details class="seed-more"><summary class="seed-title">各种子表现（${seeds.length}）</summary>${table}</details>` : `<h3 class="seed-title">各种子表现</h3>` + table);
 }
 
 // ---- candle chart for a position / closed trade -------------------------------------------------

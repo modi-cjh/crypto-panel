@@ -38,6 +38,82 @@ RULES_ZH = [
 ]
 
 
+# ---- UG-155: 曲线 / 参数 / 健康（只读，不改变任何交易判断） ----
+CURVE_MAX = 500
+CURVE_FILE = "curve.json"
+MASTER_SWITCH_FILE = Path("/var/lib/modi-okx-control/master_switch.json")
+HEARTBEAT_ALERT_S = 180
+BAR_LAG_ALERT_MIN = 20
+MEM_ALERT_MB = 100  # 服务内存上限 120M
+
+
+def parse_utc7(text):
+    """'YYYY-MM-DD HH:MM:SS UTC+7' -> epoch ms（解析失败返回 None）。"""
+    if not isinstance(text, str):
+        return None
+    try:
+        dt = datetime.strptime(text.replace(" UTC+7", "").strip(), "%Y-%m-%d %H:%M:%S")
+        return int(dt.replace(tzinfo=UTC7).timestamp() * 1000)
+    except ValueError:
+        return None
+
+
+def rss_mb():
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return round(int(line.split()[1]) / 1024.0, 1)
+    except Exception:
+        pass
+    return None
+
+
+def strategy_params():
+    """直接从引擎配置 eng.CFG / eng.INSTS 读取，保证与实际运行参数一致。"""
+    c = eng.CFG
+    return {
+        "source": "engine_config",
+        "timeframe": "15m",
+        "bar_minutes": 15,
+        "close_delay_sec": CLOSE_DELAY_S,
+        "price_poll_sec": PRICE_POLL_S,
+        "macro_filter": {
+            "basis": "BTC",
+            "ema_fast_hours": 72,
+            "ema_slow_hours": 168,
+            "rule": "72h EMA 在 168h EMA 上方且 BTC 现价在 168h EMA 上方 = 偏多只做多；两者反向且现价在下方 = 偏空只做空；其余观望不开新仓",
+        },
+        "entry": {
+            "channel_hours": 48,
+            "trend_ema_hours": 168,
+            "max_extension_atr": c["extAtr"],
+            "rule": "15m 收盘突破过去 48 小时高点（做多）/ 跌破过去 48 小时低点（做空），个币须顺自身 168h EMA，突破偏离不超过上限×1H ATR",
+        },
+        "stop": {
+            "init_atr_mult": c["stopAtr"],
+            "min_stop_pct": round(c["minStopPct"] * 100, 2),
+            "max_stop_pct": round(c["maxStopPct"] * 100, 2),
+            "trail_channel_hours": 24,
+            "trail_rule": "无固定止盈；每根 15m 收盘按过去 24 小时反向通道只收紧移动止损",
+            "realtime_check_sec": PRICE_POLL_S,
+        },
+        "risk": {
+            "max_total": c["maxTotal"],
+            "max_same_side": c["maxSameSide"],
+            "corr_threshold": c["corrTh"],
+            "corr_max_same_side": c["corrMax"],
+            "cooldown_bars": c["coolBars"],
+            "cooldown_hours": round(c["coolBars"] * 15 / 60, 2),
+            "round_trip_cost_pct": round(eng.COST_RT * 100, 3),
+        },
+        "universe_size": len(eng.INSTS),
+        "universe": [short_coin(x) for x in eng.INSTS],
+        "execution_mode": "shadow_only",
+        "execution_mode_text": "只读影子观察，零实盘下单",
+        "live_orders_enabled": False,
+    }
+
+
 def now_ms():
     return int(time.time() * 1000)
 
@@ -138,6 +214,11 @@ class M2aShadow:
         self.recent_judges = []
         self.last_marks = {}
         self.tick_closes = []
+        self.curve_path = self.data_dir / CURVE_FILE
+        self.curve = []
+        self.curve_seeded = False
+        self.last_error = None
+        self.last_error_ms = None
 
     def log_event(self, ev):
         row = {"time": fmt_utc7(), **ev}
@@ -153,6 +234,8 @@ class M2aShadow:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     def log_err(self, msg):
+        self.last_error = str(msg)[:200]
+        self.last_error_ms = now_ms()
         self.err_path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.err_path, "a", encoding="utf-8") as f:
             f.write(f"{fmt_utc7()} {msg}\n")
@@ -379,7 +462,135 @@ class M2aShadow:
             "rules": RULES_ZH,
             "cadence": "每根 15 分钟 K 线收盘后约 20 秒判断开仓与移动止损；每 30 秒用最新成交价检查实时止损",
         }
+        try:
+            doc["params"] = strategy_params()
+            doc["curve"] = self.curve_view()
+            doc["health"] = self.health_view()
+        except Exception as e:
+            self.log_err(f"status extras: {e}")
         atomic_json(self.status_path, doc)
+
+    # ---- UG-155 曲线 ----
+    def load_curve(self):
+        try:
+            doc = json.loads(self.curve_path.read_text(encoding="utf-8"))
+            pts = doc.get("points") if isinstance(doc, dict) else doc
+            self.curve = [p for p in (pts or []) if isinstance(p, dict) and isinstance(p.get("t"), (int, float))]
+            self.curve.sort(key=lambda p: p["t"])
+            self.curve_seeded = bool(isinstance(doc, dict) and doc.get("seeded"))
+        except Exception:
+            self.curve = []
+            self.curve_seeded = False
+
+    def save_curve(self):
+        if len(self.curve) > CURVE_MAX:
+            self.curve = self.curve[-CURVE_MAX:]
+        atomic_json(self.curve_path, {"seeded": self.curve_seeded, "points": self.curve})
+
+    def _legs(self):
+        """所有影子仓位（持仓中 + 已平仓），用于按 15m 收盘价还原历史净值。"""
+        legs = []
+        for inst, p in self.st["positions"].items():
+            legs.append({"inst": inst, "side": p["side"], "entry": p["entry"], "risk": p["risk"],
+                         "entryTs": p["entryTs"], "exitTs": None, "netR": 0.0})
+        for t in self.st["trades"]:
+            risk = t.get("risk")
+            if not risk:
+                risk = float(t.get("entry", 0.0)) * float(t.get("stopPct", 0.0))
+            legs.append({"inst": t["inst"], "side": t["side"], "entry": t["entry"], "risk": risk,
+                         "entryTs": t["entryTs"], "exitTs": t.get("exitTs"), "netR": float(t.get("netR", 0.0))})
+        return [l for l in legs if l["inst"] in eng.INSTS and l.get("risk")]
+
+    def rebuild_curve_points(self, ds, after_close_ms=None):
+        """用已保存的 15m 收盘价 + 实际影子成交记录，逐根还原每根已收盘 K 线时的 净R = 已实现 + 浮盈。"""
+        if ds is None or self.last_processed_ts is None:
+            return []
+        legs = self._legs()
+        start_ms = parse_utc7(self.started_at)
+        first_entry = min((l["entryTs"] for l in legs), default=None)
+        out = []
+        for i, ts in enumerate(ds["ts"]):
+            close_ms = ts + BAR_MS
+            if ts > self.last_processed_ts:
+                break
+            if start_ms is not None and close_ms < start_ms:
+                continue
+            if start_ms is None and first_entry is not None and ts < first_entry:
+                continue
+            if after_close_ms is not None and close_ms <= after_close_ms:
+                continue
+            realized = 0.0
+            unreal = 0.0
+            open_count = 0
+            for l in legs:
+                if l["entryTs"] > ts:
+                    continue  # 该仓位在这根收盘后才开
+                if l["exitTs"] is not None and l["exitTs"] < close_ms:
+                    realized += l["netR"]
+                    continue
+                c = ds["d"][l["inst"]]["c"][i]
+                diff = (c - l["entry"]) if l["side"] == 1 else (l["entry"] - c)
+                unreal += diff / l["risk"]
+                open_count += 1
+            bm = eng.btc_macro(ds, i)
+            out.append({
+                "t": close_ms,
+                "time_utc7": fmt_utc7(close_ms),
+                "realized_r": round(realized, 3),
+                "unrealized_r": round(unreal, 3),
+                "net_r": round(realized + unreal, 3),
+                "open_count": open_count,
+                "btc_macro": bm,
+            })
+        return out
+
+    def update_curve(self, ds, seed=False):
+        try:
+            if seed and not self.curve_seeded:
+                pts = self.rebuild_curve_points(ds)
+                if pts:
+                    self.curve = pts
+                    self.curve_seeded = True
+            else:
+                last_t = self.curve[-1]["t"] if self.curve else None
+                new = self.rebuild_curve_points(ds, after_close_ms=last_t)
+                if new:
+                    self.curve.extend(new)
+            self.save_curve()
+        except Exception as e:
+            self.log_err(f"curve: {e}")
+
+    def curve_view(self):
+        pts = self.curve[-CURVE_MAX:]
+        peak = None
+        max_dd = 0.0
+        for p in pts:
+            v = float(p.get("net_r", 0.0))
+            peak = v if peak is None else max(peak, v)
+            max_dd = max(max_dd, peak - v)
+        return {
+            "unit": "R",
+            "basis": "每个点 = 一根 15 分钟 K 线收盘时的影子净收益（已实现 + 按收盘价计算的浮盈），单位 R（单笔初始风险）",
+            "seeded_from_history": self.curve_seeded,
+            "max_points": CURVE_MAX,
+            "count": len(pts),
+            "max_drawdown_r": round(max_dd, 2),
+            "points": pts,
+        }
+
+    def health_view(self):
+        now = now_ms()
+        return {
+            "heartbeat_ms": now,
+            "last_bar_close_ms": (self.last_processed_ts + BAR_MS) if self.last_processed_ts else None,
+            "mem_mb": rss_mb(),
+            "mem_limit_mb": 120,
+            "manual_isolation": True,
+            "manual_isolation_text": "已开启 · 仅只读，不触碰手动仓位",
+            "last_error": self.last_error,
+            "last_error_utc7": fmt_utc7(self.last_error_ms) if self.last_error_ms else None,
+            "thresholds": {"heartbeat_sec": HEARTBEAT_ALERT_S, "bar_lag_min": BAR_LAG_ALERT_MIN, "mem_mb": MEM_ALERT_MB},
+        }
 
     def _record_judge(self, ev):
         row = {
@@ -463,10 +674,12 @@ class M2aShadow:
             marks = fetch_swap_tickers()
         except Exception:
             marks = None
+        self.update_curve(ds)
         self.write_status(ds, marks=marks)
         return ds
 
     def startup(self):
+        self.load_curve()
         self.load_candles()
         self.refresh_candles(backfill_if_short=True)
         ds = eng.build_dataset(self.raw)
@@ -501,6 +714,7 @@ class M2aShadow:
             marks = fetch_swap_tickers()
         except Exception:
             marks = None
+        self.update_curve(ds, seed=True)
         self.write_status(ds, marks=marks)
         return ds
 
@@ -550,8 +764,79 @@ def public_view(doc):
         "btc_macro", "btc_macro_text", "btc_price", "btc_ema72h", "btc_ema168h",
         "summary", "positions", "closed_trades", "recent_judges",
         "stale_breakouts_not_backfilled", "universe", "rules", "cadence",
+        "params", "curve",
     )
-    return {k: doc[k] for k in allow if k in doc}
+    out = {k: doc[k] for k in allow if k in doc}
+    out["health"] = public_health(doc)
+    return out
+
+
+def _read_master_switch():
+    try:
+        m = json.loads(MASTER_SWITCH_FILE.read_text(encoding="utf-8"))
+        v = m.get("master")
+        return v if v in ("on", "off") else "unknown"
+    except Exception:
+        return None
+
+
+def public_health(doc):
+    """在接口读取时计算心跳/延迟，保证是实时值。"""
+    now = now_ms()
+    h = doc.get("health") if isinstance(doc.get("health"), dict) else {}
+    hb = h.get("heartbeat_ms")
+    if not isinstance(hb, (int, float)):
+        try:
+            hb = int(datetime.fromisoformat(str(doc.get("updated_at")).replace("Z", "+00:00")).timestamp() * 1000)
+        except Exception:
+            hb = None
+    bar_close = h.get("last_bar_close_ms")
+    if not isinstance(bar_close, (int, float)):
+        bar_close = parse_utc7(doc.get("last_closed_bar_close_utc7"))
+    hb_age = round((now - hb) / 1000.0) if hb else None
+    # K 线滞后：当前时刻距离“最近一根应当已处理的收盘”的分钟数
+    expected_close = (now // BAR_MS) * BAR_MS
+    bar_lag = round((now - bar_close) / 60000.0, 1) if bar_close else None
+    behind = round((expected_close - bar_close) / 60000.0, 1) if bar_close else None
+    mem = h.get("mem_mb")
+    master = _read_master_switch()
+    alerts = []
+    if hb_age is None or hb_age > HEARTBEAT_ALERT_S:
+        alerts.append({"severity": "critical", "code": "heartbeat_stale",
+                       "message": "影子服务心跳超时" + (f"（{hb_age} 秒未更新）" if hb_age is not None else "")})
+    if behind is not None and behind > BAR_LAG_ALERT_MIN:
+        alerts.append({"severity": "warning", "code": "bar_lag", "message": f"15 分钟 K 线同步滞后约 {behind:.0f} 分钟"})
+    if isinstance(mem, (int, float)) and mem > MEM_ALERT_MB:
+        alerts.append({"severity": "warning", "code": "mem_high", "message": f"影子服务内存偏高（{mem} MB）"})
+    err_ms = parse_utc7(h.get("last_error_utc7"))
+    if h.get("last_error") and err_ms and now - err_ms < 30 * 60 * 1000:
+        alerts.append({"severity": "warning", "code": "engine_error", "message": "影子服务最近 30 分钟内出现错误：" + str(h.get("last_error"))[:120]})
+    if master == "on":
+        alerts.append({"severity": "warning", "code": "master_on", "message": "实盘自动开单总开关当前为开启"})
+    if doc.get("live_orders_enabled"):
+        alerts.append({"severity": "critical", "code": "live_orders", "message": "影子服务报告实盘下单已启用"})
+    curve = doc.get("curve") if isinstance(doc.get("curve"), dict) else {}
+    return {
+        "checked_utc7": fmt_utc7(now),
+        "heartbeat_age_sec": hb_age,
+        "heartbeat_utc7": doc.get("heartbeat_utc7"),
+        "bar_lag_min": bar_lag,
+        "bar_behind_min": behind,
+        "last_closed_bar_close_utc7": doc.get("last_closed_bar_close_utc7"),
+        "mem_mb": mem,
+        "mem_limit_mb": h.get("mem_limit_mb", 120),
+        "master_switch": master,
+        "master_switch_text": "已暂停（OFF）" if master == "off" else ("开启（ON）" if master == "on" else "未知"),
+        "manual_isolation": True,
+        "shadow_service": "active" if (hb_age is not None and hb_age <= HEARTBEAT_ALERT_S) else "stale",
+        "execution_mode": doc.get("execution_mode"),
+        "live_orders_enabled": bool(doc.get("live_orders_enabled")),
+        "curve_max_drawdown_r": curve.get("max_drawdown_r"),
+        "thresholds": {"heartbeat_sec": HEARTBEAT_ALERT_S, "bar_lag_min": BAR_LAG_ALERT_MIN, "mem_mb": MEM_ALERT_MB},
+        "alert_count": len(alerts),
+        "alerts": alerts,
+        "ok": not alerts,
+    }
 
 
 def main(argv=None):

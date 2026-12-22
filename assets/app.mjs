@@ -18,7 +18,7 @@ import { chartAvailable, createCandleCharts, createTradeChart } from './charts.m
 import { EVOLVE_URL, EVOLVE_NODES_URL, validNodeDetails, needsDetails, validEvolve, loopSVG, statsMarkup, fitnessSVG, graphSVG, detailMarkup, teamMarkup, homeCardMarkup, dataCaption, replayGenerations, replayState, replayDelays, updateSchedule, evolveIntroMarkup } from './evolve.mjs?v=20261115-evolve';
 import { GeneFx } from './evolve-fx.mjs';
 import { aiReviewMarkup } from './evolve-ai.mjs';
-import { initM2aPanel, refreshM2aPanel, renderM2aViews } from './m2a-panel.mjs';
+import { initM2aPanel, refreshM2aPanel, renderM2aViews, getM2aData } from './m2a-panel.mjs';
 
 const $ = id => document.getElementById(id);
 configureMotion();
@@ -269,10 +269,10 @@ function renderLive() {
   setText(st, status.label); if (st.className !== cls) st.className = cls;
   setText($('live-fresh'), fresh.text); $('live-fresh').classList.toggle('stale', fresh.stale);
   setHTML($('live-curve'), liveCurveSVG(live));
-  setHTML($('live-daily'), okxDailyMarkup(okxDailyReturns(live, v.equity), 10));
+  setHTML($('live-daily'), okxDailyMarkup(okxDailyReturns(live, v.equity), 7));
   renderPositions(v);
   setText($('live-pos-count'), String(live.positions.length));
-  setHTML($('live-fills'), fills ? liveFillsMarkup(fills.fills, 15) : '<li class="empty">成交记录读取中…</li>');
+  setHTML($('live-fills'), fills ? liveFillsMarkup(fills.fills, 6) : '<li class="empty">成交记录读取中…</li>');
   setHTML($('live-events'), fills ? liveFillsMarkup(fills.events, 30, '暂无运行记录') : '');
   setHTML($('live-stats'), tradeStatsMarkup(trades || { trades: [] }, live));
   setHTML($('live-trades'), closedTradesMarkup(trades || { trades: [] }));
@@ -435,7 +435,13 @@ function renderPinned(v, fresh) {
 function renderStatusPill() {
   const pill = $('status-pill'), label = $('status-pill-label'), body = $('status-pill-body');
   const list = [...errors.values()], fresh = liveFreshness(live), failed = list.length > 0;
-  label.textContent = failed ? `● ${list.length} 项读取失败` : live ? (fresh.stale ? '● 实盘数据离线' : `● 实盘 · ${fresh.minutes < 1 ? '刚刚' : fresh.minutes < 90 ? fresh.minutes + ' 分钟前' : Math.round(fresh.minutes / 60) + ' 小时前'}更新`) : '● 等待更新';
+  const masterOff = live ? (live.master_switch ? live.master_switch.master === 'off' : Boolean(live.paused)) : null;
+  const sysText = masterOff === null ? '' : masterOff ? '实盘已暂停' : '实盘自动开单开启';
+  const m2a = getM2aData();
+  const m2aText = m2a ? (Number(m2a.health?.heartbeat_age_sec) > 180 ? 'M2a 影子心跳超时' : 'M2a 影子运行中') : '';
+  const upd = fresh.minutes < 1 ? '刚刚' : fresh.minutes < 90 ? fresh.minutes + ' 分钟前' : Math.round(fresh.minutes / 60) + ' 小时前';
+  label.textContent = failed ? `● ${list.length} 项读取失败` : live ? [sysText || '实盘', m2aText, fresh.stale ? '实盘数据离线' : ''].filter(Boolean).join(' · ').replace(/^/, '● ') : '● 等待更新';
+  pill.title = live ? `实盘数据 ${upd}更新` : '';
   pill.classList.toggle('stale', fresh.stale && !failed && Boolean(live));
   pill.classList.toggle('error', failed);
   const lines = [live ? fresh.text : '正在读取实盘快照…', sourceText(liveSource, liveAccount, push.live && Boolean(live?.positions.length))];
