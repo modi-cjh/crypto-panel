@@ -6,7 +6,7 @@ import { coinIcon } from './coins.mjs';
 import { Mascot } from './mascot.mjs?v=20261215-ug116c';
 import { okxDailyReturns, okxDailyMarkup } from './okx.mjs';
 import { LIVE_SNAPSHOT_URL, LIVE_FILLS_URL, LIVE_TRADES_URL, LIVE_API_BASE, LIVE_API_URL, LIVE_TICKERS_URL, LIVE_STREAM_URL, API_FRESH, streamUpdate, splitLiveApi, serverTickerRows, sourceText, connectionBadge, validLiveSnapshot, validLiveFills, validLiveTrades, liveView, liveFreshness, liveStatus, liveCurveSVG, livePositionsMarkup, liveFillsMarkup, liveNewFills,
-  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261215-ug116c';
+  liveLight, liveLightMarkup, closedTradesMarkup, tradeStatsMarkup, chartSubject, candleRequest, levelsLadderSVG, tradeMarkers, levelColor, aiNodes, masterSwitchMarkup, grokMascot, grokToAnnounce, px as livePx } from './live.mjs?v=20261223-term';
 import { PublicStream, ServerPush, mergeCandle } from './realtime.mjs?v=20261116-push';
 import { configureMotion, rollNumber, toast } from './effects.mjs';
 import { tradeBurst } from './robot-work.mjs';   // fill toasts only (the mascot no longer narrates trades)
@@ -15,7 +15,7 @@ import config from '../config.js';
 import { PublicAPI, OKX_REST_BASES, normalizeTickers, number, getCandles } from './api.mjs?v=20261116-push';
 import { parseCandles, analyze } from './indicators.mjs';
 import { chartAvailable, createCandleCharts, createTradeChart } from './charts.mjs?v=20261116-dash';
-import { initM2aPanel, refreshM2aPanel, renderM2aViews, getM2aData } from './m2a-panel.mjs';
+import { initM2aPanel, refreshM2aPanel, renderM2aViews, getM2aData } from './m2a-panel.mjs?v=20261223-term';
 
 const $ = id => document.getElementById(id);
 configureMotion();
@@ -258,9 +258,13 @@ function renderLive() {
   if (route !== 'home') return;
   if (!live) { setText($('live-fresh'), fresh.text); return; }
   rollNumber($('live-equity'), v.equity, .01);
-  setHTML($('live-day'), `当日盈亏 <span class="${tone(v.day)}">${Number.isFinite(v.day) ? `${signed(v.day)} USDT（${signed(v.dayPct)}%）` : '—'}</span>` +
-    (Number.isFinite(v.total) ? ` · 累计 <span class="${tone(v.total)}">${signed(v.total)} USDT（${signed(v.totalPct)}%）</span>` : ''));
-  setHTML($('live-meta'), `可用 <b>${num(v.available)}</b> USDT · 持仓保证金 ${num(v.margin)} USDT · 浮盈 <span class="${tone(v.upl)}">${signed(v.upl)}</span> USDT${v.live ? '（实时标记价）' : '（快照）'}`);
+  // Equity card KPI cells (label / value / sub), one aligned grid instead of a wrapping "a · b · c" sentence.
+  const kpi = (k, v, cls = '', sub = '') => `<div class="kpi"><span class="kpi-k">${k}</span> <span class="kpi-v ${cls}">${v}</span>${sub ? ` <span class="kpi-s ${cls}">${sub}</span>` : ''}</div>`;
+  const usdt = x => `${x}<small> USDT</small>`;
+  setHTML($('live-day'), kpi('当日盈亏', Number.isFinite(v.day) ? usdt(signed(v.day)) : '—', tone(v.day), Number.isFinite(v.day) ? `${signed(v.dayPct)}%` : '') +
+    (Number.isFinite(v.total) ? kpi('累计盈亏', usdt(signed(v.total)), tone(v.total), `${signed(v.totalPct)}%`) : ''));
+  setHTML($('live-meta'), kpi('可用', usdt(num(v.available))) + kpi('持仓保证金', usdt(num(v.margin))) +
+    kpi('浮盈', usdt(signed(v.upl)), tone(v.upl), v.live ? '实时标记价' : '快照'));
   const st = $('live-status'), cls = `pill okx-pill ${status.cls}`;
   setText(st, status.label); if (st.className !== cls) st.className = cls;
   setText($('live-fresh'), fresh.text); $('live-fresh').classList.toggle('stale', fresh.stale);

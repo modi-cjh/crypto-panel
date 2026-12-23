@@ -192,7 +192,9 @@ function renderCurve() {
     '<div class="ug-table-wrap"><table class="ug-table"><thead><tr><th>币种</th><th>方向</th><th class="num">开仓价</th><th class="num">平仓价</th><th class="num">净收益</th><th>平仓方式</th><th>平仓时间</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
 }
 
-const CW = 800, CH = 260, PL = 46, PR = 14, PT = 14, PB = 28;
+// The plot SVG stretches to the plot area (preserveAspectRatio="none"), so nothing with a shape lives inside it:
+// axis labels and the end-point dot are HTML on top, positioned in % of the plot area, so text never scales or squashes.
+const CW = 800, CH = 260, PL = 0, PR = 0, PT = 0, PB = 0;
 function curveGeom(pts) {
   const xs = pts.map(p => num(p.t));
   const ys = pts.map(p => num(p.net_r)).concat([0]);
@@ -204,33 +206,37 @@ function curveGeom(pts) {
   const Y = v => PT + (ymax - v) / (ymax - ymin) * (CH - PT - PB);
   return { X, Y, ymin, ymax, xmin, xmax };
 }
+const pctX = x => (x / CW * 100).toFixed(2) + '%', pctY = y => (y / CH * 100).toFixed(2) + '%';
 function curveSvg(pts) {
   const g = curveGeom(pts);
   const line = pts.map((p, i) => (i ? 'L' : 'M') + g.X(num(p.t)).toFixed(1) + ' ' + g.Y(num(p.net_r)).toFixed(1)).join(' ');
   const area = line + ' L' + g.X(g.xmax).toFixed(1) + ' ' + g.Y(0).toFixed(1) + ' L' + g.X(g.xmin).toFixed(1) + ' ' + g.Y(0).toFixed(1) + ' Z';
   const ticks = 4;
-  let grid = '';
+  let grid = '', yl = '';
   for (let k = 0; k <= ticks; k++) {
     const v = g.ymin + (g.ymax - g.ymin) * k / ticks;
-    const y = g.Y(v).toFixed(1);
-    grid += '<line class="ug-grid" x1="' + PL + '" x2="' + (CW - PR) + '" y1="' + y + '" y2="' + y + '"/><text class="ug-axis" x="' + (PL - 8) + '" y="' + y + '" text-anchor="end" dominant-baseline="middle">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '</text>';
+    const y = g.Y(v);
+    grid += '<line class="ug-grid" x1="' + PL + '" x2="' + (CW - PR) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+    yl += '<span class="ug-axis ug-axis-y" style="top:' + pctY(y) + '">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '</span>';
   }
   const zero = g.Y(0).toFixed(1);
   const n = Math.min(5, pts.length);
   let xl = '';
   for (let k = 0; k < n; k++) {
     const p = pts[Math.round(k * (pts.length - 1) / (n - 1 || 1))];
-    const anchor = k === 0 ? 'start' : k === n - 1 ? 'end' : 'middle';
-    xl += '<text class="ug-axis" x="' + g.X(num(p.t)).toFixed(1) + '" y="' + (CH - 8) + '" text-anchor="' + anchor + '">' + esc(hm(p.time_utc7)) + '</text>';
+    const anchor = k === 0 ? 'start' : k === n - 1 ? 'end' : 'mid';
+    xl += '<span class="ug-axis ug-axis-x ug-' + anchor + (k && k < n - 1 ? ' ug-axis-inner' : '') + '" style="left:' + pctX(g.X(num(p.t))) + '">' + esc(hm(p.time_utc7)) + '</span>';
   }
   const last = pts[pts.length - 1];
   const lastUp = num(last.net_r) >= 0;
-  return '<svg viewBox="0 0 ' + CW + ' ' + CH + '" preserveAspectRatio="none" role="img" aria-label="M2a 影子盘累计净收益曲线">' +
-    '<defs><linearGradient id="ug-grad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + (lastUp ? '#34c759' : '#ff3b30') + '" stop-opacity=".22"/><stop offset="1" stop-color="' + (lastUp ? '#34c759' : '#ff3b30') + '" stop-opacity="0"/></linearGradient></defs>' +
+  const col = lastUp ? 'var(--green-fill,#34c759)' : 'var(--red-fill,#ff3b30)';
+  return '<div class="ug-plot"><svg viewBox="0 0 ' + CW + ' ' + CH + '" preserveAspectRatio="none" role="img" aria-label="M2a 影子盘累计净收益曲线">' +
+    '<defs><linearGradient id="ug-grad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".20"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
     grid + '<line class="ug-zero" x1="' + PL + '" x2="' + (CW - PR) + '" y1="' + zero + '" y2="' + zero + '"/>' +
     '<path d="' + area + '" fill="url(#ug-grad)"/><path d="' + line + '" class="ug-line ' + (lastUp ? 'up' : 'down') + '" vector-effect="non-scaling-stroke"/>' +
-    '<circle class="ug-dot ' + (lastUp ? 'up' : 'down') + '" cx="' + g.X(num(last.t)).toFixed(1) + '" cy="' + g.Y(num(last.net_r)).toFixed(1) + '" r="4"/>' +
-    xl + '<line class="ug-hover" id="ug-hover" y1="' + PT + '" y2="' + (CH - PB) + '" hidden/></svg>';
+    '<line class="ug-hover" id="ug-hover" y1="' + PT + '" y2="' + (CH - PB) + '" hidden/></svg>' +
+    '<i class="ug-dot ' + (lastUp ? 'up' : 'down') + '" style="left:' + pctX(g.X(num(last.t))) + ';top:' + pctY(g.Y(num(last.net_r))) + '" aria-hidden="true"></i>' +
+    '<div class="ug-axes" aria-hidden="true">' + yl + xl + '</div></div>';
 }
 
 function bindChart() {
@@ -254,8 +260,9 @@ function bindChart() {
     tip.innerHTML = '<b>' + esc(hm(p.time_utc7)) + '</b><span>净收益 <strong class="' + tone(p.net_r) + '">' + fmtR(p.net_r) + '</strong></span>' +
       '<span>已实现 ' + fmtR(p.realized_r) + ' · 浮盈 ' + fmtR(p.unrealized_r) + '</span>' +
       '<span>持仓 ' + esc(p.open_count ?? '—') + ' 个 · BTC ' + esc(macroText(p.btc_macro)) + '</span>';
-    const px = x / CW * r.width;
-    tip.style.left = Math.max(4, Math.min(r.width - tip.offsetWidth - 4, px + 12)) + 'px';
+    const br = box.getBoundingClientRect(), px = r.left - br.left + x / CW * r.width;
+    const right = px + 12 + tip.offsetWidth > br.width - 4;   // flip to the left of the cursor near the right edge
+    tip.style.left = Math.max(4, right ? px - 12 - tip.offsetWidth : px + 12) + 'px';
   };
   box.addEventListener('pointermove', e => show(e.clientX));
   box.addEventListener('pointerdown', e => show(e.clientX));

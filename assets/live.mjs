@@ -93,11 +93,12 @@ export function liveCurveSVG(d) {
   if (pts.length < 2 || pts.at(-1)[0] === pts[0][0]) return '<p class="empty">资金曲线会在实盘运行几个小时后出现（每次运行一个点）</p>';
   const base = num(d.start_equity) > 0 ? num(d.start_equity) : pts[0][1], t0 = pts[0][0], t1 = pts.at(-1)[0], vals = pts.map(p => p[1]);
   const lo = Math.min(...vals, base), hi = Math.max(...vals, base), pad = Math.max((hi - lo) * .12, base * .002);
-  const W = 680, H = 250, L = 118, R = 12, T = 16, B = 40, x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (hi + pad - v) / (hi - lo + pad * 2) * (H - T - B);
-  const grid = [hi + pad, base, lo - pad].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${v === base ? 'sim-base' : 'equity-grid'}"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('');
+  const W = 680, H = 250, L = 118, R = 14, T = 18, B = 44, x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (hi + pad - v) / (hi - lo + pad * 2) * (H - T - B);
+  const grid = [hi + pad, base, lo - pad].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${v === base ? 'sim-base' : 'equity-grid'}"/><text x="${L - 14}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('');
   const dir = vals.at(-1) >= vals[0] ? 'curve-up' : 'curve-down', line = pts.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
   const floor = (H - B).toFixed(1), tip = `<circle class="curve-tip ${dir}" cx="${x(t1).toFixed(1)}" cy="${y(vals.at(-1)).toFixed(1)}" r="4.5"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="OKX 实盘账户资金曲线">${grid}<polygon class="curve-area ${dir}" points="${x(t0).toFixed(1)},${floor} ${line} ${x(t1).toFixed(1)},${floor}"/>` +
+  const grad = `<defs><linearGradient id="live-curve-grad" class="curve-grad ${dir}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-opacity=".24"/><stop offset="1" stop-opacity="0"/></linearGradient></defs>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="OKX 实盘账户资金曲线">${grad}${grid}<polygon class="curve-area ${dir}" fill="url(#live-curve-grad)" points="${x(t0).toFixed(1)},${floor} ${line} ${x(t1).toFixed(1)},${floor}"/>` +
     `<polyline class="curve-line ${dir}" points="${line}" fill="none" stroke="${LIVE_COLOR}" stroke-width="2" vector-effect="non-scaling-stroke"/>${tip}` +
     `<text x="${L}" y="${H - 8}">${time(t0)}</text><text x="${W - R}" y="${H - 8}" text-anchor="end">${time(t1)}</text></svg>`;
 }

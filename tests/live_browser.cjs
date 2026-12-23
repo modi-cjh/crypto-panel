@@ -48,8 +48,8 @@ const candles = Array.from({ length: 60 }, (_, i) => { const t = Math.floor((now
 
   await page.waitForFunction(() => document.querySelector('#live-equity')?.textContent.includes('126.82'));
   assert.equal(await page.locator('#live-status').innerText(), '实盘运行中');
-  assert.match(await page.locator('#live-day').innerText(), /当日盈亏 \+0\.15 USDT（\+0\.12%）/);
-  assert.match(await page.locator('#live-meta').innerText(), /可用 109\.50 USDT/);
+  assert.match(await page.locator('#live-day').innerText(), /当日盈亏\s+\+0\.15\s*USDT\s+\+0\.12%/);
+  assert.match(await page.locator('#live-meta').innerText(), /可用\s+109\.50\s*USDT/);
   assert.match(await page.locator('#live-fresh').innerText(), /UTC\+7.*10 分钟前/);
   assert.equal(await page.locator('#live-pos-count').innerText(), '2');
   assert.match(await page.locator('#pinned-equity').innerText(), /126\.82/);

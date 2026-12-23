@@ -20,8 +20,9 @@
   <link rel="stylesheet" href="./assets/style.css?v=20261116-dash">
   <link rel="stylesheet" href="./assets/apple.css?v=20261223-ug158b">
   <script defer src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-  <script type="module" src="./assets/app.mjs?v=20261223-ug158b"></script>
+  <script type="module" src="./assets/app.mjs?v=20261223-term"></script>
   <link rel="stylesheet" href="./assets/calm.css?v=20261223-ug158b">
+  <link rel="stylesheet" href="./assets/terminal.css?v=20261223-term">
 </head>
 <body>
   <div id="toasts" role="status" aria-live="polite"></div>
@@ -44,7 +45,7 @@
       <div id="m2a-home-banner" class="m2a-home-banner" aria-live="polite"></div>
       <p id="live-error" class="alert" hidden></p>
       <section id="home-live" class="home-sim" aria-label="OKX 实盘账户">
-        <section class="panel okx-hero"><span class="module-label">01 / 账户中枢</span><div class="okx-hero-top"><h1>OKX 实盘账户权益 <span class="mode-tag">真实资金</span></h1><span id="live-status" class="pill">等待数据</span></div><div class="equity-number"><strong id="live-equity">—</strong><small>USDT</small></div><p id="live-day" class="okx-ret">当日盈亏 —</p><p id="live-meta" class="muted">可用 — USDT</p><p id="live-fresh" class="muted" role="status">等待实盘快照</p><div class="panel-heading okx-curve-head"><h2>资金曲线</h2></div><div id="live-curve" class="sim-curve"><p class="skeleton" role="status">数据加载中</p></div></section>
+        <section class="panel okx-hero"><span class="module-label">01 / 账户中枢</span><div class="okx-hero-top"><h1>OKX 实盘账户权益 <span class="mode-tag">真实资金</span></h1><span id="live-status" class="pill">等待数据</span></div><div class="equity-number"><strong id="live-equity">—</strong><small>USDT</small></div><div id="live-day" class="hero-kpis hero-kpis-main"><div class="kpi"><span class="kpi-k">当日盈亏</span> <span class="kpi-v">—</span></div></div><div id="live-meta" class="hero-kpis hero-kpis-sub"><div class="kpi"><span class="kpi-k">可用</span> <span class="kpi-v">—</span></div></div><p id="live-fresh" class="muted" role="status">等待实盘快照</p><div class="panel-heading okx-curve-head"><h2>资金曲线</h2></div><div id="live-curve" class="sim-curve"><p class="skeleton" role="status">数据加载中</p></div></section>
         <section class="panel okx-daily-panel"><div class="panel-heading"><h2>每日收益</h2><small class="muted">按 UTC+7 每天收盘的账户权益</small></div><div id="live-daily"><p class="skeleton" role="status">数据加载中</p></div></section>
         <section class="panel command-positions"><div class="panel-heading"><div><span class="eyebrow">02 / 仓位监测</span><h2>当前持仓 <span id="live-pos-count" class="pill">0</span></h2></div><small class="muted">点一下看止损 / 止盈与保证金</small></div><div id="live-positions" class="okx-pos-list"><p class="skeleton" role="status">数据加载中</p></div></section>
         <section class="panel command-fills"><div class="panel-heading"><div><span class="eyebrow">03 / 执行轨迹</span><h2>最近成交</h2></div></div><ol id="live-fills" class="okx-acts"><li class="empty">数据加载中</li></ol><details class="okx-log"><summary>运行记录（暂停、恢复、跳过的信号）</summary><ol id="live-events" class="okx-acts"></ol></details></section>

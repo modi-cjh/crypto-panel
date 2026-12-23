@@ -67,7 +67,7 @@ const noRed = async (page, why) => {
     assert.ok(hits.aws >= 1, 'then aws.okx.com');
     assert.ok(hits.tickers >= 1, 'then the server tickers');
     assert.equal(hits.github, 0, 'API reachable: live-data not needed');
-    assert.match(await page.locator('#live-meta').innerText(), /浮盈 \+3\.68 USDT（快照）/);
+    assert.match(await page.locator('#live-meta').innerText(), /浮盈\s+\+3\.68\s*USDT\s+快照/);
     assert.match(await page.locator('#live-positions details[data-inst="SOL-USDT-SWAP"] .okx-pos-pnl').innerText(), /\+3\.68/);
     assert.match(await page.locator('#live-fresh').innerText(), /刚刚/);
     assert.match(await page.locator('#status-pill-body').textContent(), /服务器只读接口/);
@@ -108,7 +108,7 @@ const noRed = async (page, why) => {
     const { context, page, hits, errors } = await phone(browser, { push: () => [{ ts: Date.now(), marks: { 'SOL-USDT-SWAP': 69.1, 'BTC-USDT-SWAP': 1 }, live_at: iso(now - 30e3) }] });
     await page.goto(BASE);
     // short 1.58 SOL from 72.43 at 69.1: +5.26 USDT; equity 131.25 - 3.68 + 5.26 = 132.83
-    await page.waitForFunction(() => /浮盈 \+5\.26 USDT（实时标记价）/.test(document.querySelector('#live-meta')?.textContent || ''), null, { timeout: 20000 });
+    await page.waitForFunction(() => /浮盈\s+\+5\.26\s*USDT\s+实时标记价/.test(document.querySelector('#live-meta')?.textContent || ''), null, { timeout: 20000 });
     await page.waitForFunction(() => document.querySelector('#live-equity')?.textContent.includes('132.8'), null, { timeout: 10000 });
     assert.match(await page.locator('#live-positions details[data-inst="SOL-USDT-SWAP"] .okx-pos-pnl').innerText(), /\+5\.26/);
     assert.ok(hits.stream >= 1);
