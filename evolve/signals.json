@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-22T19:20:20Z",
+ "updated_at": "2026-12-23T00:29:58Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.5484778323924075,
+   "stop": 6.548477832392247,
    "tp": null,
    "no_target": true,
-   "dist": 1.448498032392408,
+   "dist": 1.4484980323922467,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -86,9 +86,9 @@
   "H-USDT-SWAP": {
    "side": -1,
    "entry": 0.0047050588,
-   "stop": 0.005605846462260219,
-   "tp": 0.0005341965830275176,
-   "dist": 0.0018958464622602191,
+   "stop": 0.005605846462033691,
+   "tp": 0.0005341965835258802,
+   "dist": 0.001895846462033691,
    "trailing": true,
    "opened": 1796774400000,
    "strategy": "evolved",
@@ -104,10 +104,10 @@
   "ACT-USDT-SWAP": {
    "side": -1,
    "entry": 0.00729854,
-   "stop": 0.009921506635308847,
+   "stop": 0.00992150663533821,
    "tp": null,
    "no_target": true,
-   "dist": 0.0026229666353088463,
+   "dist": 0.0026229666353382087,
    "trailing": false,
    "opened": 1797292800000,
    "strategy": "evolved",
@@ -119,31 +119,14 @@
    "risk": 0.0617,
    "leverage": 7,
    "sizing": "margin"
-  },
-  "ALGO-USDT-SWAP": {
-   "side": 1,
-   "entry": 0.100200036,
-   "stop": 0.10246462338101289,
-   "tp": 0.11025353131365764,
-   "dist": 0.004005376618987104,
-   "trailing": true,
-   "opened": 1797930000000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 7,
-   "risk_factor": 1.0,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "sizing": "margin"
   }
  },
  "exits": {
-  "ETH-USDT-SWAP|1797778800000": "trailing_stop",
-  "SOL-USDT-SWAP|1797778800000": "trailing_stop",
   "DOGE-USDT-SWAP|1797778800000": "trailing_stop",
-  "FIL-USDT-SWAP|1797919200000": "trailing_stop"
+  "FIL-USDT-SWAP|1797919200000": "trailing_stop",
+  "BTC-USDT-SWAP|1797973200000": "trailing_stop",
+  "SOL-USDT-SWAP|1797973200000": "trailing_stop",
+  "ALGO-USDT-SWAP|1797930000000": "target"
  },
  "price_off_live": {},
  "price_off_live_exits": {}
