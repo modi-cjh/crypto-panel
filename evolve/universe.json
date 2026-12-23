@@ -1381,6 +1381,10 @@
    [
     1797944400000,
     1798030800000
+   ],
+   [
+    1798059600000,
+    null
    ]
   ],
   "MAGIC-USDT-SWAP": [
@@ -1486,7 +1490,7 @@
    ],
    [
     1798030800000,
-    null
+    1798059600000
    ]
   ],
   "ZIL-USDT-SWAP": [
@@ -1711,10 +1715,10 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.0825,
-  "BARD-USDT-SWAP": -0.1782,
-  "HOME-USDT-SWAP": -0.0995,
-  "2Z-USDT-SWAP": 0.0116
+  "ARB-USDT-SWAP": -0.146,
+  "DOT-USDT-SWAP": 0.036,
+  "BARD-USDT-SWAP": -0.1886,
+  "HOME-USDT-SWAP": -0.1238
  },
  "trimmed_at": 1794761546503
 }
