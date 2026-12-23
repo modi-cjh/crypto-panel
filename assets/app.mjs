@@ -262,7 +262,7 @@ function renderLive() {
   const kpi = (k, v, cls = '', sub = '') => `<div class="kpi"><span class="kpi-k">${k}</span> <span class="kpi-v ${cls}">${v}</span>${sub ? ` <span class="kpi-s ${cls}">${sub}</span>` : ''}</div>`;
   const usdt = x => `${x}<small> USDT</small>`;
   setHTML($('live-day'), kpi('当日盈亏', Number.isFinite(v.day) ? usdt(signed(v.day)) : '—', tone(v.day), Number.isFinite(v.day) ? `${signed(v.dayPct)}%` : '') +
-    (Number.isFinite(v.total) ? kpi('累计盈亏', usdt(signed(v.total)), tone(v.total), `${signed(v.totalPct)}%`) : ''));
+    kpi('总盈亏', Number.isFinite(v.total) ? usdt(signed(v.total)) : '—', tone(v.total), Number.isFinite(v.totalPct) ? `${signed(v.totalPct)}%` : ''));   // 总盈亏 always shown; start_equity 0 = principal withdrawn, total = equity
   setHTML($('live-meta'), kpi('可用', usdt(num(v.available))) + kpi('持仓保证金', usdt(num(v.margin))) +
     kpi('浮盈', usdt(signed(v.upl)), tone(v.upl), v.live ? '实时标记价' : '快照'));
   const st = $('live-status'), cls = `pill okx-pill ${status.cls}`;

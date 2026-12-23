@@ -61,11 +61,11 @@ export function liveView(d, marks = new Map(), now = Date.now()) {
   const live = positions.length > 0 && positions.every(p => p.live);
   const equity = live ? d.equity - recorded + positions.reduce((s, p) => s + p.upl, 0) : d.equity;
   const dayStart = num(d.day_start), start = num(d.start_equity);
-  const day = dayStart > 0 ? equity - dayStart : null;
+  const day = dayStart > 0 ? equity - dayStart : dayStart === 0 ? equity : null;   // day_start 0: baseline reset to 0
   return {
     equity, available: num(d.available), live, positions,
-    day, dayPct: day === null ? null : day / dayStart * 100,
-    total: start > 0 ? equity - start : null, totalPct: start > 0 ? (equity / start - 1) * 100 : null,
+    day, dayPct: day === null || !(dayStart > 0) ? null : day / dayStart * 100,
+    total: start > 0 ? equity - start : start === 0 ? equity : null, totalPct: start > 0 ? (equity / start - 1) * 100 : null,
     upl: positions.reduce((s, p) => s + (finite(p.upl) ? p.upl : 0), 0),
     margin: positions.reduce((s, p) => s + (finite(num(p.margin)) ? num(p.margin) : 0), 0),
   };
@@ -91,7 +91,7 @@ export function liveStatus(d, now = Date.now()) {
 export function liveCurveSVG(d) {
   const pts = (d?.history || []).slice().sort((a, b) => a[0] - b[0]);
   if (pts.length < 2 || pts.at(-1)[0] === pts[0][0]) return '<p class="empty">资金曲线会在实盘运行几个小时后出现（每次运行一个点）</p>';
-  const base = num(d.start_equity) > 0 ? num(d.start_equity) : pts[0][1], t0 = pts[0][0], t1 = pts.at(-1)[0], vals = pts.map(p => p[1]);
+  const base = num(d.start_equity) > 0 || num(d.start_equity) === 0 ? num(d.start_equity) : pts[0][1], t0 = pts[0][0], t1 = pts.at(-1)[0], vals = pts.map(p => p[1]);
   const lo = Math.min(...vals, base), hi = Math.max(...vals, base), pad = Math.max((hi - lo) * .12, base * .002);
   const W = 680, H = 250, L = 118, R = 14, T = 18, B = 44, x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (hi + pad - v) / (hi - lo + pad * 2) * (H - T - B);
   const grid = [hi + pad, base, lo - pad].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="${v === base ? 'sim-base' : 'equity-grid'}"/><text x="${L - 14}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('');
