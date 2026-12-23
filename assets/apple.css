@@ -675,16 +675,3 @@ html,body{font-variant-numeric:tabular-nums}
   .header-status .connection{font-size:11px;padding:2px 8px}
   .header nav{grid-template-columns:repeat(2,1fr)}
 }
-
-/* UG-158: 系统管控 sub-tabs (运行与影子盘 / 策略进化) */
-.control-tabs{display:inline-flex;gap:2px;padding:3px;margin:0 0 16px;border-radius:12px;background:var(--fill,#8e8e9322);max-width:100%}
-.control-tabs a{display:inline-flex;align-items:center;justify-content:center;padding:7px 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap}
-.control-tabs a.active{background:var(--panel,#fff);color:var(--text);box-shadow:0 1px 3px #0002}
-#control-page #evolve-page{padding-top:0}
-#control-page #evolve-page .page-heading{padding-top:4px}
-#evolve-page .page-heading h1{font-size:24px}
-@media(max-width:760px){.control-tabs{display:flex;width:100%}.control-tabs a{flex:1;padding:8px 10px}}
-
-/* UG-158: 策略进化 mobile overflow — the update pill may wrap */
-#evolve-updated{white-space:normal;max-width:100%;overflow-wrap:anywhere}
-#evolve-page,#evolve-page .panel,#evolve-page .page-heading{min-width:0;max-width:100%}

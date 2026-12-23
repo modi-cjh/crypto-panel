@@ -18,10 +18,10 @@
   <meta name="apple-mobile-web-app-title" content="MODI">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="./assets/style.css?v=20261116-dash">
-  <link rel="stylesheet" href="./assets/apple.css?v=20261223-ug158">
+  <link rel="stylesheet" href="./assets/apple.css?v=20261223-ug158b">
   <script defer src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-  <script type="module" src="./assets/app.mjs?v=20261223-ug158"></script>
-  <link rel="stylesheet" href="./assets/calm.css?v=20261223-ug158">
+  <script type="module" src="./assets/app.mjs?v=20261223-ug158b"></script>
+  <link rel="stylesheet" href="./assets/calm.css?v=20261223-ug158b">
 </head>
 <body>
   <div id="toasts" role="status" aria-live="polite"></div>
@@ -69,21 +69,9 @@
       <div class="page-heading"><div><div class="eyebrow">单币分析 / USDT 永续</div><h1 id="coin-title">合约详情</h1><p id="coin-quote">等待行情</p></div><div class="segmented" role="group" aria-label="K 线周期"><button data-timeframe="1H" aria-pressed="false">1 小时</button><button data-timeframe="4H" class="active" aria-pressed="true">4 小时</button></div></div>
       <div id="coin-price-slot"><div id="price-panel"><div class="panel-heading"><h2>K 线与趋势</h2><div class="segmented" role="group" aria-label="持仓 K 线周期"><button data-timeframe="1H" class="active" aria-pressed="true">1H</button><button data-timeframe="4H" aria-pressed="false">4H</button></div><span id="candle-updated" class="muted">加载中</span></div><div class="chart-legend"><span class="color-ema20">EMA20</span><span class="color-ema50">EMA50</span><span class="color-ema200">EMA200</span><span>UTC+7 · 图含未收盘 K 线</span><button id="reset-chart" class="text-button">重置视图</button></div><div id="chart-levels" class="chart-levels" aria-live="polite"></div><div id="price-chart" class="chart price-chart"></div><p id="chart-error" class="chart-error" hidden></p></div></div><div id="coin-analysis-slot"><div id="analysis-content"><div class="subchart-label">成交量 <span>合约张数</span></div><div id="volume-chart" class="chart subchart"></div><div class="subchart-label">相对强弱 RSI14 <span>Wilder 平滑 · 30 / 70</span></div><div id="rsi-chart" class="chart subchart"></div><div class="subchart-label">MACD <span>12 / 26 / 9 · 柱 = DIF − DEA</span></div><div id="macd-chart" class="chart subchart"></div><div class="panel levels-panel"><div class="panel-heading"><h2>附近支撑 / 阻力</h2></div><div id="levels" class="levels"><p class="muted">等待 K 线数据</p></div><p class="panel-caption">取信号 K 线之前的区间高低点。</p></div></div></div>
     </section>
-    <section id="evolve-page" class="page history-page" hidden aria-labelledby="evolve-title">
-      <div class="page-heading"><div><div class="eyebrow">MODI / 全息 AI 实验室</div><h1 id="evolve-title">策略进化<span class="lab-tag">基因实验室</span></h1><div id="evolve-intro"><p class="skeleton" role="status">数据加载中</p></div></div><span id="evolve-updated" class="pill">等待数据</span></div>
-      <p id="evolve-error" class="alert" hidden></p>
-      <section class="panel" id="evolve-ai-panel" aria-label="实盘 AI 复盘"><div class="panel-heading"><div><span class="eyebrow">实盘 · Grok 每日复盘</span><h2>实盘 AI 复盘 · 改进提案</h2></div><small class="muted">每天 00:10（UTC+7）自动复盘前一天的实盘；提案只记录，不会自动生效</small></div><div id="evolve-ai-review" style="padding:0 23px 20px"><p class="skeleton" role="status">等待实盘数据</p></div></section>
-      <section class="panel evo-top" aria-label="策略进化引擎"><div class="evo-loop-box" id="evolve-loop"><p class="skeleton" role="status">数据加载中</p></div><div class="evo-stats-box" id="evolve-stats"><p class="skeleton" role="status">数据加载中</p></div></section>
-      <section class="panel evo-pool"><div class="panel-heading"><div><span class="eyebrow">02 / 策略谱系网络</span><h2>基因池 · 实时策略谱系</h2></div><small class="muted">每个点是一个策略（颜色 = 物种，大小 = 适应度，带环 = 冠军），连线是父代 → 子代；点击查看基因与回测</small></div>
-        <div class="evo-pool-body"><div class="evo-graph-box" id="evolve-graph"><p class="skeleton" role="status">数据加载中</p></div><aside class="evo-detail" id="evolve-detail" aria-live="polite"><p class="skeleton" role="status">数据加载中</p></aside></div></section>
-      <section class="panel"><div class="panel-heading"><div><span class="eyebrow">03 / 进化表现</span><h2>适应度 · 最佳与种群平均</h2></div></div><div id="evolve-fitness"><p class="skeleton" role="status">数据加载中</p></div></section>
-      <section class="panel"><div class="panel-heading"><div><span class="eyebrow">04 / 冠军组合</span><h2>冠军基因 · 样本外与终审</h2></div><small class="muted">点一下成员查看基因与回测</small></div><div id="evolve-team" class="okx-body"><p class="skeleton" role="status">数据加载中</p></div></section>
-      <p class="panel-caption" id="evolve-caption"></p>
-    </section>
     <noscript><p class="note">请启用 JavaScript 以加载行情与实盘数据。</p></noscript>
     <section id="control-page" class="page" aria-label="系统管控台" hidden>
       <div class="command-heading"><div><span class="eyebrow">MODI / 系统管控台</span><h1>系统管控<span class="heading-dot" aria-hidden="true"></span></h1><p>系统健康、影子盘表现与策略参数，一页查看。</p></div><span class="sector-label">暂不开单 <i></i> 只读影子观察</span></div>
-      <div class="control-tabs" role="tablist" aria-label="系统管控分区"><a role="tab" id="ctab-run" href="#/control" data-ctab="run" aria-controls="control-root">运行与影子盘</a><a role="tab" id="ctab-evolve" href="#/evolve" data-ctab="evolve" aria-controls="evolve-page">策略进化</a></div>
       <div id="control-root"></div>
     </section>
 
