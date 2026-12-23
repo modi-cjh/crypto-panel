@@ -82,10 +82,10 @@ test('UG-116b: stacked bar 利空 red / 中性 yellow / 利多 green, largest-re
   const mk = (bear, neu, bull) => [...Array(bear).fill({ title: 'a', sentiment: 'bearish' }), ...Array(neu).fill({ title: 'n', sentiment: 'neutral' }), ...Array(bull).fill({ title: 'b', sentiment: 'bullish' })];
   const html = newsProbBarMarkup(mk(28, 25, 7));
   assert.match(html, /role="img" aria-label="利空 28 条，47%；中性 25 条，42%；利多 7 条，11%；共 60 条"/);
-  assert.match(html, /news-prob-seg bear" style="width:46.67%"><span class="news-prob-lbl">利空 47%/);
-  assert.match(html, /news-prob-seg neutral" style="width:41.67%"><span class="news-prob-lbl">中性 42%/);
-  assert.match(html, /news-prob-seg bull" style="width:11.67%"><\/span>/);
-  assert.match(html, /news-prob-key bull"><i aria-hidden="true"><\/i>利多 11%/);   // narrow segment: label outside
+  assert.match(html, /news-prob-seg bear" data-name="利空" data-pct="47" style="width:46.67%"><span class="news-prob-lbl">利空 47%/);
+  assert.match(html, /news-prob-seg neutral" data-name="中性" data-pct="42" style="width:41.67%"><span class="news-prob-lbl">中性 42%/);
+  assert.match(html, /news-prob-seg bull" data-name="利多" data-pct="11" style="width:11.67%"><span class="news-prob-lbl">利多 11%<\/span>/);   // UG-158: label starts inside; fitNewsProbBar moves it out only if it cannot fit
+  assert.match(html, /<p class="news-prob-legend" hidden><\/p>/);
   assert.match(newsProbBarMarkup([{ title: 'x' }]), /news-prob-bar empty.*暂无/);
   const news = grokDrawerMarkup(grokMascot(snap(feed), NOW), [], NOW).split('data-section="news"')[1].split('</section>')[0];
   assert.ok(news.indexOf('news-prob-bar') < news.indexOf('news-counts'));
@@ -133,10 +133,11 @@ test('UG-116c: legend lists only the segments whose label did not fit', async ()
   const { newsProbBarMarkup } = await import('../assets/mascot.mjs');
   const mk = (bear, neu, bull) => [...Array(bear).fill({ title: 'a', sentiment: 'bearish' }), ...Array(neu).fill({ title: 'n', sentiment: 'neutral' }), ...Array(bull).fill({ title: 'b', sentiment: 'bullish' })];
   const html = newsProbBarMarkup(mk(28, 25, 7));
-  const legend = html.split('news-prob-legend')[1];
-  assert.match(legend, /news-prob-key bull/);
-  assert.doesNotMatch(legend, /news-prob-key bear|news-prob-key neutral/);
-  assert.doesNotMatch(newsProbBarMarkup(mk(20, 20, 20)), /news-prob-legend/);
+  // UG-158: the legend is filled after layout by fitNewsProbBar, only for labels that cannot fit inside their segment.
+  assert.match(html, /<p class="news-prob-legend" hidden><\/p>/);
+  assert.doesNotMatch(html, /news-prob-key/);
+  const mid = newsProbBarMarkup(mk(15, 31, 14));   // 利空 25% / 中性 52% / 利多 23%: every label starts inside its segment
+  for (const k of ['利空', '中性', '利多']) assert.match(mid, new RegExp('<span class="news-prob-lbl">' + k + ' \\d+%</span>'));
 });
 
 test('UG-145: unavailable or stale summary warns clearly, hides fake 今日无重大冲击, and marks Grok node unhealthy', async () => {

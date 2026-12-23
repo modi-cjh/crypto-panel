@@ -210,26 +210,24 @@ test('app wiring: no trade or P&L calls into the mascot; drawer is labelled as G
   assert.doesNotMatch(m, /companion-tab|renderStatus|renderFeed|burst\(/);
 });
 
-test('Grok drawer: AI node row (Grok + DeepSeek chips) sits above the four cards; tap expands the full node details', () => {
+test('Grok drawer: AI node row (Grok chip; DeepSeek retired and hidden) sits above the four cards; tap expands the full node details', () => {
   const s0 = snap(withHistory());
   const info = { ...grokMascot(s0, NOW), nodes: aiNodes(s0, NOW) };
   const html = grokDrawerMarkup(info, [], NOW);
   const row = html.indexOf('class="grok-nodes"'), first = html.indexOf('data-section="news"');
   assert.ok(row >= 0 && row < first);
-  assert.deepEqual([...html.matchAll(/<details class="grok-node" data-node="(\w+)" data-state="(\w+)"/g)].map(m => [m[1], m[2]]), [['grok', 'ok'], ['deepseek', 'ok']]);
+  assert.deepEqual([...html.matchAll(/<details class="grok-node" data-node="(\w+)" data-state="(\w+)"/g)].map(m => [m[1], m[2]]), [['grok', 'ok']]);
   assert.match(html, /<b>Grok<\/b><span class="grok-node-state">正常/);
-  assert.match(html, /<b>DeepSeek<\/b><span class="grok-node-state">正常/);
+  assert.doesNotMatch(html, /DeepSeek/);   // UG-158: DeepSeek removed from 团队伙伴
   assert.match(html, /Grok 智能体 · 已接入/);
-  assert.match(html, /快速开仓审批节点 · OpenRouter/);
   assert.match(html, /心跳 = 实际分析交付/);
   assert.match(html, /最近交付 \d\d\/\d\d \d\d:\d\d/);
   assert.doesNotMatch(html, /<details class="grok-node"[^>]* open>/);
-  assert.match(grokDrawerMarkup(info, [], NOW, ['deepseek']), /data-node="deepseek" data-state="ok" open>/);
+  assert.doesNotMatch(grokDrawerMarkup(info, [], NOW, ['deepseek']), /deepseek/);
   assert.deepEqual([...html.matchAll(/<section class="grok-card" data-section="(\w+)"/g)].map(m => m[1]), DRAWER_SECTIONS);
   const bad = good(); Object.assign(bad.deepseek, { ok: false, reason: '<b>坏了</b>' });
   const red = grokDrawerMarkup({ nodes: aiNodes(snap(bad), NOW) }, [], NOW);
-  assert.match(red, /data-node="deepseek" data-state="bad"/);
-  assert.match(red, /&lt;b&gt;坏了/); assert.doesNotMatch(red, /<b>坏了/);
+  assert.doesNotMatch(red, /deepseek|DeepSeek|坏了/);   // UG-158: retired DeepSeek node is never rendered
   assert.match(grokDrawerMarkup(null, [], NOW), /AI 节点状态：等待数据/);
   assert.match(aiNodeRowMarkup([], []), /等待数据/);
 });

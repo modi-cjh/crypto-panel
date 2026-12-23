@@ -121,10 +121,11 @@ const moodTag=m=>m&&GROK_MOOD[m]?`<span class="grok-mood" data-mood="${esc(m)}">
 // AI 节点状态 (moved from 01 / 账户中枢): compact row at the top of the drawer, one chip per node; tap a chip to expand its details.
 export function aiNodeRowMarkup(nodes=[],open=[]){
   if(!Array.isArray(nodes) || !nodes.length)return '<div class="grok-nodes" data-empty><p class="empty">AI 节点状态：等待数据</p></div>';
-  const order={grok:0,deepseek:1};
-  const list=[...nodes].sort((a,b)=>(order[a.id]??9)-(order[b.id]??9));
+  const order={grok:0,rt:1};
+  // UG-158: DeepSeek was retired on the server; never show its (now stale "异常") chip in 团队伙伴.
+  const list=nodes.filter(n=>n && n.id!=='deepseek' && !/deepseek/i.test(String(n.name||''))).sort((a,b)=>(order[a.id]??9)-(order[b.id]??9));
   return '<div class="grok-nodes" aria-label="AI 节点状态">'+list.map(n=>{
-    const short=n.id==='grok'?'Grok':n.id==='deepseek'?'DeepSeek':n.id==='rt'?'盯盘':n.name, isOpen=open.includes(n.id);
+    const short=n.id==='grok'?'Grok':n.id==='rt'?'盯盘':n.name, isOpen=open.includes(n.id);
     const meta=Array.isArray(n.meta)?n.meta:[];
     return `<details class="grok-node" data-node="${esc(n.id)}" data-state="${n.ok?'ok':'bad'}"${isOpen?' open':''}>
       <summary aria-label="${esc(n.name)}：${n.ok?'正常':'异常'}，点按展开详情"><i class="ai-dot" aria-hidden="true"></i><b>${esc(short)}</b><span class="grok-node-state">${n.ok?'正常':'异常'}</span></summary>
@@ -169,9 +170,10 @@ export function newsStatsOf(items){
   return {total:rows.length,bearish:bear,bullish:bull,neutral:neu,unrated:unk,short_pct:short,long_pct:d?100-short:null,ratio:d?bear+':'+bull:null};
 }
 // UG-116b: one horizontal stacked bar — red 利空 / yellow 中性 / green 利多, widths = share of all counted items.
-// Labels are integer percentages rounded by largest remainder so they sum to 100. A narrow segment keeps its label
-// outside, in a legend line under the bar (each legend entry repeats the name, so colour is never the only cue).
-const LABEL_MIN=24;
+// Labels are integer percentages rounded by largest remainder so they sum to 100.
+// UG-158: every segment starts with its full label (利多 23% used to drop out at the old 24% cut-off). After layout,
+// fitNewsProbBar() measures each segment: full label "利多 23%" if it fits, else the bare percentage "23%", else the
+// label moves to a legend line under the bar (each legend entry repeats the name, so colour is never the only cue).
 export function largestRemainder(counts,total=counts.reduce((a,b)=>a+b,0)){
   if(!total) return counts.map(()=>0);
   const out=counts.map(c=>Math.floor(c*100/total));   // integer arithmetic: equal shares tie exactly
@@ -186,11 +188,28 @@ export function newsProbBarMarkup(items){
   const pct=largestRemainder(counts,s.total);
   const kinds=[['bear','利空'],['neutral','中性'],['bull','利多']];
   const width=counts.map(c=>c/s.total*100);
-  const narrow=i=>counts[i]>0&&width[i]<LABEL_MIN;
-  const segs=kinds.map(([k,n],i)=>counts[i]?'<span class="news-prob-seg '+k+'" style="width:'+width[i].toFixed(2)+'%">'+(narrow(i)?'':'<span class="news-prob-lbl">'+n+' '+pct[i]+'%</span>')+'</span>':'').join('');
-  const legend=kinds.some((_,i)=>narrow(i))?'<p class="news-prob-legend">'+kinds.map(([k,n],i)=>narrow(i)?'<span class="news-prob-key '+k+'"><i aria-hidden="true"></i>'+n+' '+pct[i]+'%</span>':'').join('')+'</p>':'';   // UG-116c: only the segments whose label did not fit
+  const segs=kinds.map(([k,n],i)=>counts[i]?'<span class="news-prob-seg '+k+'" data-name="'+n+'" data-pct="'+pct[i]+'" style="width:'+width[i].toFixed(2)+'%"><span class="news-prob-lbl">'+n+' '+pct[i]+'%</span></span>':'').join('');
+  const legend='<p class="news-prob-legend" hidden></p>';   // filled by fitNewsProbBar only for labels that cannot fit
   const aria=kinds.map(([,n],i)=>n+' '+s[["bearish","neutral","bullish"][i]]+' 条，'+pct[i]+'%').join('；')+'；共 '+s.total+' 条';
   return '<div class="news-prob-bar"><div class="news-prob-track" role="img" aria-label="'+aria+'">'+segs+'</div>'+legend+'</div>';
+}
+// UG-158: pick the richest label that fits inside each coloured segment.
+const fitsIn=(lbl,seg)=>lbl.scrollWidth<=seg.clientWidth-2;
+export function fitNewsProbBar(root=document){
+  for(const bar of root.querySelectorAll('.news-prob-bar:not(.empty)')){
+    const legend=bar.querySelector('.news-prob-legend'), out=[];
+    for(const seg of bar.querySelectorAll('.news-prob-seg')){
+      const lbl=seg.querySelector('.news-prob-lbl'); if(!lbl||!seg.clientWidth) continue;
+      const name=seg.dataset.name, pct=seg.dataset.pct, kind=['bear','neutral','bull'].find(k=>seg.classList.contains(k));
+      lbl.hidden=false; lbl.classList.remove('compact'); lbl.textContent=name+' '+pct+'%';
+      if(!fitsIn(lbl,seg)){ lbl.classList.add('compact'); lbl.textContent=pct+'%'; }
+      if(!fitsIn(lbl,seg)){
+        lbl.hidden=true; lbl.classList.remove('compact'); lbl.textContent=name+' '+pct+'%';
+        out.push('<span class="news-prob-key '+kind+'"><i aria-hidden="true"></i>'+name+' '+pct+'%</span>');
+      }
+    }
+    if(legend){ const html=out.join(''); if(legend.innerHTML!==html) legend.innerHTML=html; legend.hidden=!out.length; }
+  }
 }
 export function newsStatsMarkup(items){
   const s=newsStatsOf(items), pc=v=>v===null?'暂无':v+'%';
@@ -293,6 +312,7 @@ export class Mascot {
     host.classList.add('m-host');
     host.innerHTML=`<p id="mascot-bubble" class="companion-bubble" aria-hidden="true" hidden></p><button id="mascot-touch" class="companion-bot" type="button" aria-label="MODI 团队伙伴 · Grok：点按打开面板，可拖动" aria-haspopup="dialog" aria-expanded="false">${svg('bot')}<span id="mascot-status" class="companion-chip">—</span></button>`;
     panel.innerHTML=`<header class="companion-head"><div class="companion-face m-host" aria-hidden="true">${svg('panel')}</div><div><h2 id="mascot-drawer-title">MODI 团队伙伴 · Grok</h2><p id="companion-mood">—</p></div><button data-close type="button" aria-label="关闭面板">关闭</button></header><div id="grok-drawer" class="grok-drawer"></div><div class="companion-foot"><button id="companion-dock" type="button">收进边缘</button><button id="companion-float" type="button" hidden>桌面悬浮窗</button></div>`;
+    addEventListener('resize',()=>{if(this.panel.open)fitNewsProbBar(this.panel);},{passive:true});   // UG-158: re-fit news bar labels
     this.button=host.querySelector('#mascot-touch');this.bubble=host.querySelector('#mascot-bubble');this.face=panel.querySelector('.companion-face');
     this.eyes=host.querySelector('.m-eyes');
     this.restore();this.bindPointer();this.bindPanel();this.bindEyes();
@@ -509,7 +529,7 @@ export class Mascot {
       if(text){this.savePins(addPin(this.pins,{id:'note:'+Date.now(),text,note:true}));}
     });
   }
-  open(){this.render();if(!this.panel.open)this.panel.showModal();this.button.setAttribute('aria-expanded','true');}
+  open(){this.render();if(!this.panel.open)this.panel.showModal();fitNewsProbBar(this.panel);this.button.setAttribute('aria-expanded','true');}
   render(){
     this.panel.querySelector('#companion-mood').textContent=this.value.message;
     const d=this.panel.querySelector('#grok-drawer');
@@ -518,6 +538,7 @@ export class Mascot {
     const moreOpen={more:Boolean(d.querySelector('details.news-more[open]')),earlier:Boolean(d.querySelector('details.news-earlier-more[open]')),other:Boolean(d.querySelector('details.news-other[open]'))};
     const note=d.querySelector('.grok-note input'),draft=note?note.value:'',focused=note && note===document.activeElement;
     d.innerHTML=grokDrawerMarkup(this.grok?{...this.grok,nodes:this.aiNodes}:{nodes:this.aiNodes},this.pins,Date.now(),this.openNodes,moreOpen);
+    if(this.panel.open)fitNewsProbBar(d);
     const again=d.querySelector('.grok-note input');if(again && draft){again.value=draft;if(focused)again.focus();}
   }
   // ---- 我的置顶: pins kept in this browser (localStorage), plus the ones Grok pins on the server -------------------

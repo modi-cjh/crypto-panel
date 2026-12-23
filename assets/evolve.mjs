@@ -60,10 +60,10 @@ export function evolveIntroMarkup(d) {
   if (!d) return '<p class="skeleton" role="status">数据加载中</p>';
   const c = d.champion, u = updateSchedule(d.updated_at);
   const ret = c?.test?.ret, dd = c?.entry_gate?.max_dd ?? c?.oos_dd ?? c?.test?.max_dd;
-  return `<p>策略由程序自主进化；样本外与终审合格、连续守擂 5 代、回撤不超过 30% 的策略才会接入模拟盘。</p>` +
+  return `<p>策略由程序自主进化；样本外与终审合格、连续守擂 5 代、回撤不超过 30% 的策略才会进入冠军组合。</p>` +
     `<p class="evo-kpis"><span>第 <b>${d.generation}</b> 代</span><span>冠军样本外 <b class="${tone(ret)}">${signed(ret, 1)}%</b></span><span>回撤 <b>${fmt(dd, 1)}%</b></span></p>` +
     `<p class="evo-updated${u.stale ? ' stale' : ''}">${esc(u.line)}${u.warn ? ` · <span class="down">${esc(u.warn)}</span>` : ''}</p>` +
-    `<details class="evo-more"><summary>了解进化规则</summary><p>每一代先观察波动率，再通过选择、交叉和突变产生新策略；约 60% 数据训练、20% 样本外检验、最新 20% 终审。8 个席位组成冠军组合，每个席位各自累计守擂：同一策略连续 5 代留在组合且样本外合格、合并样本外窗口最大回撤 ≤ 30%，才允许开新仓并由 OKX 模拟盘跟单。未过关的成员已有持仓按止损 / 止盈 / 移动止损 / 反向信号走完，账户不会改用未过关的策略；若无人过关则持有现金。仅为模拟资金，不构成投资建议。</p></details>`;
+    `<details class="evo-more"><summary>了解进化规则</summary><p>每一代先观察波动率，再通过选择、交叉和突变产生新策略；约 60% 数据训练、20% 样本外检验、最新 20% 终审。8 个席位组成冠军组合，每个席位各自累计守擂：同一策略连续 5 代留在组合且样本外合格、合并样本外窗口最大回撤 ≤ 30%，才允许开新仓。未过关的成员已有持仓按止损 / 止盈 / 移动止损 / 反向信号走完，账户不会改用未过关的策略；若无人过关则持有现金。</p></details>`;
 }
 const date = t => finite(Date.parse(t)) ? day.format(Date.parse(t)) : '—';
 const coin = inst => String(inst).split('-')[0];
@@ -220,7 +220,7 @@ export function detailMarkup(d, id, details = null, detailsFailed = false) {
   const pop = new Set(d.population || []), champ = d.champion?.id === n.id, seat = teamIds(d).indexOf(n.id);
   const trading = (d.paper?.members || []).some(m => m.id === n.id && m.trading !== false && entryGateView(n).passed !== false);
   const gated = entryGateView(n);
-  const status = champ ? `<span class="pill okx-pill ${gated.passed ? 'up' : 'down'}">冠军组合领头 · ${gated.pending ? '待下次更新' : gated.passed && trading ? '纸面交易中' : '未接入模拟盘'}</span>` : seat >= 0 ? `<span class="pill okx-pill ${gated.passed ? 'up' : 'down'}">冠军组合成员 · ${gated.pending ? '待下次更新' : gated.passed && trading ? '纸面交易中' : '未接入模拟盘'}</span>` : pop.has(n.id) ? '<span class="pill">存活</span>' : `<span class="pill muted">第 ${n.died ?? '—'} 代淘汰</span>`;
+  const status = champ ? `<span class="pill okx-pill ${gated.passed ? 'up' : 'down'}">冠军组合领头 · ${gated.pending ? '待下次更新' : gated.passed && trading ? '纸面交易中' : '未进入冠军组合'}</span>` : seat >= 0 ? `<span class="pill okx-pill ${gated.passed ? 'up' : 'down'}">冠军组合成员 · ${gated.pending ? '待下次更新' : gated.passed && trading ? '纸面交易中' : '未进入冠军组合'}</span>` : pop.has(n.id) ? '<span class="pill">存活</span>' : `<span class="pill muted">第 ${n.died ?? '—'} 代淘汰</span>`;
   const hasFinal = !!n.final, share = d.data || {}, pct = x => Math.round(x * 100);
   const trainLabel = `训练集 ${pct(share.train_share ?? .7)}%`, testLabel = `样本外 ${hasFinal ? pct(share.test_share ?? .2) : 100 - pct(share.train_share ?? .7)}%`;
   const gate = !hasFinal ? (n.qualified ? '<span class="pill okx-pill up">样本外合格</span>' : '<span class="pill okx-pill down">样本外不合格</span>')

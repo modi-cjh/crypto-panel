@@ -259,7 +259,7 @@ test('missing entry_gate fields stay compatible and say 待下次更新', () => 
     paper: { ...d.paper, members: (d.paper.members || []).map(m => m.id === node.id ? { ...m, trading } : m) } });
   assert.match(detailMarkup(patch(gated, gated.entry_gate, true), gated.id), /纸面交易中/);
   const failGate = { ...gated.entry_gate, passed: false, streak: 2 };
-  assert.match(detailMarkup(patch(gated, failGate, false), gated.id), /未接入模拟盘/);
+  assert.match(detailMarkup(patch(gated, failGate, false), gated.id), /未进入冠军组合/);
 });
 
 test('update schedule uses the 5-hour warning and Phnom Penh last/next labels', () => {

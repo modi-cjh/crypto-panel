@@ -655,3 +655,36 @@ html,body{font-variant-numeric:tabular-nums}
   padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 600;
   background: var(--surface, rgba(128,128,128,0.08));
 }
+
+/* UG-158: news sentiment bar labels stay inside their coloured segment (full label, or bare % when narrow) */
+.news-prob-seg{padding:0 2px;font-size:12.5px;letter-spacing:0}
+.news-prob-lbl{display:inline-block;max-width:100%;line-height:1}
+.news-prob-lbl[hidden]{display:none}
+.news-prob-lbl.compact{font-size:12px;font-variant-numeric:tabular-nums}
+.news-prob-seg.bear,.news-prob-seg.bull{color:#fff;text-shadow:0 1px 1px #0003}
+.news-prob-seg.neutral{color:#1d1d1f}
+.news-prob-legend[hidden]{display:none}
+@media (max-width:420px){.news-prob-seg{font-size:12px;padding:0 1px}}
+
+/* UG-158: connection diagnostics button lives in the top header, not in the nav / mobile tab bar */
+.header-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-status .connection{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 9px;border-radius:999px;background:var(--fill);font-size:12px;line-height:1.4}
+@media(max-width:760px){
+  .header .header-status{display:flex;grid-column:1;grid-row:2;gap:6px;align-items:center}
+  .header-status .day-number,.header-status #utc-clock{display:none}
+  .header-status .connection{font-size:11px;padding:2px 8px}
+  .header nav{grid-template-columns:repeat(2,1fr)}
+}
+
+/* UG-158: 系统管控 sub-tabs (运行与影子盘 / 策略进化) */
+.control-tabs{display:inline-flex;gap:2px;padding:3px;margin:0 0 16px;border-radius:12px;background:var(--fill,#8e8e9322);max-width:100%}
+.control-tabs a{display:inline-flex;align-items:center;justify-content:center;padding:7px 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap}
+.control-tabs a.active{background:var(--panel,#fff);color:var(--text);box-shadow:0 1px 3px #0002}
+#control-page #evolve-page{padding-top:0}
+#control-page #evolve-page .page-heading{padding-top:4px}
+#evolve-page .page-heading h1{font-size:24px}
+@media(max-width:760px){.control-tabs{display:flex;width:100%}.control-tabs a{flex:1;padding:8px 10px}}
+
+/* UG-158: 策略进化 mobile overflow — the update pill may wrap */
+#evolve-updated{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+#evolve-page,#evolve-page .panel,#evolve-page .page-heading{min-width:0;max-width:100%}
