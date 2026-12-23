@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-23T00:29:58Z",
+ "updated_at": "2026-12-23T11:29:29Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -122,7 +122,6 @@
   }
  },
  "exits": {
-  "DOGE-USDT-SWAP|1797778800000": "trailing_stop",
   "FIL-USDT-SWAP|1797919200000": "trailing_stop",
   "BTC-USDT-SWAP|1797973200000": "trailing_stop",
   "SOL-USDT-SWAP|1797973200000": "trailing_stop",
