@@ -1491,6 +1491,10 @@
    [
     1798030800000,
     1798059600000
+   ],
+   [
+    1798077600000,
+    null
    ]
   ],
   "ZIL-USDT-SWAP": [
@@ -1715,10 +1719,11 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.146,
-  "DOT-USDT-SWAP": 0.036,
-  "BARD-USDT-SWAP": -0.1886,
-  "HOME-USDT-SWAP": -0.1238
+  "ARB-USDT-SWAP": -0.1291,
+  "DOT-USDT-SWAP": 0.0334,
+  "BARD-USDT-SWAP": -0.1984,
+  "HOME-USDT-SWAP": -0.1017,
+  "2Z-USDT-SWAP": 0.0182
  },
  "trimmed_at": 1794761546503
 }

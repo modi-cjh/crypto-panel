@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-23T18:59:46Z",
+ "updated_at": "2026-12-24T00:22:31Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.548477832392247,
+   "stop": 6.548477832392836,
    "tp": null,
    "no_target": true,
-   "dist": 1.4484980323922467,
+   "dist": 1.4484980323928358,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -86,9 +86,9 @@
   "H-USDT-SWAP": {
    "side": -1,
    "entry": 0.0047050588,
-   "stop": 0.005605846462033691,
-   "tp": 0.0005341965835258802,
-   "dist": 0.001895846462033691,
+   "stop": 0.005605846462053319,
+   "tp": 0.0005341965834827003,
+   "dist": 0.001895846462053318,
    "trailing": true,
    "opened": 1796774400000,
    "strategy": "evolved",
@@ -104,15 +104,15 @@
   "ACT-USDT-SWAP": {
    "side": -1,
    "entry": 0.00729854,
-   "stop": 0.00992150663533821,
+   "stop": 0.009921506635327324,
    "tp": null,
    "no_target": true,
-   "dist": 0.0026229666353382087,
+   "dist": 0.0026229666353273233,
    "trailing": false,
    "opened": 1797292800000,
    "strategy": "evolved",
    "champion": "s23387",
-   "rank": 5,
+   "rank": 6,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
    "winding": false,
@@ -122,7 +122,6 @@
   }
  },
  "exits": {
-  "FIL-USDT-SWAP|1797919200000": "trailing_stop",
   "BTC-USDT-SWAP|1797973200000": "trailing_stop",
   "SOL-USDT-SWAP|1797973200000": "trailing_stop",
   "ALGO-USDT-SWAP|1797930000000": "target"
