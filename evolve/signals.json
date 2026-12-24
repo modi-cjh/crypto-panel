@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-24T11:29:09Z",
+ "updated_at": "2026-12-24T18:44:41Z",
  "champion": "s40430",
  "team": [
   "s36419",
@@ -112,7 +112,7 @@
    "opened": 1797292800000,
    "strategy": "evolved",
    "champion": "s23387",
-   "rank": 5,
+   "rank": 4,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
    "winding": false,
@@ -121,30 +121,11 @@
    "sizing": "margin"
   }
  },
- "exits": {},
- "price_off_live": {
-  "ARB-USDT-SWAP": {
-   "side": 1,
-   "entry": 0.11151229800000001,
-   "stop": 0.11007672142970112,
-   "tp": 0.12030552721145019,
-   "dist": 0.0035032785702988727,
-   "trailing": true,
-   "opened": 1798099200000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 6,
-   "risk_factor": 1.0,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "price_off": true,
-   "tf": 1,
-   "stop_atr": 2.2,
-   "target_rr": 2.51,
-   "sizing": "margin"
-  }
+ "exits": {
+  "XRP-USDT-SWAP|1798124400000": "trailing_stop"
  },
- "price_off_live_exits": {}
+ "price_off_live": {},
+ "price_off_live_exits": {
+  "ARB-USDT-SWAP|1798099200000": "trailing_stop"
+ }
 }
