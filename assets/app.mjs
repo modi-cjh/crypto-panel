@@ -15,6 +15,7 @@ import config from '../config.js';
 import { PublicAPI, OKX_REST_BASES, normalizeTickers, number, getCandles } from './api.mjs?v=20261116-push';
 import { parseCandles, analyze } from './indicators.mjs';
 import { chartAvailable, createCandleCharts, createTradeChart } from './charts.mjs?v=20261116-dash';
+import { renderEquityCurve } from './equity-curve.mjs?v=20261226-curve';
 import { initM2aPanel, refreshM2aPanel, renderM2aViews, getM2aData } from './m2a-panel.mjs?v=20261223-term';
 
 const $ = id => document.getElementById(id);
@@ -268,7 +269,7 @@ function renderLive() {
   const st = $('live-status'), cls = `pill okx-pill ${status.cls}`;
   setText(st, status.label); if (st.className !== cls) st.className = cls;
   setText($('live-fresh'), fresh.text); $('live-fresh').classList.toggle('stale', fresh.stale);
-  setHTML($('live-curve'), liveCurveSVG(live));
+  if (!renderEquityCurve($('live-curve'), live)) setHTML($('live-curve'), liveCurveSVG(live));
   setHTML($('live-daily'), okxDailyMarkup(okxDailyReturns(live, v.equity), 7));
   renderPositions(v);
   setText($('live-pos-count'), String(live.positions.length));
