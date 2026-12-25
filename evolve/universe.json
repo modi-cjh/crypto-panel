@@ -513,6 +513,10 @@
    [
     1797944400000,
     1798142400000
+   ],
+   [
+    1798164000000,
+    null
    ]
   ],
   "SPK-USDT-SWAP": [
@@ -1731,12 +1735,13 @@
   ]
  },
  "price_off_now": {
-  "ARB-USDT-SWAP": -0.0711,
-  "AAVE-USDT-SWAP": 0.0495,
-  "DOT-USDT-SWAP": 0.0312,
-  "ASTER-USDT-SWAP": -0.0105,
-  "H-USDT-SWAP": 0.0706,
-  "BARD-USDT-SWAP": -0.202
+  "ARB-USDT-SWAP": -0.0751,
+  "AAVE-USDT-SWAP": 0.0386,
+  "DOT-USDT-SWAP": 0.0279,
+  "ASTER-USDT-SWAP": 0.0367,
+  "H-USDT-SWAP": 0.0722,
+  "BARD-USDT-SWAP": -0.2067,
+  "HOME-USDT-SWAP": -0.031
  },
  "trimmed_at": 1794761546503
 }
