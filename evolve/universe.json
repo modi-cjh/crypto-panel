@@ -1266,7 +1266,7 @@
    ],
    [
     1798218000000,
-    null
+    1798239600000
    ]
   ],
   "NOT-USDT-SWAP": [
@@ -1751,10 +1751,9 @@
   ]
  },
  "price_off_now": {
-  "ASTER-USDT-SWAP": -0.0276,
-  "ALGO-USDT-SWAP": 0.0446,
-  "BARD-USDT-SWAP": -0.2342,
-  "HOME-USDT-SWAP": -0.0878
+  "ASTER-USDT-SWAP": -0.1114,
+  "BARD-USDT-SWAP": -0.2455,
+  "HOME-USDT-SWAP": 0.0453
  },
  "trimmed_at": 1794761546503
 }
