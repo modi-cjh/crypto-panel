@@ -355,3 +355,4 @@
 {"ts": "2026-12-22T11:39:03Z", "action": "open", "inst": "ALGO-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "2471", "price": 0.1034, "stop": "0.0993", "target": "0.1103", "leverage": 8, "risk_usdt": 100.95}
 {"ts": "2026-12-22T19:21:13Z", "action": "amend_stop", "inst": "ALGO-USDT-SWAP", "dry_run": false, "old": 0.09931462338101289, "new": 0.1029946233810129}
 {"ts": "2026-12-23T00:30:49Z", "action": "closed_on_exchange", "inst": "ALGO-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "take_profit", "pnl": 154.8871975861747, "price_pnl": 157.4749999999973, "funding": 0.0501460861773961, "close_price": 0.109942776203966, "fee": -2.6379485, "outcome": "target"}
+{"ts": "2026-12-26T14:56:19Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}

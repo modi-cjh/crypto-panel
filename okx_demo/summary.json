@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-26T05:54:59Z",
- "equity": 6491.442854647773,
- "available": 6170.556363219202,
+ "updated_at": "2026-12-26T14:56:19Z",
+ "equity": 6530.010965113108,
+ "available": 6212.470759398822,
  "day_start": 6466.9573128289185,
  "paused": false,
  "halted": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007192",
-   "upl": "-66.4085899999665",
-   "uplRatio": "-0.2132584648884863",
+   "markPx": "0.007117",
+   "upl": "-42.984589999966644",
+   "uplRatio": "-0.1380367762251622",
    "lever": "7",
-   "margin": "320.8864914285714",
+   "margin": "317.5402057142857",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -1254,6 +1254,10 @@
   [
    1798264499642,
    6491.44
+  ],
+  [
+   1798296979205,
+   6530.01
   ]
  ],
  "closed_trades": 66,
@@ -1662,6 +1666,15 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-26T14:56:19Z",
+   "action": "skip",
+   "inst": "2Z-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": 1,
+   "bars": 168
+  },
+  {
    "ts": "2026-12-23T00:30:49Z",
    "action": "closed_on_exchange",
    "inst": "ALGO-USDT-SWAP",
@@ -1953,15 +1966,6 @@
   },
   {
    "ts": "2026-12-17T20:35:08Z",
-   "action": "skip",
-   "inst": "SOL-USDT-SWAP",
-   "dry_run": false,
-   "reason": "against_btc_trend",
-   "btc_trend": -1,
-   "bars": 168
-  },
-  {
-   "ts": "2026-12-17T15:06:37Z",
    "action": "skip",
    "inst": "SOL-USDT-SWAP",
    "dry_run": false,
