@@ -1,8 +1,8 @@
 {
- "updated_at": "2026-12-26T14:56:19Z",
- "equity": 6530.010965113108,
- "available": 6212.470759398822,
- "day_start": 6466.9573128289185,
+ "updated_at": "2026-12-26T20:09:12Z",
+ "equity": 6560.477574676207,
+ "available": 6246.060568961921,
+ "day_start": 6560.477574676207,
  "paused": false,
  "halted": false,
  "dry_run": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007117",
-   "upl": "-42.984589999966644",
-   "uplRatio": "-0.1380367762251622",
+   "markPx": "0.007047",
+   "upl": "-21.12218999996672",
+   "uplRatio": "-0.0678298668060573",
    "lever": "7",
-   "margin": "317.5402057142857",
+   "margin": "314.4170057142857",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -1258,6 +1258,10 @@
   [
    1798296979205,
    6530.01
+  ],
+  [
+   1798315752922,
+   6560.48
   ]
  ],
  "closed_trades": 66,
@@ -1666,6 +1670,15 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-26T20:09:12Z",
+   "action": "skip",
+   "inst": "2Z-USDT-SWAP",
+   "dry_run": false,
+   "reason": "against_btc_trend",
+   "btc_trend": 1,
+   "bars": 168
+  },
+  {
    "ts": "2026-12-26T14:56:19Z",
    "action": "skip",
    "inst": "2Z-USDT-SWAP",
@@ -1972,13 +1985,6 @@
    "reason": "against_btc_trend",
    "btc_trend": -1,
    "bars": 168
-  },
-  {
-   "ts": "2026-12-17T15:06:37Z",
-   "action": "skip",
-   "inst": "ATOM-USDT-SWAP",
-   "dry_run": false,
-   "reason": "paper_entry_too_old"
   }
  ],
  "largest_close": {
