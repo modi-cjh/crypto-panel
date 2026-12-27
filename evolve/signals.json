@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T05:46:14Z",
+ "updated_at": "2026-12-27T15:21:22Z",
  "champion": "s54522",
  "team": [
   "s36419",
@@ -130,7 +130,7 @@
    "opened": 1798290000000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 8,
+   "rank": 7,
    "risk_factor": 1.0,
    "seat_from": 1797660000000,
    "winding": false,
@@ -139,9 +139,7 @@
    "sizing": "margin"
   }
  },
- "exits": {
-  "2Z-USDT-SWAP|1798286400000": "stop"
- },
+ "exits": {},
  "price_off_live": {},
  "price_off_live_exits": {}
 }
