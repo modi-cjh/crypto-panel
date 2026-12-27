@@ -358,3 +358,4 @@
 {"ts": "2026-12-26T14:56:19Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-26T20:09:12Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-26T23:41:35Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
+{"ts": "2026-12-27T05:47:26Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}

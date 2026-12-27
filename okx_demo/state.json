@@ -1138,6 +1138,10 @@
   [
    1798328495490,
    6555.79
+  ],
+  [
+   1798350446462,
+   6558.71
   ]
  ],
  "mirrored": {
@@ -2508,7 +2512,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.0026229666352938245,
+   "dist": 0.002622966635299806,
    "best": 0.00686,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -2520,7 +2524,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.0026229666352938245
+   "trail_unit": 0.002622966635299806
   },
   "MAGIC-USDT-SWAP|1797278400000": {
    "inst": "MAGIC-USDT-SWAP",
@@ -2835,6 +2839,13 @@
    "trailing": true,
    "closed_reason": "take_profit",
    "realized_pnl": 154.8871975861747
+  },
+  "2Z-USDT-SWAP|1798290000000": {
+   "inst": "2Z-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
   }
  },
  "paused": false,

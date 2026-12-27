@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-26T23:41:35Z",
- "equity": 6555.792774676207,
- "available": 6240.706511819064,
+ "updated_at": "2026-12-27T05:47:26Z",
+ "equity": 6558.705349391775,
+ "available": 6242.726743677489,
  "day_start": 6560.477574676207,
  "paused": false,
  "halted": false,
@@ -12,11 +12,11 @@
    "side": "short",
    "contracts": "31232",
    "avgPx": "0.0069793700371415",
-   "markPx": "0.007062",
-   "upl": "-25.80698999996653",
-   "uplRatio": "-0.0828742045387227",
+   "markPx": "0.007082",
+   "upl": "-32.05338999996655",
+   "uplRatio": "-0.102933321515609",
    "lever": "7",
-   "margin": "315.0862628571428",
+   "margin": "315.97860571428566",
    "mgnMode": "cross",
    "ctVal": 10.0,
    "ours": true
@@ -113,7 +113,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.0026229666352938245,
+   "dist": 0.002622966635299806,
    "best": 0.00686,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -125,7 +125,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.0026229666352938245,
+   "trail_unit": 0.002622966635299806,
    "key": "ACT-USDT-SWAP|1797292800000"
   }
  ],
@@ -1266,6 +1266,10 @@
   [
    1798328495490,
    6555.79
+  ],
+  [
+   1798350446462,
+   6558.71
   ]
  ],
  "closed_trades": 66,
@@ -1674,6 +1678,13 @@
  ],
  "recent_actions": [
   {
+   "ts": "2026-12-27T05:47:26Z",
+   "action": "skip",
+   "inst": "2Z-USDT-SWAP",
+   "dry_run": false,
+   "reason": "paper_entry_too_old"
+  },
+  {
    "ts": "2026-12-26T23:41:35Z",
    "action": "skip",
    "inst": "2Z-USDT-SWAP",
@@ -1957,15 +1968,6 @@
    "target": "0.6886",
    "leverage": 8,
    "risk_usdt": 176.43
-  },
-  {
-   "ts": "2026-12-17T20:35:08Z",
-   "action": "skip",
-   "inst": "BTC-USDT-SWAP",
-   "dry_run": false,
-   "reason": "against_btc_trend",
-   "btc_trend": -1,
-   "bars": 168
   },
   {
    "ts": "2026-12-17T20:35:08Z",
