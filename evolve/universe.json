@@ -801,6 +801,10 @@
    [
     1798408800000,
     1798444800000
+   ],
+   [
+    1798491600000,
+    null
    ]
   ],
   "YGG-USDT-SWAP": [
@@ -1783,9 +1787,10 @@
   ]
  },
  "price_off_now": {
-  "ASTER-USDT-SWAP": -0.1352,
-  "BARD-USDT-SWAP": -0.241,
-  "HOME-USDT-SWAP": 0.0358
+  "ASTER-USDT-SWAP": -0.132,
+  "H-USDT-SWAP": 0.382,
+  "BARD-USDT-SWAP": -0.2822,
+  "HOME-USDT-SWAP": 0.0171
  },
  "trimmed_at": 1794761546503
 }

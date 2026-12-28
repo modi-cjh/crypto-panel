@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-28T06:36:26Z",
+ "updated_at": "2026-12-28T19:01:30Z",
  "champion": "s54522",
  "team": [
   "s36419",
@@ -123,14 +123,14 @@
   "2Z-USDT-SWAP": {
    "side": -1,
    "entry": 0.013607278,
-   "stop": 0.013057678185901204,
+   "stop": 0.012607678185901203,
    "tp": 0.011705505753387978,
    "dist": 0.0007576781859012042,
    "trailing": true,
    "opened": 1798290000000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 7,
+   "rank": 6,
    "risk_factor": 1.0,
    "seat_from": 1797660000000,
    "winding": false,
@@ -140,29 +140,8 @@
   }
  },
  "exits": {},
- "price_off_live": {
-  "HOME-USDT-SWAP": {
-   "side": 1,
-   "entry": 0.009236847,
-   "stop": 0.009031450159592103,
-   "tp": 0.011266307099423821,
-   "dist": 0.000808549840407897,
-   "trailing": true,
-   "opened": 1798398000000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 7,
-   "risk_factor": 1.0,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "price_off": true,
-   "tf": 1,
-   "stop_atr": 2.2,
-   "target_rr": 2.51,
-   "sizing": "margin"
-  }
- },
- "price_off_live_exits": {}
+ "price_off_live": {},
+ "price_off_live_exits": {
+  "HOME-USDT-SWAP|1798398000000": "target"
+ }
 }
