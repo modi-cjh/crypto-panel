@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T12:34:05Z",
+ "updated_at": "2026-12-29T22:13:31Z",
  "champion": "s54522",
  "team": [
   "s36419",
@@ -124,10 +124,32 @@
  "exits": {
   "H-USDT-SWAP|1796774400000": "reverse_signal",
   "AAVE-USDT-SWAP|1798502400000": "trailing_stop",
-  "MET-USDT-SWAP|1798502400000": "trailing_stop"
+  "MET-USDT-SWAP|1798502400000": "trailing_stop",
+  "BOME-USDT-SWAP|1798556400000": "stop"
  },
- "price_off_live": {},
- "price_off_live_exits": {
-  "HOME-USDT-SWAP|1798398000000": "target"
- }
+ "price_off_live": {
+  "HOME-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.0141151764,
+   "stop": 0.01634734894631655,
+   "tp": 0.008512423308745465,
+   "dist": 0.0022321725463165486,
+   "trailing": false,
+   "opened": 1798556400000,
+   "strategy": "evolved",
+   "champion": "s51343",
+   "rank": 5,
+   "risk_factor": 1.0,
+   "seat_from": 1797660000000,
+   "winding": false,
+   "risk": 0.0695,
+   "leverage": 8,
+   "price_off": true,
+   "tf": 1,
+   "stop_atr": 2.2,
+   "target_rr": 2.51,
+   "sizing": "margin"
+  }
+ },
+ "price_off_live_exits": {}
 }
