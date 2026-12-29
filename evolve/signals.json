@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T02:58:14Z",
+ "updated_at": "2026-12-29T12:34:05Z",
  "champion": "s54522",
  "team": [
   "s36419",
@@ -112,44 +112,8 @@
    "opened": 1798290000000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 3,
+   "rank": 5,
    "risk_factor": 1.0,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "sizing": "margin"
-  },
-  "AAVE-USDT-SWAP": {
-   "side": 1,
-   "entry": 97.139424,
-   "stop": 94.436963825222,
-   "tp": 103.92259903869281,
-   "dist": 2.7024601747780097,
-   "trailing": false,
-   "opened": 1798502400000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 3,
-   "risk_factor": 0.5,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "sizing": "margin"
-  },
-  "MET-USDT-SWAP": {
-   "side": 1,
-   "entry": 0.16113222,
-   "stop": 0.15625739794918037,
-   "tp": 0.17336802334755727,
-   "dist": 0.004874822050819634,
-   "trailing": false,
-   "opened": 1798502400000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 3,
-   "risk_factor": 0.5,
    "seat_from": 1797660000000,
    "winding": false,
    "risk": 0.0695,
@@ -158,7 +122,9 @@
   }
  },
  "exits": {
-  "H-USDT-SWAP|1796774400000": "reverse_signal"
+  "H-USDT-SWAP|1796774400000": "reverse_signal",
+  "AAVE-USDT-SWAP|1798502400000": "trailing_stop",
+  "MET-USDT-SWAP|1798502400000": "trailing_stop"
  },
  "price_off_live": {},
  "price_off_live_exits": {

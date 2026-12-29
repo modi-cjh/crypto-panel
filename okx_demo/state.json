@@ -1162,6 +1162,10 @@
   [
    1798513169554,
    6678.32
+  ],
+  [
+   1798547717572,
+   6613.42
   ]
  ],
  "mirrored": {
@@ -2882,13 +2886,15 @@
    "best": 97.12,
    "clOrdId": "evaave1798502400",
    "opened_at": 1798513169554,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51343",
    "live_dist": 2.6830361747780103,
    "risk_factor": 0.5,
-   "ordId": "4228219900735778817"
+   "ordId": "4228219900735778817",
+   "closed_reason": "stop_loss",
+   "realized_pnl": -39.58646946503313
   },
   "MET-USDT-SWAP|1798502400000": {
    "inst": "MET-USDT-SWAP",
@@ -2905,13 +2911,14 @@
    "best": 0.1613,
    "clOrdId": "evmet1798502400",
    "opened_at": 1798513169554,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51343",
    "live_dist": 0.005042602050819633,
    "risk_factor": 0.5,
-   "ordId": "4228219942511046657"
+   "ordId": "4228219942511046657",
+   "closed_reason": "trailing_stop"
   }
  },
  "paused": false,
@@ -3091,6 +3098,13 @@
    "funding": 0.53636583,
    "close_price": 1356.049975496202,
    "fee": -5.460439165
+  },
+  "2026-12-29T12:35:17Z|MET-USDT-SWAP": {
+   "pnl": -20.03260076640754,
+   "price_pnl": -19.18600000000085,
+   "funding": 0.5140832335933062,
+   "close_price": 0.1593267688679245,
+   "fee": -1.360684
   }
  },
  "largest_close": {
