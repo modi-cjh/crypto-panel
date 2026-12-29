@@ -359,3 +359,5 @@
 {"ts": "2026-12-26T20:09:12Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-26T23:41:35Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-27T05:47:26Z", "action": "skip", "inst": "2Z-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2026-12-29T02:59:29Z", "action": "open", "inst": "AAVE-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "140.9", "price": 97.12, "stop": "94.44", "target": "103.92", "leverage": 8, "risk_usdt": 37.8, "risk_factor": 0.5}
+{"ts": "2026-12-29T02:59:29Z", "action": "open", "inst": "MET-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "848", "price": 0.1613, "stop": "0.1563", "target": "0.1734", "leverage": 8, "risk_usdt": 42.76, "risk_factor": 0.5}

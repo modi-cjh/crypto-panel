@@ -1158,6 +1158,10 @@
   [
    1798484564316,
    6700.68
+  ],
+  [
+   1798513169554,
+   6678.32
   ]
  ],
  "mirrored": {
@@ -2528,8 +2532,8 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.0026229666353102016,
-   "best": 0.00675,
+   "dist": 0.0026229666353057863,
+   "best": 0.00671,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
    "status": "open",
@@ -2540,7 +2544,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.0026229666353102016
+   "trail_unit": 0.0026229666353057863
   },
   "MAGIC-USDT-SWAP|1797278400000": {
    "inst": "MAGIC-USDT-SWAP",
@@ -2862,6 +2866,52 @@
    "side": -1,
    "posSide": "net",
    "reason": "too_old"
+  },
+  "AAVE-USDT-SWAP|1798502400000": {
+   "inst": "AAVE-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "140.9",
+   "stop": 94.436963825222,
+   "target": 103.92259903869281,
+   "leverage": 8,
+   "entry": 97.12,
+   "init_stop": 94.436963825222,
+   "dist": 2.7024601747780097,
+   "best": 97.12,
+   "clOrdId": "evaave1798502400",
+   "opened_at": 1798513169554,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s51343",
+   "live_dist": 2.6830361747780103,
+   "risk_factor": 0.5,
+   "ordId": "4228219900735778817"
+  },
+  "MET-USDT-SWAP|1798502400000": {
+   "inst": "MET-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "848",
+   "stop": 0.15625739794918037,
+   "target": 0.17336802334755727,
+   "leverage": 8,
+   "entry": 0.1613,
+   "init_stop": 0.15625739794918037,
+   "dist": 0.004874822050819634,
+   "best": 0.1613,
+   "clOrdId": "evmet1798502400",
+   "opened_at": 1798513169554,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s51343",
+   "live_dist": 0.005042602050819633,
+   "risk_factor": 0.5,
+   "ordId": "4228219942511046657"
   }
  },
  "paused": false,
