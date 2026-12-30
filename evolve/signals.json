@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T22:13:31Z",
+ "updated_at": "2026-12-30T06:29:18Z",
  "champion": "s54522",
  "team": [
   "s36419",
@@ -67,10 +67,10 @@
   "INJ-USDT-SWAP": {
    "side": -1,
    "entry": 5.0999798,
-   "stop": 6.548477832390529,
+   "stop": 6.548477832395474,
    "tp": null,
    "no_target": true,
-   "dist": 1.448498032390529,
+   "dist": 1.4484980323954748,
    "trailing": false,
    "opened": 1796428800000,
    "strategy": "evolved",
@@ -86,70 +86,31 @@
   "ACT-USDT-SWAP": {
    "side": -1,
    "entry": 0.00729854,
-   "stop": 0.009921506635305787,
+   "stop": 0.009921506635309522,
    "tp": null,
    "no_target": true,
-   "dist": 0.0026229666353057863,
+   "dist": 0.002622966635309522,
    "trailing": false,
    "opened": 1797292800000,
    "strategy": "evolved",
    "champion": "s23387",
-   "rank": 7,
+   "rank": 8,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
    "winding": false,
    "risk": 0.0617,
    "leverage": 7,
    "sizing": "margin"
-  },
-  "2Z-USDT-SWAP": {
-   "side": -1,
-   "entry": 0.013607278,
-   "stop": 0.012607678185901203,
-   "tp": 0.011705505753387978,
-   "dist": 0.0007576781859012042,
-   "trailing": true,
-   "opened": 1798290000000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 5,
-   "risk_factor": 1.0,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "sizing": "margin"
   }
  },
  "exits": {
-  "H-USDT-SWAP|1796774400000": "reverse_signal",
   "AAVE-USDT-SWAP|1798502400000": "trailing_stop",
   "MET-USDT-SWAP|1798502400000": "trailing_stop",
-  "BOME-USDT-SWAP|1798556400000": "stop"
+  "BOME-USDT-SWAP|1798556400000": "stop",
+  "2Z-USDT-SWAP|1798290000000": "trailing_stop"
  },
- "price_off_live": {
-  "HOME-USDT-SWAP": {
-   "side": -1,
-   "entry": 0.0141151764,
-   "stop": 0.01634734894631655,
-   "tp": 0.008512423308745465,
-   "dist": 0.0022321725463165486,
-   "trailing": false,
-   "opened": 1798556400000,
-   "strategy": "evolved",
-   "champion": "s51343",
-   "rank": 5,
-   "risk_factor": 1.0,
-   "seat_from": 1797660000000,
-   "winding": false,
-   "risk": 0.0695,
-   "leverage": 8,
-   "price_off": true,
-   "tf": 1,
-   "stop_atr": 2.2,
-   "target_rr": 2.51,
-   "sizing": "margin"
-  }
- },
- "price_off_live_exits": {}
+ "price_off_live": {},
+ "price_off_live_exits": {
+  "HOME-USDT-SWAP|1798556400000": "stop"
+ }
 }
