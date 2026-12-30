@@ -1,11 +1,11 @@
 {
- "updated_at": "2026-12-30T06:29:18Z",
+ "updated_at": "2026-12-30T16:06:39Z",
  "champion": "s54522",
  "team": [
   "s36419",
   "s54522",
   "s54558",
-  "s59613",
+  "s65267",
   "s40430",
   "s51343",
   "s23387",
@@ -101,16 +101,34 @@
    "risk": 0.0617,
    "leverage": 7,
    "sizing": "margin"
+  },
+  "MAGIC-USDT-SWAP": {
+   "side": -1,
+   "entry": 0.08104378799999999,
+   "stop": 0.0830746141963358,
+   "tp": 0.06900930636719714,
+   "dist": 0.004794614196335799,
+   "trailing": true,
+   "opened": 1798632000000,
+   "strategy": "evolved",
+   "champion": "s51343",
+   "rank": 6,
+   "risk_factor": 1.0,
+   "seat_from": 1797660000000,
+   "winding": false,
+   "risk": 0.0695,
+   "leverage": 8,
+   "sizing": "margin"
   }
  },
  "exits": {
-  "AAVE-USDT-SWAP|1798502400000": "trailing_stop",
-  "MET-USDT-SWAP|1798502400000": "trailing_stop",
   "BOME-USDT-SWAP|1798556400000": "stop",
-  "2Z-USDT-SWAP|1798290000000": "trailing_stop"
+  "2Z-USDT-SWAP|1798290000000": "trailing_stop",
+  "MAGIC-USDT-SWAP|1798628400000": "stop"
  },
  "price_off_live": {},
  "price_off_live_exits": {
-  "HOME-USDT-SWAP|1798556400000": "stop"
+  "HOME-USDT-SWAP|1798556400000": "stop",
+  "ALGO-USDT-SWAP|1798617600000": "trailing_stop"
  }
 }
