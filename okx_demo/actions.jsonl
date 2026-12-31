@@ -365,3 +365,8 @@
 {"ts": "2026-12-29T12:35:17Z", "action": "close", "inst": "MET-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "trailing_stop", "paper_reason": "trailing_stop"}
 {"ts": "2026-12-30T16:07:27Z", "action": "skip", "inst": "MAGIC-USDT-SWAP", "dry_run": false, "reason": "stop_too_close_or_crossed", "price": 0.083, "stop": 0.0830746141963358}
 {"ts": "2026-12-31T06:24:09Z", "action": "open", "inst": "AVAX-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "233.9", "price": 5.748, "stop": "5.64", "target": "6.135", "leverage": 8, "risk_usdt": 25.2, "risk_factor": 0.5}
+{"ts": "2026-12-31T16:26:26Z", "action": "closed_on_exchange", "inst": "AVAX-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "stop_loss", "pnl": -38.22528326792139, "price_pnl": -37.07070000000001, "funding": -0.0371440979213808, "close_price": 5.588510474561779, "fee": -1.11743917, "outcome": "stop"}
+{"ts": "2026-12-31T16:26:26Z", "action": "skip", "inst": "SHIB-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
+{"ts": "2026-12-31T16:26:26Z", "action": "skip", "inst": "HBAR-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
+{"ts": "2026-12-31T16:26:26Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
+{"ts": "2026-12-31T16:26:26Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}

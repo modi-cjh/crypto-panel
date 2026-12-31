@@ -1186,6 +1186,10 @@
   [
    1798698249043,
    6565.23
+  ],
+  [
+   1798734386499,
+   6583.97
   ]
  ],
  "mirrored": {
@@ -2955,13 +2959,15 @@
    "best": 5.748,
    "clOrdId": "evavax1798678800",
    "opened_at": 1798698249043,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51343",
    "live_dist": 0.10771922408171353,
    "risk_factor": 0.5,
-   "ordId": "4234430142326763521"
+   "ordId": "4234430142326763521",
+   "closed_reason": "stop_loss",
+   "realized_pnl": -38.22528326792139
   }
  },
  "paused": false,
