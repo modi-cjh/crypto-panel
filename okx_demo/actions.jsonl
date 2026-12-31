@@ -364,3 +364,4 @@
 {"ts": "2026-12-29T12:35:17Z", "action": "closed_on_exchange", "inst": "AAVE-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "stop_loss", "pnl": -39.58646946503313, "price_pnl": -38.7475, "funding": 0.5099366849668661, "close_price": 94.36, "fee": -1.34890615, "outcome": "stop"}
 {"ts": "2026-12-29T12:35:17Z", "action": "close", "inst": "MET-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "trailing_stop", "paper_reason": "trailing_stop"}
 {"ts": "2026-12-30T16:07:27Z", "action": "skip", "inst": "MAGIC-USDT-SWAP", "dry_run": false, "reason": "stop_too_close_or_crossed", "price": 0.083, "stop": 0.0830746141963358}
+{"ts": "2026-12-31T06:24:09Z", "action": "open", "inst": "AVAX-USDT-SWAP", "dry_run": false, "side": 1, "strategy": "evolved", "contracts": "233.9", "price": 5.748, "stop": "5.64", "target": "6.135", "leverage": 8, "risk_usdt": 25.2, "risk_factor": 0.5}

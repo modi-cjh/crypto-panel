@@ -1182,6 +1182,10 @@
   [
    1798668422393,
    6587.19
+  ],
+  [
+   1798698249043,
+   6565.23
   ]
  ],
  "mirrored": {
@@ -2552,7 +2556,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.002622966635309522,
+   "dist": 0.002622966635286847,
    "best": 0.00671,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -2564,7 +2568,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.002622966635309522
+   "trail_unit": 0.002622966635286847
   },
   "MAGIC-USDT-SWAP|1797278400000": {
    "inst": "MAGIC-USDT-SWAP",
@@ -2935,6 +2939,29 @@
    "risk_factor": 0.5,
    "ordId": "4228219942511046657",
    "closed_reason": "trailing_stop"
+  },
+  "AVAX-USDT-SWAP|1798678800000": {
+   "inst": "AVAX-USDT-SWAP",
+   "side": 1,
+   "posSide": "long",
+   "strategy": "evolved",
+   "contracts": "233.9",
+   "stop": 5.640280775918287,
+   "target": 6.134752812445101,
+   "leverage": 8,
+   "entry": 5.748,
+   "init_stop": 5.640280775918287,
+   "dist": 0.14087522408171346,
+   "best": 5.748,
+   "clOrdId": "evavax1798678800",
+   "opened_at": 1798698249043,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s51343",
+   "live_dist": 0.10771922408171353,
+   "risk_factor": 0.5,
+   "ordId": "4234430142326763521"
   }
  },
  "paused": false,

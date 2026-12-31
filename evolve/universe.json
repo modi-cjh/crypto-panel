@@ -1046,7 +1046,7 @@
    ],
    [
     1798675200000,
-    null
+    1798704000000
    ]
   ],
   "BOME-USDT-SWAP": [
@@ -1103,6 +1103,10 @@
    [
     1796432400000,
     1796461200000
+   ],
+   [
+    1798704000000,
+    null
    ]
   ],
   "CFX-USDT-SWAP": [
@@ -1740,7 +1744,7 @@
    ],
    [
     1798675200000,
-    null
+    1798704000000
    ]
   ],
   "BTC-USDT-SWAP": [
@@ -1831,13 +1835,12 @@
   ]
  },
  "price_off_now": {
-  "XPL-USDT-SWAP": -0.012,
-  "ASTER-USDT-SWAP": -0.1028,
-  "H-USDT-SWAP": 0.6521,
-  "GRASS-USDT-SWAP": -0.0322,
-  "BARD-USDT-SWAP": -0.348,
-  "HOME-USDT-SWAP": 0.0866,
-  "IMX-USDT-SWAP": -0.0111
+  "XPL-USDT-SWAP": 3.7184,
+  "ASTER-USDT-SWAP": -0.0925,
+  "H-USDT-SWAP": 0.1769,
+  "BARD-USDT-SWAP": -0.4061,
+  "HOME-USDT-SWAP": 0.2159,
+  "MINA-USDT-SWAP": -0.1048
  },
  "trimmed_at": 1794761546503
 }
