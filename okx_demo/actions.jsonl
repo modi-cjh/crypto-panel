@@ -370,3 +370,8 @@
 {"ts": "2026-12-31T16:26:26Z", "action": "skip", "inst": "HBAR-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-31T16:26:26Z", "action": "skip", "inst": "SOL-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
 {"ts": "2026-12-31T16:26:26Z", "action": "skip", "inst": "ATOM-USDT-SWAP", "dry_run": false, "reason": "against_btc_trend", "btc_trend": 1, "bars": 168}
+{"ts": "2027-01-01T01:25:35Z", "action": "skip", "inst": "SHIB-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2027-01-01T01:25:35Z", "action": "skip", "inst": "HBAR-USDT-SWAP", "dry_run": false, "reason": "paper_entry_too_old"}
+{"ts": "2027-01-01T01:25:35Z", "action": "open", "inst": "SOL-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "39.38", "price": 59.63, "stop": "66.31", "target": "52.07", "leverage": 4, "risk_usdt": 263.02, "loss_capped": 0.04}
+{"ts": "2027-01-01T01:25:35Z", "action": "open", "inst": "JUP-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "954", "price": 0.19, "stop": "0.2176", "target": "0.1536", "leverage": 4, "risk_usdt": 262.88, "loss_capped": 0.04}
+{"ts": "2027-01-01T01:25:35Z", "action": "open", "inst": "ATOM-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "1629", "price": 0.952, "stop": "1.113", "target": "0.853", "leverage": 4, "risk_usdt": 262.99, "loss_capped": 0.04}

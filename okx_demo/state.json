@@ -1,6 +1,6 @@
 {
- "day": "2026-12-31",
- "day_start": 6587.188797771611,
+ "day": "2027-01-01",
+ "day_start": 6575.883855085152,
  "halted": false,
  "history": [
   [
@@ -1190,6 +1190,10 @@
   [
    1798734386499,
    6583.97
+  ],
+  [
+   1798766735217,
+   6560.12
   ]
  ],
  "mirrored": {
@@ -2560,7 +2564,7 @@
    "leverage": 7,
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
-   "dist": 0.002622966635286847,
+   "dist": 0.002622966635274145,
    "best": 0.00671,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
@@ -2572,7 +2576,7 @@
    "risk_factor": 1.0,
    "ordId": "4187896080955326464",
    "no_target": true,
-   "trail_unit": 0.002622966635286847
+   "trail_unit": 0.002622966635274145
   },
   "MAGIC-USDT-SWAP|1797278400000": {
    "inst": "MAGIC-USDT-SWAP",
@@ -2968,6 +2972,89 @@
    "ordId": "4234430142326763521",
    "closed_reason": "stop_loss",
    "realized_pnl": -38.22528326792139
+  },
+  "SHIB-USDT-SWAP|1798732800000": {
+   "inst": "SHIB-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "HBAR-USDT-SWAP|1798732800000": {
+   "inst": "HBAR-USDT-SWAP",
+   "status": "skipped",
+   "side": -1,
+   "posSide": "net",
+   "reason": "too_old"
+  },
+  "SOL-USDT-SWAP|1798732800000": {
+   "inst": "SOL-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "39.38",
+   "stop": 66.30912345095336,
+   "target": 52.072717858855974,
+   "leverage": 4,
+   "entry": 59.63,
+   "init_stop": 66.30912345095336,
+   "dist": 6.47109345095336,
+   "best": 59.63,
+   "clOrdId": "evsol1798732800",
+   "opened_at": 1798766735217,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s65472",
+   "live_dist": 6.679123450953362,
+   "risk_factor": 1.0,
+   "ordId": "4236728141895692289"
+  },
+  "JUP-USDT-SWAP|1798747200000": {
+   "inst": "JUP-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "954",
+   "stop": 0.2175558405577897,
+   "target": 0.15355005133065236,
+   "leverage": 4,
+   "entry": 0.19,
+   "init_stop": 0.2175558405577897,
+   "dist": 0.029093540557789694,
+   "best": 0.19,
+   "clOrdId": "evjup1798747200",
+   "opened_at": 1798766735217,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s65472",
+   "live_dist": 0.0275558405577897,
+   "risk_factor": 1.0,
+   "ordId": "4236728177094291457"
+  },
+  "ATOM-USDT-SWAP|1798718400000": {
+   "inst": "ATOM-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "1629",
+   "stop": 1.1134434883978679,
+   "target": 0.8533098379225583,
+   "leverage": 4,
+   "entry": 0.952,
+   "init_stop": 1.1134434883978679,
+   "dist": 0.11824256839786801,
+   "best": 0.952,
+   "clOrdId": "evatom1798718400",
+   "opened_at": 1798766735217,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s65472",
+   "live_dist": 0.16144348839786793,
+   "risk_factor": 1.0,
+   "ordId": "4236728215916769281"
   }
  },
  "paused": false,
