@@ -1,5 +1,5 @@
 {
- "updated_at": "2027-01-01T12:50:05Z",
+ "updated_at": "2027-01-01T22:15:55Z",
  "champion": "s54522",
  "team": [
   "s36419",
@@ -9,7 +9,7 @@
   "s40430",
   "s51343",
   "s23387",
-  "s58248"
+  "s66390"
  ],
  "instruments": [
   "BTC-USDT-SWAP",
@@ -94,7 +94,7 @@
    "opened": 1797292800000,
    "strategy": "evolved",
    "champion": "s23387",
-   "rank": 4,
+   "rank": 3,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
    "winding": false,
@@ -105,10 +105,10 @@
   "ATOM-USDT-SWAP": {
    "side": -1,
    "entry": 0.9952009199999999,
-   "stop": 1.1134434883978679,
+   "stop": 1.036342568397868,
    "tp": 0.8533098379225583,
    "dist": 0.11824256839786801,
-   "trailing": false,
+   "trailing": true,
    "opened": 1798718400000,
    "strategy": "evolved",
    "champion": "s65472",
@@ -158,8 +158,6 @@
   }
  },
  "exits": {
-  "ATOM-USDT-SWAP|1798704000000": "reverse_signal",
-  "MET-USDT-SWAP|1798704000000": "trailing_stop",
   "SHIB-USDT-SWAP|1798732800000": "stop",
   "HBAR-USDT-SWAP|1798732800000": "trailing_stop"
  },
@@ -174,7 +172,7 @@
    "opened": 1798711200000,
    "strategy": "evolved",
    "champion": "s51343",
-   "rank": 3,
+   "rank": 4,
    "risk_factor": 1.0,
    "seat_from": 1797660000000,
    "winding": false,
@@ -187,7 +185,5 @@
    "sizing": "margin"
   }
  },
- "price_off_live_exits": {
-  "HOME-USDT-SWAP|1798675200000": "trailing_stop"
- }
+ "price_off_live_exits": {}
 }
