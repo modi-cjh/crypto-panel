@@ -378,3 +378,5 @@
 {"ts": "2027-01-01T22:16:55Z", "action": "amend_stop", "inst": "ATOM-USDT-SWAP", "dry_run": false, "old": 1.1134434883978679, "new": 1.036342568397868}
 {"ts": "2027-01-02T06:18:46Z", "action": "amend_stop", "inst": "ATOM-USDT-SWAP", "dry_run": false, "old": 1.036342568397868, "new": 0.9872425683978681}
 {"ts": "2027-01-02T06:18:46Z", "action": "open", "inst": "MAGIC-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "39353", "price": 0.07253, "stop": "0.07615", "target": "0.06514", "leverage": 8, "risk_usdt": 142.62}
+{"ts": "2027-01-02T15:21:24Z", "action": "close", "inst": "MAGIC-USDT-SWAP", "dry_run": false, "strategy": "evolved", "reason": "trailing_stop"}
+{"ts": "2027-01-02T15:21:24Z", "action": "open", "inst": "NEAR-USDT-SWAP", "dry_run": false, "side": -1, "strategy": "evolved", "contracts": "28.5", "price": 2.465, "stop": "2.882", "target": "2.023", "leverage": 2, "risk_usdt": 118.78, "risk_factor": 0.5}

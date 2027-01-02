@@ -1206,6 +1206,10 @@
   [
    1798870726966,
    6962.25
+  ],
+  [
+   1798903284175,
+   7022.06
   ]
  ],
  "mirrored": {
@@ -2577,7 +2581,7 @@
    "entry": 0.00698,
    "init_stop": 0.009921506635298779,
    "dist": 0.002622966635274145,
-   "best": 0.00671,
+   "best": 0.006645,
    "clOrdId": "evact1797292800",
    "opened_at": 1797311423449,
    "status": "open",
@@ -3011,7 +3015,7 @@
    "entry": 59.63,
    "init_stop": 66.30912345095336,
    "dist": 6.47109345095336,
-   "best": 57.11,
+   "best": 56.72,
    "clOrdId": "evsol1798732800",
    "opened_at": 1798766735217,
    "status": "open",
@@ -3035,7 +3039,7 @@
    "entry": 0.19,
    "init_stop": 0.2175558405577897,
    "dist": 0.029093540557789694,
-   "best": 0.1802,
+   "best": 0.1781,
    "clOrdId": "evjup1798747200",
    "opened_at": 1798766735217,
    "status": "open",
@@ -3084,16 +3088,42 @@
    "entry": 0.07253,
    "init_stop": 0.07615415800316414,
    "dist": 0.003138764003164131,
-   "best": 0.07253,
+   "best": 0.06658,
    "clOrdId": "evmagic1798851600",
    "opened_at": 1798870726966,
-   "status": "open",
+   "status": "done",
    "leader": false,
    "mgnMode": "cross",
    "champion": "s51343",
    "live_dist": 0.003624158003164138,
    "risk_factor": 1.0,
-   "ordId": "4240217594651996161"
+   "ordId": "4240217594651996161",
+   "trail_unit": 0.003138764003164131,
+   "trailing": true,
+   "closed_reason": "trailing_stop"
+  },
+  "NEAR-USDT-SWAP|1798876800000": {
+   "inst": "NEAR-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "28.5",
+   "stop": 2.8817891262799957,
+   "target": 2.023229673720004,
+   "leverage": 2,
+   "entry": 2.465,
+   "init_stop": 2.8817891262799957,
+   "dist": 0.42927972627999594,
+   "best": 2.465,
+   "clOrdId": "evnear1798876800",
+   "opened_at": 1798903284175,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s66390",
+   "live_dist": 0.41678912627999587,
+   "risk_factor": 0.5,
+   "ordId": "4241310027905232897"
   }
  },
  "paused": false,
@@ -3280,6 +3310,13 @@
    "funding": 0.5140832335933062,
    "close_price": 0.1593267688679245,
    "fee": -1.360684
+  },
+  "2027-01-02T15:21:24Z|MAGIC-USDT-SWAP": {
+   "pnl": -3.3647332022105343,
+   "price_pnl": -1.4330665527105344,
+   "funding": 0.2834793355,
+   "close_price": 0.0721700337891557,
+   "fee": -2.215145985
   }
  },
  "largest_close": {

@@ -1,9 +1,9 @@
 {
- "updated_at": "2027-01-02T06:17:52Z",
- "champion": "s54522",
+ "updated_at": "2027-01-02T15:20:33Z",
+ "champion": "s40430",
  "team": [
   "s36419",
-  "s54522",
+  "s66630",
   "s54558",
   "s65472",
   "s40430",
@@ -97,7 +97,7 @@
    "rank": 100,
    "risk_factor": 1.0,
    "seat_from": 1795147200000,
-   "winding": false,
+   "winding": true,
    "risk": 0.0617,
    "leverage": 7,
    "sizing": "margin"
@@ -159,10 +159,10 @@
   "MAGIC-USDT-SWAP": {
    "side": -1,
    "entry": 0.073015394,
-   "stop": 0.07615415800316414,
+   "stop": 0.07454876400316413,
    "tp": 0.06513709635205803,
    "dist": 0.003138764003164131,
-   "trailing": false,
+   "trailing": true,
    "opened": 1798851600000,
    "strategy": "evolved",
    "champion": "s51343",
@@ -173,17 +173,32 @@
    "risk": 0.0695,
    "leverage": 8,
    "sizing": "margin"
+  },
+  "NEAR-USDT-SWAP": {
+   "side": -1,
+   "entry": 2.4525094,
+   "stop": 2.8817891262799957,
+   "tp": 2.023229673720004,
+   "dist": 0.42927972627999594,
+   "trailing": false,
+   "opened": 1798876800000,
+   "strategy": "evolved",
+   "champion": "s66390",
+   "rank": 5,
+   "risk_factor": 0.5,
+   "seat_from": 1798873200000,
+   "winding": false,
+   "risk": 0.1,
+   "leverage": 2,
+   "sizing": "margin"
   }
  },
- "exits": {
-  "SHIB-USDT-SWAP|1798732800000": "stop",
-  "HBAR-USDT-SWAP|1798732800000": "trailing_stop"
- },
+ "exits": {},
  "price_off_live": {
   "MINA-USDT-SWAP": {
    "side": -1,
    "entry": 0.043881222,
-   "stop": 0.0419542586855864,
+   "stop": 0.0414742586855864,
    "tp": 0.032098632699178134,
    "dist": 0.004694258685586401,
    "trailing": true,
