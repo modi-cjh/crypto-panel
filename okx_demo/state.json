@@ -1202,6 +1202,10 @@
   [
    1798841815278,
    6682.8
+  ],
+  [
+   1798870726966,
+   6962.25
   ]
  ],
  "mirrored": {
@@ -3007,7 +3011,7 @@
    "entry": 59.63,
    "init_stop": 66.30912345095336,
    "dist": 6.47109345095336,
-   "best": 58.95,
+   "best": 57.11,
    "clOrdId": "evsol1798732800",
    "opened_at": 1798766735217,
    "status": "open",
@@ -3031,7 +3035,7 @@
    "entry": 0.19,
    "init_stop": 0.2175558405577897,
    "dist": 0.029093540557789694,
-   "best": 0.1873,
+   "best": 0.1802,
    "clOrdId": "evjup1798747200",
    "opened_at": 1798766735217,
    "status": "open",
@@ -3049,13 +3053,13 @@
    "posSide": "short",
    "strategy": "evolved",
    "contracts": "1629",
-   "stop": 1.036342568397868,
+   "stop": 0.9872425683978681,
    "target": 0.8533098379225583,
    "leverage": 4,
    "entry": 0.952,
    "init_stop": 1.1134434883978679,
    "dist": 0.11824256839786801,
-   "best": 0.908,
+   "best": 0.869,
    "clOrdId": "evatom1798718400",
    "opened_at": 1798766735217,
    "status": "open",
@@ -3067,6 +3071,29 @@
    "ordId": "4236728215916769281",
    "trail_unit": 0.11824256839786801,
    "trailing": true
+  },
+  "MAGIC-USDT-SWAP|1798851600000": {
+   "inst": "MAGIC-USDT-SWAP",
+   "side": -1,
+   "posSide": "short",
+   "strategy": "evolved",
+   "contracts": "39353",
+   "stop": 0.07615415800316414,
+   "target": 0.06513709635205803,
+   "leverage": 8,
+   "entry": 0.07253,
+   "init_stop": 0.07615415800316414,
+   "dist": 0.003138764003164131,
+   "best": 0.07253,
+   "clOrdId": "evmagic1798851600",
+   "opened_at": 1798870726966,
+   "status": "open",
+   "leader": false,
+   "mgnMode": "cross",
+   "champion": "s51343",
+   "live_dist": 0.003624158003164138,
+   "risk_factor": 1.0,
+   "ordId": "4240217594651996161"
   }
  },
  "paused": false,
